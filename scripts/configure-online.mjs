@@ -21,10 +21,17 @@ if (env === 'production') {
 if (env === 'staging' && !name.includes('staging')) throw Error('Use an explicitly named staging database');
 const file = new URL('../wrangler.jsonc', import.meta.url);
 const config = JSON.parse(await readFile(file, 'utf8'));
-const target = env === 'production' ? config : config.env[env];
+const target = env === 'production' ? config : config.env?.[env];
+if (!target?.vars) throw Error('The selected environment is missing its Wrangler configuration');
+// The checked-in config can contain deployed bindings for several Workers.
+// A generated operations config must expose only the independently validated
+// target: omitting or selecting another --env must not select a second DB.
+delete config.d1_databases;
+if (env === 'production') delete config.env;
+else config.env = { [env]: target };
 target.d1_databases = [{ binding: 'DB', database_name: name, database_id: id, migrations_dir: 'migrations' }];
 target.triggers = { crons: ['*/15 * * * *'] };
-for (const key of ['APP_ORIGIN', 'GOOGLE_CLIENT_ID', 'TURNSTILE_SITE_KEY']) if (process.env[key]) target.vars[key] = process.env[key];
+for (const key of ['APP_ORIGIN', 'GOOGLE_CLIENT_ID', 'GITHUB_CLIENT_ID', 'TURNSTILE_SITE_KEY']) if (process.env[key]) target.vars[key] = process.env[key];
 let origin;
 try { origin = new URL(target.vars.APP_ORIGIN); } catch { throw Error('APP_ORIGIN must be a valid absolute origin'); }
 const localHttp = env === 'development' && origin.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);

@@ -58,7 +58,7 @@ export async function localDatabase() {
 
 export async function createOnlineEnv({ env: changes = {}, time = TEST_TIME } = {}) {
   const database = await localDatabase();
-  const metrics = [], providerCalls = [];
+  const metrics = [], providerCalls = [], githubCodes = new Map();
   let clock = time;
   const env = {
     DB: database.db, ENVIRONMENT: "staging", ONLINE_ENABLED: "true",
@@ -83,11 +83,29 @@ export async function createOnlineEnv({ env: changes = {}, time = TEST_TIME } = 
         hostname: new URL(env.APP_ORIGIN).hostname, challenge_ts: new Date(clock).toISOString() }),
       { headers: { "Content-Type": "application/json" } });
     }
+    if (String(url) === "https://github.com/login/oauth/access_token") {
+      const form = new URLSearchParams(options.body), fixture = githubCodes.get(form.get("code"));
+      if (!fixture || fixture.used || form.get("client_id") !== env.GITHUB_CLIENT_ID || form.get("client_secret") !== env.GITHUB_CLIENT_SECRET
+        || form.get("redirect_uri") !== env.APP_ORIGIN + "/api/auth/github/callback"
+        || await sha256(form.get("code_verifier") || "") !== fixture.challenge)
+        return Response.json({ error: "bad_verification_code" });
+      fixture.used = true;
+      fixture.exchange = { redirectUri: form.get("redirect_uri"), challenge: await sha256(form.get("code_verifier")), redirect: options.redirect };
+      if (fixture.exchangeFailure) return new Response("Synthetic provider outage", { status: 503 });
+      return Response.json({ access_token: "gho_unit_" + form.get("code"), token_type: "bearer", scope: fixture.scope ?? "" });
+    }
+    if (String(url) === "https://api.github.com/user") {
+      const code = new Headers(options.headers).get("Authorization")?.replace("Bearer gho_unit_", "");
+      const fixture = githubCodes.get(code);
+      if (!fixture?.used || fixture.profileFailure) return new Response("Synthetic profile failure", { status: 401 });
+      fixture.profileRequest = { apiVersion: new Headers(options.headers).get("X-GitHub-Api-Version"), redirect: options.redirect };
+      return Response.json({ id: fixture.id, type: "User", login: "test-login", email: "public-profile@example.invalid", ...fixture.profile });
+    }
     throw new Error("Tests must not make external requests: " + url);
   };
   const app = createApp({ fetcher, now: () => clock, observe: metric => metrics.push(metric) });
   const test = {
-    ...database, env, app, metrics, providerCalls,
+    ...database, env, app, metrics, providerCalls, githubCodes,
     get now() { return clock; },
     set now(value) { clock = value; },
     client: () => createClient(test),
@@ -158,6 +176,28 @@ export function createClient(test) {
         sub: subject, nonce, iat: seconds, exp: seconds + 3600, ...claims });
       const body = { credential, nonce, csrfToken, turnstileToken };
       return { ...await client.post("/api/auth/google", body), body, subject };
+    },
+    async startGithub(turnstileToken = "test-turnstile") {
+      const response = await client.post("/api/auth/github/start", { turnstileToken });
+      if (response.status !== 200) return response;
+      const authorization = new URL(response.json.authorizationUrl);
+      return { ...response, authorization, state: authorization.searchParams.get("state") };
+    },
+    async finishGithub(start, id, fixture = {}) {
+      const code = crypto.randomUUID().replaceAll("-", "");
+      test.githubCodes.set(code, { id, challenge: start.authorization.searchParams.get("code_challenge"), ...fixture });
+      const binding = client.jar.get("__Host-tvz_oauth_github");
+      const callback = await client.request("/api/auth/github/callback?" + new URLSearchParams({ state: start.state, code }),
+        { headers: { Origin: "https://github.com", "Sec-Fetch-Site": "cross-site", Cookie: binding ? "__Host-tvz_oauth_github=" + binding : "" } });
+      return { ...callback, code };
+    },
+    async loginGithub(id, fixture = {}) {
+      const start = await client.startGithub();
+      assert.equal(start.status, 200, start.text);
+      const callback = await client.finishGithub(start, id, fixture);
+      const result = await client.request("/api/auth/github/result");
+      if (result.json.authenticated) await client.request("/api/auth/session");
+      return { ...result, callback, start };
     },
   };
   return client;

@@ -1,9 +1,24 @@
 import { test, expect } from "@playwright/test";
 import { createGameService } from "../scr/systems/gameService.js";
+import { readFile } from "node:fs/promises";
 
 const config = { environment: "staging", onlineEnabled: true, configured: true, googleClientId: "test-client",
   turnstileSiteKey: "test-site", features: { battles: false, leaderboard: false, purchases: false }, ads: { mode: "OFF" } };
 const json = (route, value, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(value) });
+async function signedContentStatus() {
+  // The real production-pinned signature is used. Only API state is mocked here.
+  const { manifest } = JSON.parse(await readFile(new URL("../content/manifest.json", import.meta.url), "utf8"));
+  return { ok: true, onlineEnabled: true, configured: true, maintenance: false, appMinVersion: manifest.appBuildMin,
+    apiVersion: manifest.apiVersion, rulesetVersion: manifest.rulesetVersion, contentVersion: manifest.version,
+    contentManifestUrl: "/content/manifest.json", endpoints: { state: true, commands: true, battles: false, leaderboard: false } };
+}
+async function openVerifiedOnline(page) {
+  test.setTimeout(60000);
+  await page.goto("/");
+  await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 20000 });
+  await page.locator("#contentDownload").click();
+  await expect(page.locator("#deployBtn")).toBeEnabled({ timeout: 30000 });
+}
 
 test("disabled online mode leaves the existing game and profile unchanged without loading providers", async ({ page }) => {
   const requests = [];
@@ -38,20 +53,21 @@ test("online welcome requires an explicit choice and can open legacy play on a n
 test("a remembered online account fails closed during an outage until legacy is explicitly chosen", async ({ page }) => {
   const original = JSON.stringify({ money: 777, diamonds: 3, name: "Original" });
   await page.addInitScript(raw => {
-    localStorage.setItem("tvz_play_mode", "online");
+    if (!localStorage.getItem("tvz_play_mode")) localStorage.setItem("tvz_play_mode", "online");
     localStorage.setItem("tvz_local_player", raw);
   }, original);
   await page.route("**/api/config", route => json(route, { error: { code: "MAINTENANCE", message: "กำลังดูแลระบบ" } }, 503));
+  await page.route("**/api/status", route => json(route, { ok: true, onlineEnabled: false, configured: false, maintenance: true }));
   await page.goto("/");
-  await expect(page.locator("#accountPage")).toContainText("กำลังดูแลระบบ");
+  await expect(page.locator("#contentGate")).toContainText("Online Alpha ยังไม่พร้อมให้บริการ");
   await expect(page.locator("#deployBtn")).toBeDisabled();
   expect(await page.evaluate(() => localStorage.getItem("tvz_local_player"))).toBe(original);
-  await page.getByRole("button", { name: "เล่นเซฟในเครื่อง", exact: true }).click();
+  await page.locator("#contentLegacy").click();
   await expect(page.locator("#deployBtn")).toBeEnabled();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tvz_local_player")).money)).toBe(777);
 });
 
-test("signed-in play uses server state, keeps legacy bytes intact, and sends versioned name changes", async ({ page }) => {
+test("signed-in play uses server state, keeps legacy bytes intact, and sends versioned name changes", async ({ page, context }) => {
   const original = {
     tvz_local_player: JSON.stringify({ name: "Legacy", money: 999999, diamonds: 99999 }),
     tvz_fullsave: "original mirror bytes",
@@ -71,8 +87,10 @@ test("signed-in play uses server state, keeps legacy bytes intact, and sends ver
   await service.api.renamePlayer("Cloud");
   let revision = 0, authenticated = true;
   const commands = [];
-  await page.route("**/api/**", async route => {
+  const status = await signedContentStatus();
+  await context.route("**/api/**", async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
+    if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, config);
     if (path === "/api/auth/session") return json(route, authenticated ?
       { authenticated: true, player: { id: "online-player", name: "Cloud", role: "player" }, csrfToken: "csrf-online" } : { authenticated: false });
@@ -91,8 +109,7 @@ test("signed-in play uses server state, keeps legacy bytes intact, and sends ver
     if (path === "/api/auth/logout") { authenticated = false; return json(route, { ok: true }); }
     return json(route, { error: { code: "NOT_FOUND", message: "unexpected request" } }, 404);
   });
-  await page.goto("/");
-  await expect(page.locator("#deployBtn")).toBeEnabled();
+  await openVerifiedOnline(page);
   await page.getByRole("button", { name: "โปรไฟล์ผู้เล่น", exact: true }).click();
   await expect(page.locator("#profileNameDisplay")).toHaveText("Cloud");
   await page.locator("#editNameBtn").click();
@@ -133,7 +150,7 @@ test("leaderboard names render as text and own-row highlighting uses player IDs"
   expect(await page.evaluate(() => window.nameInjected)).toBeUndefined();
 });
 
-test("staging test ads require opt-in, keep normal rewards, and recover cleanly from no-fill", async ({ page }) => {
+test("staging test ads require opt-in, keep normal rewards, and recover cleanly from no-fill", async ({ page, context }) => {
   await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
   const ads = { mode: "TEST", provider: "mock", dailyLimit: 3, placements: {
     daily_reward_bonus: true, shop_free_reward: true, wave_reward_bonus: true, return_to_base: false,
@@ -142,8 +159,10 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
   let revision = 0;
   const claims = [], providers = [];
   page.on("request", request => { if (/googlesyndication/.test(request.url())) providers.push(request.url()); });
-  await page.route("**/api/**", async route => {
+  const status = await signedContentStatus();
+  await context.route("**/api/**", async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
+    if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, { ...config, ads });
     if (path === "/api/auth/session") return json(route, { authenticated: true, player: { id: "test-ads-player", name: "Tester" }, csrfToken: "csrf-test" });
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision, playerId: "test-ads-player" });
@@ -160,8 +179,7 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
     if (path === "/api/analytics") return json(route, { accepted: true });
     return json(route, { result: {} });
   });
-  await page.goto("/");
-  await expect(page.locator("#deployBtn")).toBeEnabled();
+  await openVerifiedOnline(page);
   await page.locator("#dailyGift").click();
   await expect(page.locator('[data-ad-placement="daily_reward_bonus"]')).toHaveCount(0);
   await page.locator("#dailyRewardClaimBtn").click();
@@ -194,19 +212,160 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
   expect(claims.map(claim => claim.placementId)).toEqual(["daily_reward_bonus", "shop_free_reward"]);
 });
 
-test("production cannot render mock ad placements even when its supplied config requests TEST", async ({ page }) => {
+test("production cannot render mock ad placements even when its supplied config requests TEST", async ({ page, context }) => {
   await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
   const service = createGameService({ playerId: "production-player", authoritative: true });
-  await page.route("**/api/**", async route => {
+  const status = await signedContentStatus();
+  await context.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, { ...config, environment: "production",
       ads: { mode: "TEST", provider: "mock", placements: { shop_free_reward: true } } });
     if (path === "/api/auth/session") return json(route, { authenticated: true, player: { id: "production-player", name: "Production" }, csrfToken: "csrf" });
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision: 0, playerId: "production-player" });
     return json(route, {});
   });
-  await page.goto("/");
-  await expect(page.locator("#deployBtn")).toBeEnabled();
+  await openVerifiedOnline(page);
   await page.locator("#workshopBtn").click();
   await expect(page.locator("[data-ad-placement]")).toHaveCount(0);
+});
+
+const githubOnlyConfig = { ...config, googleClientId: "", authProviders: { github: true, google: false }, accountLinking: false };
+const fakeTurnstile = `window.turnstile = {
+  render: (target, options) => {
+    const box = document.createElement('div');
+    box.style.width = options.size === 'compact' ? '150px' : '300px';
+    box.style.height = options.size === 'compact' ? '140px' : '65px';
+    target.append(box);
+    setTimeout(() => options.callback('unit-turnstile'), 0); return 1;
+  },
+  remove: () => {}, reset: () => {}
+};`;
+async function openAccountHarness(page, suffix = "") {
+  // The actual account modules are exercised independently from the content
+  // bootstrap. Every provider/API response in these tests is a local fixture.
+  await page.goto("/privacy.html" + suffix);
+  await page.evaluate(() => { void import("/scr/ui/accountUI.js").then(module => module.initializeAccount()); });
+}
+
+test("GitHub account UI hides unconfigured Google and only starts OAuth after the player confirms", async ({ page }) => {
+  const providerRequests = [], starts = [];
+  page.on("request", request => { if (/accounts\.google|challenges\.cloudflare|github\.com/.test(request.url())) providerRequests.push(request.url()); });
+  await page.route("**/api/config", route => json(route, githubOnlyConfig));
+  await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", route => route.fulfill({ contentType: "application/javascript", body: fakeTurnstile }));
+  await page.route("**/api/auth/github/start", route => {
+    starts.push(route.request().postDataJSON());
+    return json(route, { authorizationUrl: "https://github.com/login/oauth/authorize?client_id=unit&scope=&state=unit-state&code_challenge=unit-challenge&code_challenge_method=S256", expiresAt: Date.now() + 300000 });
+  });
+  await page.route("https://github.com/login/oauth/authorize**", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Unit provider fixture</title>Mock GitHub page; no external authorization performed." }));
+  await page.setViewportSize({ width: 280, height: 520 });
+  await openAccountHarness(page);
+  await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true })).toHaveCount(0);
+  expect(providerRequests).toEqual([]);
+  expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
+  await page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true }).click();
+  await expect(page.getByRole("button", { name: "ดำเนินการด้วย GitHub", exact: true })).toBeEnabled();
+  expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
+  expect(starts).toEqual([]);
+  await page.getByRole("button", { name: "ดำเนินการด้วย GitHub", exact: true }).click();
+  await expect(page).toHaveURL(/^https:\/\/github\.com\/login\/oauth\/authorize\?/);
+  expect(starts).toEqual([{ turnstileToken: "unit-turnstile" }]);
+  expect(providerRequests.some(url => url.includes("accounts.google"))).toBe(false);
+});
+
+test("GitHub callback cancellation and private beta identity render safely and remove callback markers", async ({ page }) => {
+  const injection = '<img src=x onerror="window.githubInjected=true">';
+  await page.route("**/api/config", route => json(route, githubOnlyConfig));
+  await page.route("**/api/auth/github/result", route => json(route, { authenticated: false, provider: "github", error: {
+    code: "BETA_ACCESS_REQUIRED", message: injection, status: 403, details: { provider: "github", subject: "100", identity: "github:100" },
+  } }));
+  await openAccountHarness(page, "?auth=github");
+  await expect(page.locator("#accountPage .account-status")).toContainText(injection);
+  await expect(page.locator("#accountPage .account-status code")).toHaveText("github:100");
+  await expect(page.getByRole("button", { name: "คัดลอกรหัสบัญชี", exact: true })).toBeVisible();
+  await expect(page.locator("#accountPage img")).toHaveCount(0);
+  expect(await page.evaluate(() => window.githubInjected)).toBeUndefined();
+  expect(new URL(page.url()).searchParams.has("auth")).toBe(false);
+  await page.route("**/api/auth/github/result", route => json(route, { authenticated: false, provider: "github", error: {
+    code: "OAUTH_CANCELLED", message: "ยกเลิกการเข้าสู่ระบบด้วย GitHub แล้ว", status: 401,
+  } }));
+  await openAccountHarness(page, "?auth=github");
+  await expect(page.locator("#accountPage")).toContainText("ยกเลิกการเข้าสู่ระบบด้วย GitHub แล้ว");
+  await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "เล่นเซฟในเครื่อง", exact: true })).toBeEnabled();
+});
+
+test("GitHub offline start keeps the user in the game with an explicit legacy choice", async ({ page }) => {
+  await page.route("**/api/config", route => json(route, githubOnlyConfig));
+  await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", route => route.fulfill({ contentType: "application/javascript", body: fakeTurnstile }));
+  await page.route("**/api/auth/github/start", route => route.abort("internetdisconnected"));
+  await openAccountHarness(page);
+  await page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true }).click();
+  await page.getByRole("button", { name: "ดำเนินการด้วย GitHub", exact: true }).click();
+  await expect(page.locator("#accountPage")).toContainText("เชื่อมต่อบัญชีออนไลน์ไม่ได้");
+  expect(new URL(page.url()).pathname).toBe("/privacy.html");
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBeNull();
+  await page.getByRole("button", { name: "เล่นเซฟในเครื่อง", exact: true }).click();
+  await expect(page.locator("#accountPage")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBe("legacy");
+});
+
+test("expired GitHub session asks for login and does not silently load a legacy account", async ({ page }) => {
+  await page.route("**/api/auth/session", route => json(route, { authenticated: false }));
+  await page.goto("/privacy.html");
+  await page.evaluate(async configuration => {
+    localStorage.setItem("tvz_local_player", "untouched legacy bytes");
+    const { online } = await import("/scr/services/onlineTransport.js");
+    online.config = configuration;
+    online.mode = "online";
+    online.session = { authenticated: true, player: { id: "expired-player", name: "Expired", providers: ["github"] }, csrfToken: "expired-csrf" };
+    const { openAccountPage } = await import("/scr/ui/accountUI.js");
+    openAccountPage();
+  }, githubOnlyConfig);
+  await expect(page.locator("#accountPage")).toContainText("หมดเวลาเข้าสู่ระบบ");
+  await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("tvz_local_player"))).toBe("untouched legacy bytes");
+  expect(await page.evaluate(async () => (await import("/scr/services/onlineTransport.js")).online.mode)).toBe("online");
+});
+
+test("successful GitHub return enters the verified content session and awaits account then battle synchronization", async ({ page }) => {
+  await page.route("**/api/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/config") return json(route, githubOnlyConfig);
+    if (path === "/api/auth/github/result") return json(route, { authenticated: true, provider: "github" });
+    if (path === "/api/auth/session") return json(route, { authenticated: true,
+      player: { id: "github-synchronized", name: "Initial", providers: ["github"] }, csrfToken: "unit-csrf" });
+    if (path === "/api/state") {
+      expect(route.request().headers()["x-player-id"]).toBe("github-synchronized");
+      return json(route, { playerId: "github-synchronized", revision: 4, state: { money: 100, playerData: { name: "ชื่อจากเซิร์ฟเวอร์" } } });
+    }
+    return json(route, { error: { code: "NOT_FOUND" } }, 404);
+  });
+  await page.goto("/privacy.html?auth=github");
+  const result = await page.evaluate(async () => {
+    const events = [];
+    let synchronize;
+    window.zvtContent = {
+      ensureOnlineReady: async () => { events.push("content-ready"); },
+      registerSynchronizer: handler => { synchronize = handler; },
+    };
+    const { online, registerOnlineSynchronizer } = await import("/scr/services/onlineTransport.js");
+    registerOnlineSynchronizer(async ({ transport }) => {
+      events.push("battle-after-revision-" + transport.revision);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      events.push("battle-ready");
+    });
+    await (await import("/scr/ui/accountUI.js")).initializeAccount();
+    events.push("authenticated-" + online.session.player.id);
+    await synchronize();
+    events.push("safe-to-resume");
+    return { events, mode: online.mode, name: online.session.player.name, preference: online.preference() };
+  });
+  expect(result.events).toEqual(["content-ready", "authenticated-github-synchronized", "battle-after-revision-4", "battle-ready", "safe-to-resume"]);
+  expect(result.mode).toBe("online");
+  expect(result.preference).toBe("online");
+  expect(result.name).toBe("ชื่อจากเซิร์ฟเวอร์");
+  await expect(page.locator("#accountPage")).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.has("auth")).toBe(false);
 });

@@ -21,7 +21,7 @@ async function compiledAdmin(page) {
   });
 }
 
-async function fixture(page, { authenticated = true, role = "admin" } = {}) {
+async function fixture(page, { authenticated = true, role = "admin", environment = "staging" } = {}) {
   let playerStatus = "active";
   let settings = {
     revision: 0, maintenance: false, registrationOpen: false, budgetLevel: "normal", adsMode: "OFF", adDailyLimit: 3,
@@ -34,7 +34,7 @@ async function fixture(page, { authenticated = true, role = "admin" } = {}) {
     requests.push(path);
     if (path === "/api/auth/session") return json(route, authenticated ?
       { authenticated: true, player: { id: ADMIN, name: "เจ้าของทดสอบ", role }, csrfToken: "fixture-csrf" } : { authenticated: false });
-    if (path === "/api/config") return json(route, { environment: "staging", ads: { mode: "OFF" } });
+    if (path === "/api/config") return json(route, { environment, ads: { mode: "OFF" } });
     expect(request.headers()["x-player-id"]).toBe(ADMIN);
     if (request.method() === "POST") {
       expect(request.headers()["x-csrf-token"]).toBe("fixture-csrf");
@@ -130,6 +130,83 @@ test("compiled admin UI labels unknown metrics, escapes account text, and confir
   expect(state.mutations[1].body).toEqual({ status: "suspended", confirmation: PLAYER });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test("staging verification panel retries an uncertain request unchanged and bounds or stops sampling", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await fixture(page);
+  const calls = [], receipts = new Map();
+  let loseNextStep = true, holdNextStep = false, releaseStep;
+  await page.route("**/api/admin/battle-verification**", async route => {
+    const request = route.request(), path = new URL(request.url()).pathname;
+    expect(request.headers()["x-player-id"]).toBe(ADMIN);
+    if (request.method() === "GET") return json(route, { scenarios: ["starter", "mixed_140"], ticks: [30, 60, 120],
+      release: { available: false, rulesetVersion: "fixture-rules", kernelHash: "fixture-hash" } });
+    expect(request.headers()["x-csrf-token"]).toBe("fixture-csrf");
+    const body = request.postDataJSON(); calls.push({ path, body });
+    if (receipts.has(body.idempotencyKey)) return json(route, { ...receipts.get(body.idempotencyKey), replayed: true,
+      measurements: { wallMs: 0.5, cpuMs: null, rowsRead: 2, rowsWritten: 0 } });
+    const start = path.endsWith("/start");
+    expect(Object.keys(body).sort()).toEqual(start ? ["idempotencyKey", "scenario"] : ["idempotencyKey", "runId", "sequence", "ticks"]);
+    expect(body.idempotencyKey).toMatch(/^[A-Za-z0-9_-]{16,96}$/);
+    const result = { runId: start ? body.idempotencyKey : body.runId, scenario: "starter", sequence: start ? 0 : body.sequence,
+      summary: { tick: start ? 0 : body.sequence * body.ticks, outcome: "ongoing" }, kernelHash: "fixture-hash",
+      checkpointBytes: 4321, replayed: false, serverTime: THAI_TIMESTAMP,
+      measurements: { wallMs: 3.125, cpuMs: null, rowsRead: 7, rowsWritten: 3 } };
+    receipts.set(body.idempotencyKey, result);
+    if (!start && loseNextStep) { loseNextStep = false; return route.abort("failed"); }
+    if (!start && holdNextStep) { holdNextStep = false; await new Promise(resolve => { releaseStep = resolve; }); }
+    return json(route, result);
+  });
+  await page.goto("/admin/");
+  await expect(page.locator("#battle-verification-panel")).toBeVisible();
+  await expect(page.locator("#verification-controls")).toBeHidden();
+  expect(calls).toHaveLength(0);
+  await page.locator("#verification-load").click();
+  await expect(page.locator("#verification-release")).toContainText("Public gate: ปิด");
+  expect(calls).toHaveLength(0);
+  await page.locator("#verification-start").click();
+  await expect(page.locator("#verification-step")).toBeEnabled();
+  await page.locator("#verification-step").click();
+  await expect(page.locator("#verification-retry")).toBeVisible();
+  await expect(page.locator("#verification-step")).toBeDisabled();
+  await page.locator("#verification-retry").click();
+  await expect(page.locator("#verification-step")).toBeEnabled();
+  expect(calls[2]).toEqual(calls[1]);
+  await expect(page.locator("#verification-values")).toContainText("CPUยังไม่มีค่าจาก Cloudflare");
+  await expect(page.locator("#verification-results")).toContainText("0.500");
+  await page.locator("#verification-batch").click();
+  await expect(page.locator("#verification-step")).toBeEnabled();
+  expect(calls).toHaveLength(13); // one start, one uncertain step+retry, exactly ten more steps
+  expect(calls.at(-1).body.sequence).toBe(11);
+  holdNextStep = true;
+  await page.locator("#verification-batch").click();
+  await expect.poll(() => Boolean(releaseStep)).toBe(true);
+  await page.locator("#verification-stop").click();
+  releaseStep();
+  await expect(page.locator("#verification-start")).toBeEnabled();
+  await expect(page.locator("#verification-step")).toBeDisabled();
+  expect(calls).toHaveLength(14);
+  await expect(page.locator("#verification-message")).toContainText("หยุดการวัดแล้ว");
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#verification-download").click();
+  const evidence = JSON.parse(await readFile(await (await downloadPromise).path(), "utf8"));
+  expect(evidence.samples).toHaveLength(13);
+  expect(evidence.samples.every(sample => sample.measurements.cpuMs === null)).toBe(true);
+  expect(JSON.stringify(evidence)).not.toContain("fixture-csrf");
+  expect(evidence.release.available).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("production admin never exposes or requests the staging verification harness", async ({ page }) => {
+  const state = await fixture(page, { environment: "production" });
+  await page.goto("/admin/");
+  await expect(page.locator("#notice")).toContainText("โหลดข้อมูลล่าสุดแล้ว");
+  await expect(page.locator("#battle-verification-panel")).toBeHidden();
+  expect(state.requests.some(path => path.includes("battle-verification"))).toBe(false);
+  expect(state.mutations).toEqual([]);
 });
 
 test("built standalone backup tools create keys and decrypt a Node-encrypted backup locally, rejecting tampering", async ({ page }) => {

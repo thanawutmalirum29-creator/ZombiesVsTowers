@@ -5,8 +5,9 @@ import { MODULES, moduleFits } from '../scr/data/modules.js';
 import { cryptoRandom } from './auth.js';
 import { ApiError, requireValue } from './errors.js';
 import { canonical, onlyKeys, sha256 } from './security.js';
-import { assertBattleVerificationReady } from './battle.js';
 import { enforcePolicy } from './config.js';
+import { assertNoActiveBattle } from './battleRepository.js';
+import { publicClientState } from './statePrivacy.js';
 
 export const READ_COMMANDS = new Set(['getAchievements', 'getDailyQuests', 'getPrestige', 'getChallenges']);
 const MUTATIONS = Object.freeze({
@@ -56,9 +57,8 @@ export async function initialState(playerId, now) {
 }
 export function publicState(playerId, record, now) {
   const service = gameService(playerId, record.state, now);
-  const state = service.committedMirror();
+  const state = publicClientState({ ...service.clientState(), balanceVersion: service.committedMirror()?.balanceVersion });
   requireValue(state, 'STATE_UNAVAILABLE', 'สถานะบัญชียังไม่พร้อม', 503);
-  delete state.activeWave;
   return { state, revision: record.revision, playerId, serverTime: now };
 }
 function validateArguments(command, args) {
@@ -137,7 +137,7 @@ export async function executeCommand(body, { repository, auth, config, settings,
   onlyKeys(body, ['command', 'args', 'expectedRevision', 'idempotencyKey']);
   const { command, args = [], expectedRevision, idempotencyKey: key } = body;
   requireValue(typeof command === 'string', 'INVALID_COMMAND', 'ไม่พบคำสั่ง');
-  if (NO_PUBLIC_REWARDS.has(command)) assertBattleVerificationReady();
+  if (NO_PUBLIC_REWARDS.has(command)) throw new ApiError('BATTLE_VERIFICATION_UNAVAILABLE', 'คำสั่งนี้ใช้ได้ผ่านการต่อสู้ที่เซิร์ฟเวอร์ตรวจสอบเท่านั้น', 503);
   if (['rollGacha', 'recruitTower', 'exchangeTower'].includes(command)) throw new ApiError('RETIRED_COMMAND', 'ระบบนี้ยกเลิกแล้ว ใช้โรงสร้างป้อมจากพิมพ์เขียว');
   requireValue(Number.isSafeInteger(expectedRevision) && expectedRevision >= 0, 'REVISION_REQUIRED', 'ต้องระบุเวอร์ชันสถานะที่แสดงอยู่');
   requireValue(typeof key === 'string' && /^[A-Za-z0-9_-]{16,96}$/.test(key), 'IDEMPOTENCY_REQUIRED', 'รหัสรายการไม่ถูกต้อง');
@@ -156,6 +156,7 @@ export async function executeCommand(body, { repository, auth, config, settings,
     throw new ApiError('REVISION_CONFLICT', 'สถานะเปลี่ยนจากอีกหน้าจอ กรุณาโหลดข้อมูลล่าสุด', 409);
   }
   const service = gameService(auth.player_id, record.state, now);
+  await assertNoActiveBattle(repository, auth);
   let result;
   try { result = await service.api[command](...args); }
   catch (error) { throw new ApiError('GAME_RULE_REJECTED', error.message, 409); }

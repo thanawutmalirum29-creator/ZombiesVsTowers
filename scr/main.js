@@ -36,6 +36,10 @@ import { mountAdPlacement } from "./services/adRuntime.js";
 export async function init({ signal } = {}) {
   signal?.throwIfAborted();
   await initializeAccount({ signal });
+  if (isOnlineMode()) {
+    const { installOnlineBattleRuntime } = await import('./services/onlineBattleRuntime.js');
+    installOnlineBattleRuntime();
+  }
   signal?.throwIfAborted();
   // Resolve required metadata before reading or changing the player's saved state.
   await loadZombieAttackManifest({ signal });

@@ -9,7 +9,11 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/admin", "/admin/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/admin",
+      "/admin/*"
+    ]
   },
   "vars": {
     "ENVIRONMENT": "production",
@@ -19,35 +23,119 @@
     "MAINTENANCE": "false",
     "APP_ORIGIN": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
     "GOOGLE_CLIENT_ID": "",
-    "TURNSTILE_SITE_KEY": "",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGq0OkYeT2usaQgW",
     "ADS_MODE": "OFF",
     "ADS_PROVIDER": "google-h5",
     "ADS_APPROVED": "false",
     "ADS_PUBLISHER_ID": "",
     "BATTLES_ENABLED": "false",
     "LEADERBOARD_ENABLED": "false",
-    "ANALYTICS_ENABLED": "false"
+    "ANALYTICS_ENABLED": "false",
+    "GITHUB_CLIENT_ID": "Ov23liQbwBCU7zUwjRRU"
   },
   "env": {
     "staging": {
       "name": "zombiesvstowers-staging",
       "vars": {
-        "ENVIRONMENT": "staging", "ONLINE_ENABLED": "false", "REGISTRATION_OPEN": "false", "BETA_ONLY": "true",
-        "MAINTENANCE": "false", "APP_ORIGIN": "",
-        "GOOGLE_CLIENT_ID": "", "TURNSTILE_SITE_KEY": "", "ADS_MODE": "OFF", "ADS_PROVIDER": "mock",
-        "ADS_APPROVED": "false", "ADS_PUBLISHER_ID": "", "BATTLES_ENABLED": "false", "LEADERBOARD_ENABLED": "false", "ANALYTICS_ENABLED": "false"
+        "ENVIRONMENT": "staging",
+        "ONLINE_ENABLED": "false",
+        "REGISTRATION_OPEN": "false",
+        "BETA_ONLY": "true",
+        "MAINTENANCE": "false",
+        "APP_ORIGIN": "https://zombiesvstowers-staging.thanawutmalirum29.workers.dev",
+        "GOOGLE_CLIENT_ID": "",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGqy52HQ90NbSEpS",
+        "ADS_MODE": "OFF",
+        "ADS_PROVIDER": "mock",
+        "ADS_APPROVED": "false",
+        "ADS_PUBLISHER_ID": "",
+        "BATTLES_ENABLED": "false",
+        "LEADERBOARD_ENABLED": "false",
+        "ANALYTICS_ENABLED": "false",
+        "GITHUB_CLIENT_ID": "Ov23liOscaUVu5APahhF"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "zombiesvstowers-staging",
+          "database_id": "b0caceb4-e339-4d30-909e-d14b95f06278",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "workers_dev": true,
+      "preview_urls": false,
+      "triggers": {
+        "crons": [
+          "*/15 * * * *"
+        ]
+      },
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "logs": {
+          "enabled": true,
+          "invocation_logs": true
+        },
+        "redact_query_string": true,
+        "traces": {
+          "enabled": false
+        }
       }
     },
     "development": {
       "name": "zombiesvstowers-development",
       "vars": {
-        "ENVIRONMENT": "development", "ONLINE_ENABLED": "false", "REGISTRATION_OPEN": "false", "BETA_ONLY": "true",
-        "MAINTENANCE": "false", "APP_ORIGIN": "http://localhost:8787", "GOOGLE_CLIENT_ID": "", "TURNSTILE_SITE_KEY": "",
-        "ADS_MODE": "OFF", "ADS_PROVIDER": "mock", "ADS_APPROVED": "false", "ADS_PUBLISHER_ID": "",
-        "BATTLES_ENABLED": "false", "LEADERBOARD_ENABLED": "false", "ANALYTICS_ENABLED": "false"
+        "ENVIRONMENT": "development",
+        "ONLINE_ENABLED": "false",
+        "REGISTRATION_OPEN": "false",
+        "BETA_ONLY": "true",
+        "MAINTENANCE": "false",
+        "APP_ORIGIN": "http://localhost:8787",
+        "GOOGLE_CLIENT_ID": "",
+        "TURNSTILE_SITE_KEY": "",
+        "ADS_MODE": "OFF",
+        "ADS_PROVIDER": "mock",
+        "ADS_APPROVED": "false",
+        "ADS_PUBLISHER_ID": "",
+        "BATTLES_ENABLED": "false",
+        "LEADERBOARD_ENABLED": "false",
+        "ANALYTICS_ENABLED": "false",
+        "GITHUB_CLIENT_ID": ""
       },
-      "d1_databases": [{ "binding": "DB", "database_name": "zombiesvstowers-local", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "migrations" }]
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "zombiesvstowers-local",
+          "database_id": "00000000-0000-0000-0000-000000000001",
+          "migrations_dir": "migrations"
+        }
+      ]
     }
   },
-  "previews": {}
+  "previews": {},
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zombiesvstowers-production",
+      "database_id": "50458a91-9f86-44b2-90d9-18e97c189013",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/15 * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.05,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "redact_query_string": true,
+    "traces": {
+      "enabled": false
+    }
+  }
 }

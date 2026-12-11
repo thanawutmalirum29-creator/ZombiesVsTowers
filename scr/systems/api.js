@@ -3,6 +3,7 @@
 import { createGameService } from "./gameService.js";
 import { campaignTransaction } from "./campaignTransaction.js";
 import { online, isOnlineMode } from "../services/onlineTransport.js";
+import { onlineBattleCommand } from "../services/battleBridge.js";
 
 export { getChallengeDefinition } from "./gameService.js";
 
@@ -37,6 +38,6 @@ const local = createGameService({
   pageLifecycle,
 });
 export const api = Object.fromEntries(Object.entries(local.api).map(([name, action]) => [name, (...args) =>
-  isOnlineMode() ? online.invoke(name, args) : action(...args)
+  isOnlineMode() ? (onlineBattleCommand(name, args) ?? online.invoke(name, args)) : action(...args)
 ]));
 export const committedMirror = () => isOnlineMode() ? null : local.committedMirror();

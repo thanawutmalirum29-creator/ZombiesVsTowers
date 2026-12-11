@@ -1,7 +1,8 @@
 import { ApiError } from './errors.js';
 
 export const STATE_SCHEMA_VERSION = 1;
-export const BUILD_VERSION = 'online-foundation-1';
+export const BUILD_VERSION = 'online-alpha-1';
+export const API_VERSION = 'online-alpha-1';
 export const FREE_BUDGET = Object.freeze({ requests: 100000, rowsRead: 5000000, rowsWritten: 100000, databaseBytes: 500000000 });
 const enabled = value => value === true || value === 'true';
 export function environment(env) {
@@ -9,6 +10,8 @@ export function environment(env) {
 }
 export function getConfig(env) {
   const stage = environment(env);
+  const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID);
+  const githubConfigured = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
   return {
     environment: stage,
     onlineEnabled: enabled(env.ONLINE_ENABLED),
@@ -18,6 +21,8 @@ export function getConfig(env) {
     maintenance: enabled(env.MAINTENANCE),
     origin: env.APP_ORIGIN || (stage === 'development' ? 'http://localhost:8787' : ''),
     googleClientId: env.GOOGLE_CLIENT_ID || '',
+    githubClientId: env.GITHUB_CLIENT_ID || '',
+    authProviders: { github: githubConfigured, google: googleConfigured },
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || '',
     sessionTtl: Math.min(604800, Math.max(900, Number(env.SESSION_TTL_SECONDS) || 604800)),
     adsMode: ['TEST', 'LIVE'].includes(env.ADS_MODE) ? env.ADS_MODE : 'OFF',
@@ -25,8 +30,11 @@ export function getConfig(env) {
     publisherId: env.ADS_PUBLISHER_ID || '',
     adsApproved: enabled(env.ADS_APPROVED),
     // No configuration string can certify a missing verifier or payment flow.
-    battlesEnabled: false, leaderboardEnabled: false, purchasesEnabled: false, rewardedEconomyEnabled: false,
-    configured: Boolean(env.DB && env.GOOGLE_CLIENT_ID && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY && (env.APP_ORIGIN || stage === 'development')),
+    // The battle module also requires compiled evidence and a DB setting; these
+    // operational switches can never certify an unavailable verifier.
+    battlesEnabled: enabled(env.BATTLES_ENABLED), leaderboardEnabled: enabled(env.LEADERBOARD_ENABLED),
+    purchasesEnabled: false, rewardedEconomyEnabled: false,
+    configured: Boolean(env.DB && (googleConfigured || githubConfigured) && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY && (env.APP_ORIGIN || stage === 'development')),
   };
 }
 export function requireOnline(env) {

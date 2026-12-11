@@ -1,13 +1,16 @@
-// Battle lifecycle contracts. This module deliberately has NO reward callback.
-// The browser combat engine does not yet produce a replay that this Worker can
-// verify. A session ID, seed, checksum or elapsed time cannot establish a kill.
-// Keep the public battle-start route closed until an audited verifier is wired.
-export const BATTLE_RULESET_VERSION = "survival-s2-online-foundation-1";
+// Lifecycle validation and authoritative replay use the actual production
+// combat rules. Public launch stays closed until the documented parity and
+// real edge-budget evidence passes; IDs/checksums alone never authorize loot.
+import { createBattleKernel, KERNEL_SOURCE_HASH } from '../scr/shared/battleKernel.generated.js';
+import { createGameService } from '../scr/systems/gameService.js';
+export const BATTLE_RULESET_VERSION = "survival-s2-online-alpha-1";
 export const BATTLE_VERIFICATION = Object.freeze({
   available: false,
   version: BATTLE_RULESET_VERSION,
-  reason: "REPLAY_KERNEL_NOT_READY",
-  message: "ระบบตรวจสอบการต่อสู้ออนไลน์ยังไม่พร้อม กรุณาเล่นโหมดเดิมระหว่างนี้",
+  rulesetVersion: BATTLE_RULESET_VERSION,
+  kernelHash: KERNEL_SOURCE_HASH,
+  reason: "BROWSER_PARITY_AND_STAGING_BUDGET_REQUIRED",
+  message: "การต่อสู้ออนไลน์กำลังทดสอบความตรงกันและโควตาเซิร์ฟเวอร์ กรุณาเล่นเซฟในเครื่องระหว่างนี้",
 });
 
 export const BATTLE_LIMITS = Object.freeze({
@@ -17,6 +20,7 @@ export const BATTLE_LIMITS = Object.freeze({
   ticksPerCheckpoint: 120,
   // Transport lease, not a campaign defeat timer. Expiry never deletes a save.
   leaseMilliseconds: 24 * 60 * 60 * 1000,
+  kernelBytes: 256 * 1024,
 });
 
 export class BattleError extends Error {
@@ -81,6 +85,17 @@ export function assertBattleVerificationReady() {
   if (!BATTLE_VERIFICATION.available) {
     fail("BATTLE_VERIFICATION_UNAVAILABLE", BATTLE_VERIFICATION.message, 503);
   }
+}
+
+// No environment string can stand in for missing release evidence. The
+// compiled availability is changed only after the documented gates pass.
+export function battleAvailability(config = {}, settings = {}) {
+  const available = BATTLE_VERIFICATION.available && config.onlineEnabled === true &&
+    config.battlesEnabled === true && settings.battlesEnabled === true &&
+    !config.maintenance && !settings.maintenance && !['reserve', 'maintenance'].includes(settings.budgetLevel);
+  return { ...BATTLE_VERIFICATION, available, battles: available,
+    leaderboard: available && config.leaderboardEnabled === true && settings.leaderboardEnabled === true,
+    maxTicksPerCheckpoint: BATTLE_LIMITS.ticksPerCheckpoint };
 }
 
 /**
@@ -229,4 +244,111 @@ export function verifyBattleResult(session, submission, { playerId, ownerSession
   // trusted simulation state, then commit all rewards in the repository CAS.
   assertBattleVerificationReady();
   fail("BATTLE_VERIFICATION_UNAVAILABLE", BATTLE_VERIFICATION.message, 503);
+}
+
+function cryptographicRandom() {
+  const words = new Uint32Array(128); let cursor = words.length;
+  return () => {
+    if (cursor === words.length) { crypto.getRandomValues(words); cursor = 0; }
+    return words[cursor++] / 4294967296;
+  };
+}
+function accountService(account, session, now, random) {
+  return createGameService({ initialState: account, playerId: session.playerId, authoritative: true,
+    now: () => now, random, makeId: () => session.battleId });
+}
+function kernelSize(checkpoint) {
+  if (byteLength(JSON.stringify(checkpoint)) > BATTLE_LIMITS.kernelBytes) fail('BATTLE_STATE_LIMIT', 'สถานะการต่อสู้เกินขีดจำกัด กรุณากู้คืนหรือถอนกำลัง', 409);
+}
+let kernelReady;
+async function replayKernel(seed, setup, saved, ticks = 0, commands = []) {
+  const kernel = await (kernelReady ||= createBattleKernel(0));
+  // After the one initialization await, this entire block is synchronous.
+  // No live object escapes. Concurrent requests can only enter after the prior
+  // snapshot/summary/ledger has been copied, and every entry resets all state.
+  // This avoids rebuilding dozens of class/prototype definitions per chunk.
+  kernel.reset(seed, setup);
+  if (saved) kernel.restore(saved);
+  if (ticks) kernel.step(ticks, commands);
+  return { saved: kernel.snapshot(), summary: kernel.summary(), ledger: kernel.killLedger() };
+}
+
+/** Trusted command entry point. account is read from D1, never request JSON. */
+export async function prepareVerifiedBattle({ account, options = {}, randomWords = crypto.getRandomValues(new Uint32Array(1)),
+  rewardRandom = cryptographicRandom(), ...context }) {
+  keys(options, ['practice', 'practiceStage', 'generation']);
+  if ((options.practice != null && typeof options.practice !== 'boolean') ||
+    (options.practiceStage != null && !integer(options.practiceStage, 1)) ||
+    (options.generation != null && !integer(options.generation))) fail('INVALID_BATTLE_OPTIONS', 'ข้อมูลเริ่มเวฟไม่ถูกต้อง', 400);
+  const battleId = context.battleId || crypto.randomUUID();
+  const service = accountService(account, { ...context, battleId }, context.now, rewardRandom);
+  let result;
+  try { result = await service.api.startWave(options); }
+  catch (error) { fail('GAME_RULE_REJECTED', error.message, 409); }
+  const nextState = service.exportState(), row = nextState.challenge || nextState.campaign;
+  const snapshot = {
+    wave: result.wave, encounterId: result.encounterId, enemies: result.enemies, startedPlayTime: row.total_play_time || 0,
+    team: row.placed_towers.map(t => ({ ...t, research: row.tower_research[t.type.replace(/_evo1$/, '')] || 0 })),
+    skins: row.skins?.equipped || {}, zombieSkins: row.zombie_skin?.equipped || {},
+    prestigeLevel: nextState.campaign.prestige_level || 0, challengeSession: result.challengeSession,
+    teamGeneration: row.saved_teams?.generation || 0,
+  };
+  const session = await createBattleSession({ ...context, battleId, snapshot,
+    seed: randomWords[0].toString(16).padStart(8, '0') + '0'.repeat(24),
+    mode: row.challenge_session ? 'challenge' : options.practice ? 'practice' : 'campaign' });
+  const replay = await replayKernel(randomWords[0], snapshot);
+  const saved = replay.saved; kernelSize(saved);
+  return { session: { ...session, verificationStatus: 'server_replay', kernelHash: KERNEL_SOURCE_HASH,
+    // Loot is already materialized in the private account ledger. Only the
+    // three independent draws for a possible first-boss module offer remain;
+    // keep them private and stable across a failed/duplicated terminal commit.
+    kernel: saved, summary: replay.summary, rewardCursor: 0,
+    settlementTickets: Array.from({ length: 3 }, () => rewardRandom()) }, nextState, result };
+}
+
+/** Derives damage, kills, outcome and rewards exclusively from replay. */
+export async function advanceVerifiedBattle(session, submission, { account, ...context }) {
+  if (session.verificationStatus !== 'server_replay' || session.kernelHash !== KERNEL_SOURCE_HASH)
+    fail('BATTLE_RULESET_CHANGED', 'กติกาการต่อสู้เปลี่ยนแล้ว กรุณากู้คืนหรือถอนกำลัง', 409);
+  const accepted = await appendCheckpoint(session, submission, context);
+  if (accepted.duplicate) return { session, nextState: account, result: null, duplicate: true };
+  const replay = await replayKernel(Number.parseInt(session.seed.slice(0, 8), 16), session.snapshot, session.kernel,
+    submission.toTick - submission.fromTick, submission.commands);
+  const summary = replay.summary;
+  // Latency slack is bounded. Hiding/reloading never advances a challenge's
+  // active-play clock, and an arbitrary client speed cannot outrun wall time.
+  if (summary.elapsedUnits / 120 * 1000 > context.now - session.createdAt + 2250)
+    fail('BATTLE_TOO_FAST', 'ช่วงการต่อสู้เร็วกว่าเวลาจริง กรุณารอสักครู่แล้วส่งรายการเดิม', 429);
+  const saved = replay.saved; kernelSize(saved);
+  const ledger = replay.ledger;
+  let ticketCursor = 0;
+  const service = accountService(account, session, context.now, () => {
+    const ticket = session.settlementTickets?.[ticketCursor++];
+    if (!Number.isFinite(ticket) || ticket < 0 || ticket >= 1) fail('BATTLE_RULESET_CHANGED', 'ข้อมูลสุ่มส่วนตัวของรอบนี้ไม่ตรงรุ่น กรุณาถอนกำลัง', 409);
+    return ticket;
+  });
+  const targets = submission.commands.filter(command => command.kind === 'target');
+  const row = account.challenge || account.campaign;
+  service.applyVerifiedBattleProgress({ kills: ledger.slice(session.rewardCursor),
+    elapsedSeconds: Math.max(0, session.snapshot.startedPlayTime + summary.elapsedUnits / 120 - row.total_play_time), targets });
+  let result = null;
+  if (summary.outcome !== 'ongoing') {
+    result = summary.outcome === 'clear' ? await service.api.completeWave(session.snapshot.encounterId)
+      : await service.api.failWave(session.snapshot.encounterId);
+  }
+  const next = { ...accepted.session, kernel: saved, summary, rewardCursor: ledger.length,
+    verificationStatus: 'server_replay',
+    checkpoint: { ...accepted.session.checkpoint, tick: summary.tick },
+    ...(summary.outcome !== 'ongoing' ? { status: 'completed', closedAt: context.now } : {}) };
+  return { session: next, nextState: service.exportState(), result, duplicate: false };
+}
+
+export function verifiedBattleView(session, { includeKernel = false } = {}) {
+  const view = { battleId: session.battleId, rulesetVersion: session.rulesetVersion, kernelHash: session.kernelHash,
+    mode: session.mode, status: session.status, revision: session.revision, ownershipEpoch: session.ownershipEpoch,
+    checkpoint: { sequence: session.checkpoint.sequence, tick: session.checkpoint.tick },
+    summary: session.summary, expiresAt: session.expiresAt, verified: session.verificationStatus === 'server_replay' };
+  if (includeKernel) Object.assign(view, { seed: Number.parseInt(session.seed.slice(0, 8), 16),
+    setup: session.snapshot, kernel: session.kernel });
+  return view;
 }

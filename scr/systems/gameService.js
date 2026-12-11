@@ -1198,6 +1198,27 @@ const api = Object.fromEntries(Object.entries(actions).map(([name, action]) => {
 return {
   api,
   committedMirror,
+  clientState: () => toClientState(loadRow()),
   exportState: () => structuredClone({ campaign: loadCampaignRow(), challenge: challengeRun, encounterId }),
+  // Internal verifier adapter, deliberately absent from api and the HTTP
+  // command allowlist. All inputs here must come from the server replay.
+  applyVerifiedBattleProgress({ kills, elapsedSeconds, targets = [] }) {
+    if (!authoritative) throw apiError("ต้องใช้สถานะการต่อสู้จากเซิร์ฟเวอร์");
+    const row = loadRow();
+    const active = currentEncounter(row, encounterId);
+    if (!Array.isArray(kills) || kills.length > 4096 || !Number.isFinite(elapsedSeconds) || elapsedSeconds < 0 || elapsedSeconds > 2.000001) throw apiError("ช่วงตรวจสอบการต่อสู้ไม่ถูกต้อง");
+    for (const [groupIndex, ordinal] of kills) {
+      const group = Number.isInteger(groupIndex) && active.enemies[groupIndex];
+      if (!group || !Number.isInteger(ordinal) || ordinal < 0 || ordinal >= group.count) throw apiError("ไม่พบซอมบี้ในผลตรวจสอบ");
+      applyKill(row, active, group, ordinal);
+    }
+    row.total_play_time = (row.total_play_time || 0) + elapsedSeconds;
+    for (const target of targets) {
+      const tower = row.placed_towers.find(t => t.slotIndex === target.slot);
+      if (tower) { tower.targetMode = target.mode; tower.targetPriority = target.priority; }
+    }
+    saveRow(row);
+    return toClientState(row);
+  },
 };
 }

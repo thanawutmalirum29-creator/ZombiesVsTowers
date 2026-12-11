@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { OnlineTransport, PLAY_MODE_KEY, exportLegacyData } from "../scr/services/onlineTransport.js";
+import { OnlineTransport, PLAY_MODE_KEY, exportLegacyData, registerOnlineSynchronizer } from "../scr/services/onlineTransport.js";
 import { createMemoryStorage } from "../scr/systems/gameService.js";
 
 const enabled = { onlineEnabled: true, configured: true };
@@ -57,6 +57,103 @@ test("mutations serialize revisions and carry CSRF plus the expected player iden
   }
   assert.equal(transport.state.money, 200);
   assert.equal(await transport.readPending(), null);
+});
+
+test("GitHub start validates navigation and private callback errors never become authenticated sessions", async () => {
+  const storage = createMemoryStorage(), requests = [];
+  let destination = "https://attacker.example/login", result = { authenticated: false,
+    error: { code: "BETA_ACCESS_REQUIRED", message: "รออนุญาต", status: 403, details: { identity: "github:100" } } };
+  const transport = new OnlineTransport({ storage, fetcher: async (path, options) => {
+    requests.push({ path, options });
+    if (path === "/api/auth/github/start") return response({ authorizationUrl: destination, expiresAt: 999999 });
+    if (path === "/api/auth/github/result") return response(result);
+    if (path === "/api/auth/session") return response({ authenticated: true, player: { id: "github-player", name: "Server name" }, csrfToken: "csrf-github" });
+    throw Error("Unexpected mock request");
+  } });
+  transport.config = { ...enabled, authProviders: { github: true, google: false } };
+  assert.equal(transport.providerAvailable("github"), true);
+  assert.equal(transport.providerAvailable("google"), false);
+  await assert.rejects(transport.beginGithubLogin("turnstile"), { code: "INVALID_RESPONSE" });
+  assert.equal(storage.getItem(PLAY_MODE_KEY), null);
+  destination = "https://github.com/login/oauth/authorize?state=mock-state";
+  assert.equal((await transport.beginGithubLogin("turnstile")).authorizationUrl, destination);
+  assert.equal(storage.getItem(PLAY_MODE_KEY), "online");
+  await assert.rejects(transport.completeGithubLogin(), error => error.code === "BETA_ACCESS_REQUIRED" && error.details.identity === "github:100");
+  assert.equal(transport.session, null);
+  result = { authenticated: true, provider: "github" };
+  await transport.completeGithubLogin();
+  assert.equal(transport.mode, "online");
+  assert.equal(transport.session.player.id, "github-player");
+  for (const request of requests) assert.equal(request.options.headers["X-CSRF-Token"], undefined);
+});
+
+test("session refresh cannot replace an active account and authoritative name updates reach the account menu", async () => {
+  const { transport, server } = await connected();
+  transport.acceptState({ playerId: server.playerId, revision: 1, state: { money: 100, playerData: { name: "ชื่อใหม่" } } });
+  assert.equal(transport.session.player.name, "ชื่อใหม่");
+  server.playerId = "different-account";
+  await assert.rejects(transport.readSession(), { code: "ACCOUNT_CHANGED" });
+  assert.equal(transport.session.player.id, "player-a");
+});
+
+test("repeated online entry reconnects account and battle once and removes handlers at account lifecycle boundaries", async t => {
+  const original = Object.fromEntries(["window", "navigator", "indexedDB"].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const callbacks = new Set(), order = [];
+  Object.defineProperties(globalThis, {
+    window: { configurable: true, value: { zvtContent: {
+      ensureOnlineReady: async () => {},
+      registerSynchronizer(callback) { callbacks.add(callback); return () => callbacks.delete(callback); },
+    } } },
+    navigator: { configurable: true, value: { locks: { request: (_name, operation) => operation() } } },
+    indexedDB: { configurable: true, value: {} },
+  });
+  const { transport, server, storage, fetcher } = fixture();
+  const unsubscribeBattle = registerOnlineSynchronizer(async ({ transport: current }) => {
+    assert.equal(current, transport);
+    assert.equal(current.state.money, 150, "battle recovery sees the recovered authoritative account");
+    await Promise.resolve(); order.push("battle");
+  });
+  t.after(() => {
+    transport.detachContentSynchronizer(); unsubscribeBattle();
+    for (const [key, descriptor] of Object.entries(original)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  let authenticated = true;
+  transport.fetcher = async (path, options) => {
+    if (path === "/api/auth/session" && !authenticated) return response({ authenticated: false });
+    if (path === "/api/account/delete") return response({ deleted: true });
+    if (path === "/api/commands") order.push("pending");
+    if (path === "/api/state") order.push("state");
+    return fetcher(path, options);
+  };
+  await transport.enterOnline();
+  const obsolete = [...callbacks][0];
+  await transport.enterOnline();
+  assert.equal(callbacks.size, 1);
+  await assert.rejects(obsolete(), { code: "ACCOUNT_CHANGED" });
+  storage.setItem("tvz_online_pending:player-a", JSON.stringify({ playerId: "player-a", body: {
+    command: "claimDailyLogin", args: [], expectedRevision: 0, idempotencyKey: "original-pending-command-001",
+  } }));
+  for (const callback of [...callbacks]) await callback();
+  assert.deepEqual(order, ["pending", "state", "battle"]);
+  assert.equal(server.writes, 1);
+  assert.equal(await transport.readPending(), null);
+
+  await transport.logout(); assert.equal(callbacks.size, 0);
+  await transport.enterOnline(); assert.equal(callbacks.size, 1);
+  order.length = 0;
+  for (const callback of [...callbacks]) await callback();
+  assert.deepEqual(order, ["state", "battle"], "re-login has one awaited account/battle recovery");
+  authenticated = false;
+  await transport.readSession(); assert.equal(callbacks.size, 0);
+  assert.equal(transport.mode, "online", "expiry does not silently select Legacy");
+  authenticated = true;
+  await transport.enterOnline();
+  transport.chooseLegacy(); assert.equal(callbacks.size, 0);
+  await transport.enterOnline();
+  await transport.deleteAccount(); assert.equal(callbacks.size, 0);
 });
 
 test("lost responses survive reload and replay the original command exactly once", async () => {

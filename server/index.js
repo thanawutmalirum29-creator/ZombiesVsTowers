@@ -1,31 +1,50 @@
 import { ApiError, requireValue, json, errorResponse } from './errors.js';
-import { BUILD_VERSION, getConfig, requireOnline, enforcePolicy } from './config.js';
-import { authenticate, createGoogleVerifier, createTurnstileVerifier, issueNonce, login } from './auth.js';
+import { BUILD_VERSION, API_VERSION, STATE_SCHEMA_VERSION, getConfig, requireOnline, enforcePolicy, quotaPolicy } from './config.js';
+import { authenticate, createGoogleVerifier, createGitHubVerifier, createTurnstileVerifier, issueNonce, login,
+  beginGitHubLogin, finishGitHubLogin, takeGitHubResult } from './auth.js';
 import { cookie, createBurstLimiter, onlyKeys, readJson, requireOrigin } from './security.js';
 import { Repository } from './repository.js';
 import { initialState, publicState, executeCommand, executeQuery } from './commands.js';
-import { BATTLE_VERIFICATION, assertBattleVerificationReady } from './battle.js';
+import { BATTLE_VERIFICATION, battleAvailability } from './battle.js';
+import { battleRoute } from './battleRoutes.js';
+import { battleVerificationRoute } from './battleVerification.js';
+import { CONTENT_VERSION, CONTENT_MANIFEST_URL } from './contentVersion.generated.js';
 import { advertisementConfig, createAdClaim, rejectAdCallback } from './advertisements.js';
 import { recordClientEvents } from './analytics.js';
 import { adminRoute } from './admin.js';
 import { adminAssets } from './adminAssets.generated.js';
 
 export function createApp({ fetcher = fetch, now = () => Date.now(), observe = () => {} } = {}) {
-  const verifyGoogle = createGoogleVerifier(fetcher), verifyTurnstile = createTurnstileVerifier(fetcher);
+  const verifyGoogle = createGoogleVerifier(fetcher), verifyGitHub = createGitHubVerifier(fetcher), verifyTurnstile = createTurnstileVerifier(fetcher);
   const limit = createBurstLimiter();
   async function handle(request, env, context, metric) {
     const path = new URL(request.url).pathname, config = getConfig(env), timestamp = now();
     const adminPage = path === '/admin' || path.startsWith('/admin/');
     if (!path.startsWith('/api/') && !adminPage) return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
     const repository = env.DB ? new Repository(env.DB, meta => { metric.rowsRead += meta.rows_read || 0; metric.rowsWritten += meta.rows_written || 0; }) : null;
-    if (request.method === 'GET' && path === '/api/config') {
+    if (request.method === 'GET' && (path === '/api/config' || path === '/api/status')) {
       const settings = config.onlineEnabled && repository ? await repository.settings() : {};
+      const authProviders = Object.fromEntries(Object.entries(config.authProviders).map(([provider, configured]) =>
+        [provider, config.onlineEnabled && config.configured && configured]));
+      const maintenance = config.maintenance || Boolean(settings.maintenance) || settings.budgetLevel === 'maintenance';
+      const battle = battleAvailability(config, settings);
+      if (path === '/api/status') return json({ ok: true, apiVersion: API_VERSION, buildVersion: BUILD_VERSION,
+        stateSchemaVersion: STATE_SCHEMA_VERSION, serverTime: timestamp, environment: config.environment,
+        maintenance, onlineEnabled: config.onlineEnabled, configured: config.configured,
+        registrationOpen: config.registrationOpen && Boolean(settings.registrationOpen) && !maintenance
+          && ['normal', 'warn'].includes(settings.budgetLevel),
+        appMinVersion: 1, rulesetVersion: BATTLE_VERIFICATION.rulesetVersion || BATTLE_VERIFICATION.version,
+        contentVersion: CONTENT_VERSION, contentManifestUrl: CONTENT_MANIFEST_URL,
+        endpoints: { auth: authProviders, state: config.onlineEnabled && config.configured,
+          commands: config.onlineEnabled && config.configured && !maintenance && quotaPolicy(settings.budgetLevel, 'command'),
+          battles: battle.battles, leaderboard: battle.leaderboard } });
       return json({ version: BUILD_VERSION, serverTime: timestamp, environment: config.environment, onlineEnabled: config.onlineEnabled, configured: config.configured,
-        googleClientId: config.onlineEnabled && config.configured ? config.googleClientId : '',
+        authProviders, accountLinking: false,
+        googleClientId: authProviders.google ? config.googleClientId : '',
         turnstileSiteKey: config.onlineEnabled && config.configured ? config.turnstileSiteKey : '',
-        maintenance: config.maintenance || Boolean(settings.maintenance),
-        features: { battles: false, leaderboard: false, purchases: false, rewardedEconomy: false },
-        battleVerification: BATTLE_VERIFICATION, ads: advertisementConfig(config, settings) });
+        maintenance,
+        features: { battles: battle.battles, leaderboard: battle.leaderboard, purchases: false, rewardedEconomy: false },
+        battleVerification: battle, ads: advertisementConfig(config, settings) });
     }
     requireOnline(env);
     if (adminPage) {
@@ -45,15 +64,38 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
     const write = request.method === 'POST';
     if (write) requireOrigin(request, config);
     const body = write ? await readJson(request, path === '/api/auth/google' ? 16384 : 16384) : null;
+    if (path === '/api/auth/github/start' && write) {
+      requireValue(config.configured && config.authProviders.github, 'AUTH_NOT_CONFIGURED', 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย GitHub', 503);
+      onlyKeys(body, ['turnstileToken']);
+      limit('login:' + (request.headers.get('CF-Connecting-IP') || 'local'), timestamp, 15);
+      const issued = await beginGitHubLogin(request, body, env, config, repository, { now: timestamp, verifyTurnstile });
+      return json(issued.body, 200, { 'Set-Cookie': issued.cookie });
+    }
+    if (path === '/api/auth/github/callback' && !write) {
+      requireValue(config.configured && config.authProviders.github, 'AUTH_NOT_CONFIGURED', 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย GitHub', 503);
+      limit('oauth:' + (request.headers.get('CF-Connecting-IP') || 'local'), timestamp, 30);
+      const completed = await finishGitHubLogin(request, env, config, repository, { now: timestamp, verifyGitHub,
+        initialState: playerId => initialState(playerId, timestamp) });
+      const response = new Response(null, { status: 303, headers: { Location: completed.location, 'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" } });
+      for (const value of completed.cookies) response.headers.append('Set-Cookie', value);
+      return response;
+    }
+    if (path === '/api/auth/github/result' && !write) {
+      requireValue(new URL(request.url).origin === config.origin && !['cross-site', 'none'].includes(request.headers.get('Sec-Fetch-Site')),
+        'INVALID_ORIGIN', 'คำขอนี้ไม่ได้มาจากเว็บไซต์เกม', 403);
+      const result = await takeGitHubResult(request, config, repository, timestamp);
+      return json(result.body, 200, { 'Set-Cookie': result.cookie });
+    }
     if (path === '/api/auth/nonce' && write) {
-      requireValue(config.configured, 'AUTH_NOT_CONFIGURED', 'ระบบบัญชียังตั้งค่าไม่ครบ', 503);
+      requireValue(config.configured && config.authProviders.google, 'AUTH_NOT_CONFIGURED', 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Google', 503);
       onlyKeys(body, []);
       limit('login:' + (request.headers.get('CF-Connecting-IP') || 'local'), timestamp, 15);
       const issued = await issueNonce(request, env, config, repository, timestamp);
       return json(issued.body, 200, { 'Set-Cookie': issued.cookie });
     }
     if (path === '/api/auth/google' && write) {
-      requireValue(config.configured, 'AUTH_NOT_CONFIGURED', 'ระบบบัญชียังตั้งค่าไม่ครบ', 503);
+      requireValue(config.configured && config.authProviders.google, 'AUTH_NOT_CONFIGURED', 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Google', 503);
       onlyKeys(body, ['credential', 'nonce', 'csrfToken', 'turnstileToken']);
       limit('verify:' + (request.headers.get('CF-Connecting-IP') || 'local'), timestamp, 15);
       const authenticated = await login(request, body, env, config, repository, { now: timestamp, verifyGoogle, verifyTurnstile,
@@ -64,7 +106,8 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
     }
     if (path === '/api/auth/session' && !write) {
       const auth = await authenticate(request, env, config, repository, timestamp, { optional: true });
-      return json(auth ? { authenticated: true, player: { id: auth.player_id, name: auth.display_name, role: auth.isAdmin ? 'admin' : 'player' }, csrfToken: auth.csrfToken } : { authenticated: false });
+      return json(auth ? { authenticated: true, player: { id: auth.player_id, name: auth.display_name, role: auth.isAdmin ? 'admin' : 'player',
+        providers: auth.identities.map(item => item.provider) }, csrfToken: auth.csrfToken } : { authenticated: false });
     }
     const auth = await authenticate(request, env, config, repository, timestamp, { csrf: write });
     requireValue(request.headers.get('X-Player-ID') === auth.player_id, 'ACCOUNT_CHANGED', 'กรุณายืนยันบัญชีปัจจุบันก่อนทำรายการ', 409);
@@ -85,10 +128,16 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       return json({ deleted: true, backupRetentionDays: 7 }, 200, { 'Set-Cookie': cookie('session', '', config, 0) });
     }
     const settings = await repository.settings();
+    if (path === '/api/admin/battle-verification' || path.startsWith('/api/admin/battle-verification/')) {
+      requireValue(auth.isAdmin === true, 'ADMIN_REQUIRED', 'ต้องใช้บัญชีผู้ดูแล', 403);
+      return battleVerificationRoute(request, path, body, { repository, auth, config, settings, now: timestamp });
+    }
     if (path.startsWith('/api/admin/')) return adminRoute(request, path, body, { repository, auth, config, now: timestamp });
     if (path === '/api/commands' && write) return json(await executeCommand(body, { repository, auth, config, settings, now: timestamp }));
-    if (path.startsWith('/api/battles')) assertBattleVerificationReady();
-    if (path.startsWith('/api/leaderboard')) throw new ApiError('LEADERBOARD_DISABLED', 'ยังไม่เปิดอันดับแข่งขัน', 503);
+    if (path.startsWith('/api/battles') || path.startsWith('/api/leaderboard')) {
+      const response = await battleRoute(request, path, body, { repository, auth, config, settings, now: timestamp });
+      if (response) return response;
+    }
     if (path.startsWith('/api/purchases')) throw new ApiError('PURCHASES_DISABLED', 'ยังไม่เปิดการซื้อด้วยเงินจริง', 503);
     if (path === '/api/analytics' && write) {
       enforcePolicy(config, settings, 'analytics');

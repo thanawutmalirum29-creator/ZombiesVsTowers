@@ -15,17 +15,27 @@ const base = {
 
 // The CLI runs against a temporary copy, never the real deployment config.
 // Environment contains only synthetic public identifiers; no network is used.
-async function fixture(t, { clearRemoteOrigins = false } = {}) {
+async function fixture(t, { clearRemoteOrigins = false, multipleRemoteBindings = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'zvt-config-guard-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'scripts'));
   await copyFile(new URL('../scripts/configure-online.mjs', import.meta.url), join(root, 'scripts/configure-online.mjs'));
   await copyFile(new URL('../wrangler.jsonc', import.meta.url), join(root, 'wrangler.jsonc'));
-  if (clearRemoteOrigins) {
-    // Reproduce a new, unconfigured account even after production is deployed.
+  if (clearRemoteOrigins || multipleRemoteBindings) {
     const config = JSON.parse(await readFile(join(root, 'wrangler.jsonc'), 'utf8'));
-    config.vars.APP_ORIGIN = '';
-    config.env.staging.vars.APP_ORIGIN = '';
+    if (clearRemoteOrigins) {
+      // Reproduce a new, unconfigured account even after production is deployed.
+      config.vars.APP_ORIGIN = '';
+      config.env.staging.vars.APP_ORIGIN = '';
+    }
+    if (multipleRemoteBindings) {
+      const binding = (database_id, database_name) => [{ binding: 'DB', database_id, database_name, migrations_dir: 'migrations' }];
+      config.d1_databases = binding(productionId, 'zvt-production');
+      config.env.staging.d1_databases = binding('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'previous-staging');
+      config.env.development.d1_databases = binding('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'previous-development');
+      config.env.another = { vars: { ENVIRONMENT: 'another' },
+        d1_databases: binding('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'unrelated-database') };
+    }
     await writeFile(join(root, 'wrangler.jsonc'), JSON.stringify(config));
   }
   return {
@@ -135,5 +145,27 @@ test('distinct staging and exact loopback development origins generate only thei
     assert.equal(result.config.env.development.vars.APP_ORIGIN, origin);
     assert.equal(result.config.env.development.d1_databases[0].database_id, stagingId);
     assert.equal(result.config.vars.ONLINE_ENABLED, 'false');
+  }
+});
+
+test('preconfigured production and sibling environments cannot survive in another target operations config', async t => {
+  const cli = await fixture(t, { multipleRemoteBindings: true });
+  for (const environment of ['staging', 'development', 'production']) {
+    const production = environment === 'production';
+    const result = await cli.run({ ONLINE_ENVIRONMENT: environment,
+      ...(production ? { D1_DATABASE_ID: productionId, D1_DATABASE_NAME: 'zvt-production', APP_ORIGIN: 'https://game.example' } : {}),
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const config = result.config;
+    if (production) assert.equal(config.env, undefined, 'production output cannot select any test environment');
+    else {
+      assert.equal(config.d1_databases, undefined, 'omitting --env cannot select the production binding');
+      assert.deepEqual(Object.keys(config.env), [environment], 'no sibling environment remains selectable');
+    }
+    const bindings = [...(config.d1_databases || []), ...Object.values(config.env || {}).flatMap(value => value.d1_databases || [])];
+    assert.deepEqual(bindings, [{ binding: 'DB', database_name: production ? 'zvt-production' : 'zvt-staging',
+      database_id: production ? productionId : stagingId, migrations_dir: 'migrations' }]);
+    assert.equal(config.vars.ONLINE_ENABLED, 'false');
+    assert.equal(config.observability.redact_query_string, true, 'target isolation preserves safe logging configuration');
   }
 });

@@ -10,13 +10,25 @@ Production เริ่มต้นออนไลน์ **OFF**, โฆษณ�
 
 ## 2. เปิดหน้า Admin
 
-1. เข้าหน้าเกมของ environment ที่ต้องดูและ sign-in ด้วยบัญชี Google ที่อยู่ใน `ADMIN_GOOGLE_SUBS`
+1. เข้าหน้าเกมของ environment ที่ต้องดูและ sign-in ด้วย GitHub ที่อยู่ใน `ADMIN_IDENTITIES` รูปแบบ `github:<numericID>` หรือ Google ที่อยู่ใน `ADMIN_IDENTITIES` รูปแบบ `google:<sub>`; `ADMIN_GOOGLE_SUBS` เดิมยังใช้ได้เฉพาะ Google
 2. เปิด `/admin` บน origin เดียวกัน เช่น `https://<worker-host>/admin`
 3. ตรวจชื่อ environment และ version ก่อนแก้ค่า โดยเฉพาะเมื่อเปิด staging และ production คนละแท็บ
 4. กด **อัปเดตข้อมูล** เมื่ออยากอ่านค่าล่าสุด หน้าไม่ refresh อัตโนมัติ
 5. ดูเวลาที่ server เก็บ snapshot; ค่ารายวันจากฐานใช้วัน UTC จึงเปลี่ยนวันเวลา 07:00 น. ไทย
 
-บัญชีธรรมดาหรือผู้ที่ยังไม่ sign-in ต้องไม่ได้ข้อมูลจากทั้งหน้า admin และ `/api/admin/*` การซ่อนลิงก์อย่างเดียวไม่ใช่การจำกัดสิทธิ์ หากเข้าไม่ได้ให้ตรวจ subject ที่ตรวจแล้วใน secret และ sign-in ใหม่ อย่าเปลี่ยน player role จาก browser
+บัญชีธรรมดาหรือผู้ที่ยังไม่ sign-in ต้องไม่ได้ข้อมูลจากทั้งหน้า admin และ `/api/admin/*` การซ่อนลิงก์อย่างเดียวไม่ใช่การจำกัดสิทธิ์ หากเข้าไม่ได้ให้ตรวจตัวตนพร้อม prefix ที่ตรวจแล้วใน secret และ sign-in ใหม่ อย่าเปลี่ยน player role จาก browser หรือ SQL เพื่อเลี่ยง allowlist สิทธิ์ admin ถูกคำนวณจากตัวตนที่ผูกกับบัญชีและ allowlist ปัจจุบันทุกคำขอ ไม่ใช้เลข ID ข้าม provider
+
+### 2.1 ดูแลการเข้าสู่ระบบ GitHub
+
+ปุ่ม **เข้าสู่ระบบด้วย GitHub** ต้องเริ่มจากหน้าเกมเดียวกับ `APP_ORIGIN` ผ่าน Turnstile แล้วไป GitHub OAuth App ของ environment นั้น Callback ที่ถูกต้องคือ `/api/auth/github/callback` บน origin เดิม State และ PKCE ใช้ได้ครั้งเดียว อายุ 5 นาที; ห้ามคัดลอก URL callback จากอีกเบราว์เซอร์มาลองแทน การกดย้อนกลับ/ยกเลิกไม่สร้างบัญชีและหน้าเกมต้องให้เริ่มใหม่ได้
+
+เมื่อ OAuth กลับถึงเกมแล้ว เกมอ่านผลส่วนตัวครั้งเดียวจาก `/api/auth/github/result` และอ่าน session/state จริง ไม่มี access token ใน localStorage คุกกี้ `oauth_github` ชั่วคราวใช้ SameSite=Lax สำหรับ top-level callback; session เกมและผล OAuth ใช้ SameSite=Strict คำสั่งแก้ข้อมูลยังตรวจ Origin + CSRF + Player ID ตามเดิม
+
+การแก้ GitHub username หรือ email ไม่เปลี่ยน Player ID เพราะใช้ numeric ID ถ้าผู้เล่นเลือก GitHub แทน Google เดิมจะได้คนละบัญชี รุ่นนี้ไม่เปิดเชื่อม/รวมบัญชีและไม่ย้ายเงินจาก Legacy ห้ามแก้ `auth_identities` ด้วยมือเพื่อย้ายบัญชี หากต้องการใช้เซฟเดิมให้กลับไปใช้ผู้ให้บริการและบัญชีเดิม
+
+หากคาดว่า secret รั่ว ให้หยุดรับการเข้าสู่ระบบใหม่ตามระดับเหตุ เปลี่ยน client secret ที่ GitHub และ Worker ของ environment เดียวกัน แล้วทดสอบ staging การเปลี่ยน OAuth secret หรือถอนสิทธิ์แอปที่ GitHub ไม่ใช่ปุ่มออกจากเซสชันเกมที่ออกไปแล้ว ผู้เล่นใช้ **ออกจากระบบทุกอุปกรณ์**; ผู้ดูแลใช้การระงับบัญชีที่มี audit เมื่อมีเหตุและขอบเขตชัดเจน ไม่ลบบัญชีหรือสร้าง Player ID ใหม่เพื่อแก้ login
+
+เอกสารอ้างอิง: [GitHub OAuth code/PKCE/state](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps), [GitHub user identity](https://docs.github.com/en/rest/users/users#get-the-authenticated-user)
 
 ## 3. อ่านตัวเลขอย่างถูกต้อง
 
@@ -81,13 +93,14 @@ D1 Free reset เวลา **07:00 น. ไทย**; บริการอื่
 | --- | --- | --- |
 | จำนวนบัญชี | `MAX_PLAYERS=250` เริ่มต้น; ปรับได้สูงสุด 1,000 | เมื่อถึงเพดานหยุดรับสมัครทั่วไป ไม่ลบบัญชีเดิม; ต้องวัด storage/CPU/rows จริงก่อนเพิ่ม |
 | สมัครใหม่ | 100 ครั้งต่อวัน UTC ต่อฐาน | ใช้ counter ที่ไม่ลบพร้อมบัญชี จึงไม่คืนสิทธิ์สมัครในวันเดียวกันจากการลบบัญชี; bootstrap admin ยกเว้นเพดานแต่ถูกนับในสถิติ |
-| Login nonce | รวม 2,000 ครั้งต่อวันต่อฐาน และ 10 ครั้งต่อนาทีต่อรหัสเครือข่าย | รหัสเครือข่ายใช้ HMAC เปลี่ยนทุกวัน ไม่เก็บ IP ตรงในตาราง nonce; budget เต็มต้องรอวัน UTC ใหม่ ไม่เพิ่ม retry ถี่ |
+| Login nonce / OAuth state | Google และ GitHub ใช้โควตาร่วม รวม 2,000 ครั้งต่อวันต่อฐาน และ 10 ครั้งต่อนาทีต่อรหัสเครือข่าย | รหัสเครือข่ายใช้ HMAC เปลี่ยนทุกวัน ไม่เก็บ IP ตรงในตาราง nonce; budget เต็มต้องรอวัน UTC ใหม่ ไม่เพิ่ม retry ถี่ |
+| GitHub OAuth ชั่วคราว | state/binding อายุ 5 นาทีและใช้ครั้งเดียว; ผล callback อ่านได้ครั้งเดียวภายใน 5 นาที | PKCE verifier ล้างเมื่อ callback ถูกยึดใช้; ไม่มี access/refresh token ในฐาน; cleanup ลบ `oauth_requests` ที่หมดอายุเป็นชุด |
 | Session | ไม่เกิน 5 รายการที่ยังไม่เพิกถอนต่อบัญชี; อายุเริ่มต้นและสูงสุด 7 วัน | Sign-in ใหม่คง session ใหม่ไว้และเพิกถอนรายการเก่าเกินเพดาน อุปกรณ์เก่าอาจต้องเข้าสู่ระบบใหม่ |
 | Receipt ธุรกรรม | ล่าสุด 512 รายการต่อบัญชี พร้อมเกณฑ์อายุ 30 วัน | รายละเอียดเก่าอาจไม่อยู่แล้ว แต่ `expectedRevision` เก่าจะไม่ทำให้จ่ายซ้ำ; ตรวจสถานะล่าสุด ไม่เปลี่ยน key เพื่อบังคับทำซ้ำ |
 | สถิติรายวัน | 90 วัน | Export สถิติที่จำเป็นก่อนหมดอายุ โดยใช้เฉพาะข้อมูลที่มีสิทธิ์เก็บ |
 | ขนาดข้อมูล | State ไม่เกิน 256 KiB; ผล receipt ไม่เกิน 32 KiB | หากเกินเพดานคำสั่งถูกปฏิเสธ ไม่ตัดทรัพย์สินของผู้เล่นเองเพื่อให้บันทึกได้ |
 
-Config สำหรับออนไลน์เปิด cleanup ทุก 15 นาที ลบข้อมูลเก่าครั้งละไม่เกิน 250 แถวจากแต่ละตารางที่มีแผน cleanup และ battle ที่ปิดแล้ว 100 แถว: nonce/session เริ่มเข้าเกณฑ์หลังหมดอายุ 1 วัน, receipts หลังสร้าง 30 วัน, ad claims หลังหมดอายุ 30 วัน, daily analytics หลัง 90 วัน และ battle ที่ไม่ active หลังหมดอายุ 7 วัน ตัวนับ quota ลบเมื่อครบอายุของ counter นั้น การลบจำนวนจำกัดอาจทิ้ง backlog จึงไม่ใช่คำรับประกันว่าทุกแถวจะหายทันทีเมื่อครบอายุ
+Config สำหรับออนไลน์เปิด cleanup ทุก 15 นาที ลบข้อมูลเก่าครั้งละไม่เกิน 250 แถวจากแต่ละตารางที่มีแผน cleanup และ battle ที่ปิดแล้ว 100 แถว: OAuth request เข้าเกณฑ์ทันทีเมื่อหมดอายุ, nonce/session เริ่มเข้าเกณฑ์หลังหมดอายุ 1 วัน, receipts หลังสร้าง 30 วัน, ad claims หลังหมดอายุ 30 วัน, daily analytics หลัง 90 วัน และ battle ที่ไม่ active หลังหมดอายุ 7 วัน ตัวนับ quota ลบเมื่อครบอายุของ counter นั้น การลบจำนวนจำกัดอาจทิ้ง backlog จึงไม่ใช่คำรับประกันว่าทุกแถวจะหายทันทีเมื่อครบอายุ
 
 ตรวจ Cron Triggers และผลรันตามคู่มือตั้งค่า งานนี้หยุดทำความสะอาดขณะ `ONLINE_ENABLED=false` และการลบ/index maintenance ใช้ D1 writes ด้วย หากใกล้เต็มให้หยุดรับงานใหม่และตรวจ backlog แทนเพิ่มความถี่โดยไม่ประเมินโควตา ข้อมูลบัญชีหลักยังอยู่จนขอลบ; audit log ยังไม่มีนโยบายล้างตามอายุอัตโนมัติในรุ่นนี้ เจ้าของต้องกำหนดระยะเก็บ audit และ backup จริงก่อนเปิดทั่วไป
 
@@ -185,14 +198,19 @@ npx wrangler d1 execute zombiesvstowers-restore-check --remote --file=staging-ba
 | --- | --- | --- |
 | `ONLINE_DISABLED` | master switch ปิดออนไลน์ | ตรวจ environment; production ของ foundation ควรยังปิด |
 | `AUTH_REQUIRED` / `SESSION_EXPIRED` | ไม่มี session หรือใช้ต่อไม่ได้ | Sign-in ใหม่; ไม่ใช้เซฟ local แทนบัญชี |
-| `BETA_ACCESS_REQUIRED` | Google ผ่านแล้วแต่ไม่ได้สิทธิ์ beta | เจ้าของตรวจ subject แล้วเพิ่ม allowlist โดยสมัครใจ |
+| `BETA_ACCESS_REQUIRED` | GitHub/Google ยืนยันแล้วแต่ตัวตนยังไม่ได้สิทธิ์ beta | ใช้รหัสพร้อม prefix จากผลส่วนตัวเพิ่ม `ALLOWED_IDENTITIES` ตามสิทธิ์ที่เจ้าของอนุญาต ไม่ใช่ email/username |
+| `AUTH_NOT_CONFIGURED` | DB/Turnstile หรือผู้ให้บริการที่เลือกตั้งค่าไม่ครบ | ตรวจ public Client ID กับ Worker secret ว่าเป็น OAuth App/environment เดียวกัน; Google ว่างได้เมื่อใช้ GitHub-only |
+| `OAUTH_CANCELLED` | ผู้ใช้ยกเลิกหรือกลับก่อน GitHub อนุญาต | เริ่มผ่านปุ่ม GitHub ใหม่ หรือเลือก Legacy; ไม่แก้ฐาน |
+| `LOGIN_EXPIRED` / `INVALID_CALLBACK` | state/cookie/ผล callback หมดอายุ ถูกใช้ หรือไม่ใช่เบราว์เซอร์เดียวกัน | เริ่ม flow ใหม่ ไม่ replay callback และไม่ปิด PKCE/state/cookie binding |
+| `GITHUB_AUTH_FAILED` / `IDENTITY_UNAVAILABLE` | แลก code หรืออ่านตัวตนจาก provider ไม่สำเร็จ | ตรวจสถานะบริการ, Client ID/secret และ callback exact origin; ห้ามแสดง provider token/response ใน log |
+| `GITHUB_SCOPE_REJECTED` | token มี scope ที่เกิน public identity | ใช้ OAuth App สำหรับเกมโดยเฉพาะและตรวจสิทธิ์เก่าที่ผู้ใช้เคยอนุญาต ไม่เพิ่มสิทธิ์ repo/user เพื่อให้ผ่าน |
 | `INVALID_ORIGIN` / `CSRF_REJECTED` | origin/CSRF ไม่ตรง | ตรวจ `APP_ORIGIN`, cookie และ tab; ห้ามปิด CSRF |
 | `ACCOUNT_CHANGED` | อีกแท็บเปลี่ยนบัญชี | หยุดรายการเดิมและกลับเข้าหน้าบัญชี |
 | `REVISION_CONFLICT` | อีกคำขอแก้บัญชีไปแล้ว | โหลดสถานะใหม่และตรวจรายการก่อนส่งใหม่ |
 | `IDEMPOTENCY_CONFLICT` | ใช้ key เดิมกับเนื้อหาต่างกัน | ตรวจ client/retry; ไม่เขียนทับ receipt |
 | `MAINTENANCE` / `BUDGET_PROTECTION` | ระบบหยุดรับงานใหม่ | ดู policy และ Cloudflare metrics |
 | `RATE_LIMITED` / HTTP 429 | ส่งถี่เกินหรือโควตาจำกัด | ชะลอ retry พร้อม jitter; ไม่วนส่งไม่หยุด |
-| `LOGIN_BUDGET` | ครบ 2,000 คำขอ nonce ของวัน UTC ในฐานนี้ | รอวันใหม่เวลา 07:00 น. ไทยและตรวจการเรียกผิดปกติ; session ที่มีอยู่ไม่ต้องขอ nonce ใหม่ทุกครั้ง |
+| `LOGIN_BUDGET` | ครบ 2,000 คำขอ nonce/OAuth state รวมของวัน UTC ในฐานนี้ | รอวันใหม่เวลา 07:00 น. ไทยและตรวจการเรียกผิดปกติ; session ที่มีอยู่ไม่ต้องขอ nonce ใหม่ทุกครั้ง |
 | `STATE_LIMIT` / `RESULT_LIMIT` | ข้อมูลเกินเพดานที่แอปกำหนด | เก็บ revision/คำสั่งที่ปฏิเสธไว้ตรวจโดยผู้พัฒนา ไม่รีเซ็ตบัญชีหรือทำให้เหมือนบันทึกแล้ว |
 | `DATABASE_UNAVAILABLE` / D1 error | binding/ฐาน/บริการมีปัญหา | ดู dashboard และ ID ฐาน; รักษา pending intent |
 | `AD_REWARDS_UNAVAILABLE` | ยังไม่มีสิทธิ์หรือวิธียืนยันรางวัล | คงปิดรางวัลจริง ผู้เล่นยังได้ของปกติ |

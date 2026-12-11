@@ -33,7 +33,7 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
     assert.equal(login.json.player.role, "player");
     assert.match(login.json.player.id, /^[a-f0-9-]{36}$/);
     const cookie = login.response.headers.getSetCookie().find(value => value.startsWith("__Host-tvz_session="));
-    for (const attribute of ["Secure", "HttpOnly", "SameSite=Lax", "Path=/"]) assert.ok(cookie.includes(attribute));
+    for (const attribute of ["Secure", "HttpOnly", "SameSite=Strict", "Path=/"]) assert.ok(cookie.includes(attribute));
     const identity = await env.db.prepare("SELECT provider,subject,player_id FROM auth_identities WHERE player_id=?").bind(client.playerId).first();
     assert.deepEqual(identity, { provider: "google", subject: "registration-subject", player_id: client.playerId });
     const session = await env.db.prepare("SELECT token_hash FROM sessions WHERE player_id=?").bind(client.playerId).first();
@@ -624,6 +624,47 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
       assert.equal((await stateRow(restored, id)).revision, exported.json.revision);
       assert.equal((await restored.db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE player_id=?").bind(id).first()).n, 1);
     } finally { await restored.close(); }
+  });
+
+  await scenario("account export and public projection redact only future loot without changing earned data or D1", async () => {
+    const earnedDrop = { claimed: true, money: 7, exp: 3, blueprint: "normal" };
+    const encounter = suffix => ({ id: "earned-encounter-" + suffix, owner: "server-battle-owner", wave: 1, practice: false,
+      enemies: [{ type: "normal", count: 2, killed: 1, loot: [earnedDrop,
+        { claimed: false, money: 987654321, exp: 123456789, blueprint: "unearned-private-roll-" + suffix }] }],
+      earned: { money: 7, diamonds: 0, exp: 3, blueprints: { normal: 1 } } });
+    const { client, id } = await env.seedAccount({ mutate(state) {
+      const campaign = state.campaign;
+      campaign.money = 107; campaign.exp = 3; campaign.total_money_earned = 7;
+      campaign.total_zombies_killed = 1; campaign.blueprints = { normal: 1 };
+      campaign.active_wave = encounter("campaign-active");
+      campaign.interrupted_waves = { "wave-2": encounter("campaign-interrupted") };
+      state.challenge = { ...structuredClone(campaign),
+        challenge_session: { id: "speedrun", level: 1, wavesCompleted: 0, bankedRewards: { money: 0, diamonds: 0 } },
+        active_wave: encounter("challenge-active"),
+        interrupted_waves: { "wave-3": encounter("challenge-interrupted") } };
+    } });
+    const before = await stateRow(env, id);
+    const exported = await client.request("/api/account/export"); ok(exported);
+    assert.equal(exported.text.includes("unearned-private-roll-"), false);
+    assert.equal(exported.text.includes("987654321"), false);
+    assert.equal(exported.text.includes("123456789"), false);
+    for (const name of ["campaign", "challenge"]) {
+      const row = exported.json.state[name], original = before.state[name];
+      for (const field of ["money", "exp", "total_money_earned", "total_zombies_killed", "blueprints", "challenge_session"])
+        assert.deepEqual(row[field], original[field], name + " retains earned account data");
+      for (const wave of [row.active_wave, ...Object.values(row.interrupted_waves)]) {
+        assert.deepEqual(wave.enemies[0].loot, [earnedDrop, { claimed: false }]);
+        assert.equal(wave.enemies[0].killed, 1);
+        assert.deepEqual(wave.earned, original.active_wave.earned);
+      }
+    }
+    const projected = await client.request("/api/state"); ok(projected);
+    assert.equal(projected.text.includes("unearned-private-roll-"), false);
+    assert.deepEqual(projected.json.state.playerData.interruptedWaves["wave-3"].enemies[0].loot,
+      [earnedDrop, { claimed: false }]);
+    assert.equal(projected.json.state.money, 107);
+    assert.equal((await stateRow(env, id)).state_json, before.state_json, "export and projections never rewrite the authoritative ledger");
+    assert.equal((await stateRow(env, id)).revision, before.revision);
   });
 
   await scenario("account deletion requires its ID and cascades only that account", async () => {

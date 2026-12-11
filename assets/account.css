@@ -19,6 +19,10 @@
 .account-player-id { display: block; overflow-wrap: anywhere; padding: 8px; background: #080e09; border-radius: 6px; user-select: text; }
 .account-providers, .account-google { display: grid; justify-items: center; gap: 12px; width: 100%; }
 .account-google[hidden] { display: none; }
+.account-login-options { display: grid; gap: 10px; }
+.account-github { width: 100%; border: 1px solid #89978b; border-radius: 10px; background: #101715; color: #f5f8ef; font-weight: 700; }
+.account-github:hover:not(:disabled) { background: #29352b; }
+.account-github:focus-visible { outline: 3px solid #d4e997; outline-offset: 3px; }
 .account-text-button { background: transparent; color: #dae8c6; border: 1px solid #526345; border-radius: 8px; }
 .account-legal { text-align: center; }
 .account-legal a { color: #c8e9a2; }

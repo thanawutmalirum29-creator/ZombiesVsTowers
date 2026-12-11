@@ -34,6 +34,31 @@
         <div class="card"><h2>ผู้เล่นที่กลับมา</h2><p class="muted">Retention ของกลุ่มผู้สมัครตามวันที่ server กำหนด</p><div id="retention" class="table-wrap"></div></div>
         <div class="card"><h2>เศรษฐกิจวันนี้</h2><div id="economy" class="detail-grid"></div></div>
         <div class="card"><div class="section-heading"><h2>โควตาและเซิร์ฟเวอร์</h2><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare ↗</a></div><div id="platform" class="detail-grid"></div><p id="platform-note" class="muted"></p></div>
+        <section id="battle-verification-panel" class="card" hidden aria-labelledby="battle-verification-title">
+          <h2 id="battle-verification-title">ตรวจการต่อสู้บน Staging</h2>
+          <p class="muted">เฉพาะผู้ดูแล · ใช้ชุดจำลองที่เซิร์ฟเวอร์กำหนดและข้อมูลแยกจากบัญชีจริง ไม่มีเงิน ไอเทม หรืออันดับ · การตรวจนี้ไม่เปิดการต่อสู้สาธารณะ</p>
+          <button id="verification-load" type="button" class="secondary">โหลดชุดตรวจสอบ</button>
+          <div id="verification-controls" hidden>
+            <div class="verification-fields">
+              <label class="block-field" for="verification-scenario">ชุดตรวจสอบ<select id="verification-scenario"></select></label>
+              <label class="block-field" for="verification-ticks">Ticks ต่อคำขอ<select id="verification-ticks"></select></label>
+            </div>
+            <div class="verification-actions">
+              <button id="verification-start" type="button" class="primary">เริ่มชุดตรวจสอบ</button>
+              <button id="verification-step" type="button" disabled>วัด 1 ช่วง</button>
+              <button id="verification-batch" type="button" disabled>วัดไม่เกิน 10 ช่วง</button>
+              <button id="verification-stop" type="button" disabled>หยุด / จบการวัด</button>
+              <button id="verification-retry" type="button" hidden>ลองรายการเดิมอีกครั้ง</button>
+              <button id="verification-download" type="button" class="secondary" disabled>ดาวน์โหลดผล JSON</button>
+            </div>
+            <p class="muted">เริ่มได้ไม่เกิน 12 ชุดต่อผู้ดูแลใน 24 ชั่วโมง และรวมไม่เกิน 500 รายการต่อวัน · หยุดแล้วจะไม่มีคำขอถัดไป คำขอที่เริ่มแล้วอาจบันทึกสำเร็จ · ข้อมูลหมดอายุใน 24 ชั่วโมง</p>
+            <p id="verification-release" class="mono"></p>
+            <div id="verification-values" class="detail-grid"></div>
+            <div id="verification-results" class="table-wrap"></div>
+            <p class="locked-note">Wall time คือเวลาคำขอฝั่งเซิร์ฟเวอร์ ไม่ใช่ CPU · CPU ต้องอ่านจาก Cloudflare invocation metrics · จำนวนแถว D1 นี้เฉพาะ harness ไม่รวมต้นทุนธุรกรรมรางวัลจริงหรือ middleware ก่อนเข้า harness</p>
+          </div>
+          <p id="verification-message" class="muted" role="status" aria-live="polite">ยังไม่ได้เรียกชุดตรวจสอบ ไม่มีการวัดอัตโนมัติเมื่อเปิดหน้า</p>
+        </section>
         <div class="card"><h2>โฆษณา</h2><div id="ad-summary" class="detail-grid"></div><div id="ad-claims" class="table-wrap"></div><p id="ad-note" class="muted"></p></div>
         <div class="card"><h2>สำรองและกู้คืนข้อมูล</h2><p id="backup-state"></p><p id="backup-note" class="muted"></p><p class="muted">ผลทดสอบในเครื่องไม่ใช่หลักฐานว่ากู้คืนบน Cloudflare จริงแล้ว</p>
           <details><summary>กุญแจสำรองข้อมูลของเจ้าของ</summary>

@@ -21,7 +21,7 @@ function showError(error) {
   notice(error.message || "ติดต่อเซิร์ฟเวอร์ไม่ได้ กรุณาอัปเดตข้อมูลอีกครั้ง", "error");
   if (expired) { $("dashboard").hidden = true; clearConfirmation(false); }
 }
-async function request(path, { method = "GET", body, blob = false } = {}) {
+async function request(path, { method = "GET", body, blob = false, signal } = {}) {
   const headers = { Accept: blob ? "text/csv" : "application/json" };
   if (session?.player?.id) headers["X-Player-ID"] = session.player.id;
   if (method !== "GET") {
@@ -30,7 +30,7 @@ async function request(path, { method = "GET", body, blob = false } = {}) {
   }
   let response;
   try {
-    response = await fetch(path, { method, credentials: "same-origin", cache: "no-store", headers,
+    response = await fetch(path, { method, credentials: "same-origin", cache: "no-store", headers, signal,
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
   } catch { throw Error("เครือข่ายขัดข้อง ยังไม่ทราบผลรายการ กรุณาอัปเดตข้อมูลก่อนลองใหม่"); }
   if (!response.ok) {
@@ -38,6 +38,7 @@ async function request(path, { method = "GET", body, blob = false } = {}) {
     try { data = await response.json(); } catch { data = {}; }
     const error = Error(data.error?.message || "บริการไม่พร้อม (HTTP " + response.status + ")");
     error.code = data.error?.code;
+    error.status = response.status;
     throw error;
   }
   return blob ? response.blob() : response.json();
@@ -121,6 +122,7 @@ async function refresh() {
     const [nextConfig, data] = await Promise.all([request("/api/config"), request("/api/admin/overview")]);
     config = nextConfig;
     $("environment").textContent = config.environment || "ไม่ระบุ environment";
+    $("battle-verification-panel").hidden = config.environment !== "staging";
     renderOverview(data);
     notice("โหลดข้อมูลล่าสุดแล้ว · การต่อสู้ออนไลน์ อันดับ และการซื้อจริงยังปิดจนผ่านเกณฑ์", "success");
   } catch (error) { showError(error); }
@@ -269,6 +271,111 @@ $("export-stats").addEventListener("click", async () => {
     notice("ส่งออกสถิติแล้ว เก็บไฟล์ในพื้นที่ส่วนตัว", "success");
   } catch (error) { showError(error); }
   finally { $("export-stats").disabled = false; }
+});
+
+// This harness uses private, expiring staging records. No player state or
+// reward values are accepted here, and opening the panel never starts a run.
+let verificationCatalog = null, verificationRun = null, verificationPending = null;
+let verificationBusy = false, verificationRemaining = 0, verificationClosed = true;
+const verificationSamples = [];
+function verificationMessage(message) { $("verification-message").textContent = message; }
+function renderVerification() {
+  const active = verificationRun?.summary?.outcome === "ongoing" && !verificationClosed;
+  $("verification-start").disabled = !verificationCatalog || verificationBusy || Boolean(verificationPending);
+  for (const id of ["verification-step", "verification-batch"]) $(id).disabled = !active || verificationBusy || Boolean(verificationPending);
+  $("verification-scenario").disabled = verificationBusy || Boolean(verificationPending);
+  $("verification-ticks").disabled = verificationBusy || Boolean(verificationPending);
+  $("verification-stop").disabled = verificationClosed || (!verificationBusy && !verificationRun);
+  $("verification-retry").hidden = !verificationPending;
+  $("verification-retry").disabled = verificationBusy;
+  $("verification-download").disabled = !verificationSamples.length;
+  if (verificationRun) details("verification-values", [
+    ["Run ID", verificationRun.runId], ["ลำดับ / Tick", verificationRun.sequence + " / " + verificationRun.summary.tick],
+    ["ผลจากเซิร์ฟเวอร์", verificationRun.summary.outcome], ["เวลาเซิร์ฟเวอร์", time(verificationRun.serverTime)],
+    ["Checkpoint bytes", number(verificationRun.checkpointBytes)], ["CPU", "ยังไม่มีค่าจาก Cloudflare"],
+  ]);
+  table("verification-results", ["ลำดับ", "Ticks", "Wall ms", "D1 อ่าน", "D1 เขียน", "รายการเดิม"], verificationSamples.slice(-20).map(sample => [
+    sample.sequence, sample.ticks ?? "เริ่ม", Number.isFinite(sample.measurements?.wallMs) ? sample.measurements.wallMs.toFixed(3) : "ไม่มีข้อมูล",
+    number(sample.measurements?.rowsRead), number(sample.measurements?.rowsWritten), sample.replayed ? "ใช่ · ไม่นับเป็น replay workload ใหม่" : "ไม่",
+  ]));
+}
+$("verification-load").addEventListener("click", async () => {
+  if (config?.environment !== "staging" || verificationCatalog) return;
+  $("verification-load").disabled = true;
+  try {
+    const data = await request("/api/admin/battle-verification");
+    verificationCatalog = data;
+    $("verification-scenario").replaceChildren(...data.scenarios.map(value => { const option = element("option", value); option.value = value; return option; }));
+    $("verification-ticks").replaceChildren(...data.ticks.map(value => { const option = element("option", value); option.value = String(value); return option; }));
+    $("verification-ticks").value = "60";
+    $("verification-release").textContent = "Ruleset: " + data.release.rulesetVersion + " · Kernel: " + data.release.kernelHash +
+      " · Public gate: " + (data.release.available ? "ผ่าน compiled gate" : "ปิด");
+    $("verification-controls").hidden = false; $("verification-load").hidden = true;
+    verificationMessage("เลือกชุดและเริ่มได้ การวัดจะเกิดเมื่อกดปุ่มเท่านั้น"); renderVerification();
+  } catch (error) { verificationMessage(error.message); showError(error); }
+  finally { $("verification-load").disabled = false; }
+});
+async function submitVerification(action) {
+  if (config?.environment !== "staging" || session?.player?.role !== "admin") throw Error("ใช้ได้เฉพาะผู้ดูแลบน Staging");
+  if (!verificationPending) verificationPending = { action, body: action === "start"
+    ? { scenario: $("verification-scenario").value, idempotencyKey: crypto.randomUUID() }
+    : { runId: verificationRun.runId, sequence: verificationRun.sequence + 1, ticks: Number($("verification-ticks").value), idempotencyKey: crypto.randomUUID() } };
+  const pending = verificationPending, controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const result = await request("/api/admin/battle-verification/" + pending.action,
+      { method: "POST", body: pending.body, signal: controller.signal });
+    verificationRun = result; verificationPending = null;
+    verificationSamples.push({ action: pending.action, ticks: pending.body.ticks, idempotencyKey: pending.body.idempotencyKey, ...result });
+    if (verificationSamples.length > 500) verificationSamples.shift();
+    if (result.summary.outcome !== "ongoing") { verificationClosed = true; verificationRemaining = 0; }
+    renderVerification();
+    return result;
+  } catch (error) {
+    // Network loss, timeout, 429 and 5xx may follow a committed write. Keep the
+    // exact body/key for explicit retry; never silently generate another key.
+    if (error.status >= 400 && error.status < 500 && ![401, 403, 429].includes(error.status)) {
+      verificationPending = null; verificationClosed = true;
+    }
+    throw error;
+  } finally { clearTimeout(timer); }
+}
+async function measureVerification(action, count = 1) {
+  if (verificationBusy || !verificationCatalog || (verificationPending && action !== "retry")) return;
+  if (action === "start") { verificationRun = null; verificationClosed = false; }
+  if (action === "step" && (verificationClosed || verificationRun?.summary.outcome !== "ongoing")) return;
+  verificationBusy = true; verificationRemaining = Math.min(10, count); renderVerification();
+  try {
+    do {
+      verificationRemaining--;
+      verificationMessage("กำลังวัด… เหลือไม่เกิน " + verificationRemaining + " ช่วงหลังคำขอนี้");
+      await submitVerification(action);
+      action = "step";
+    } while (verificationRemaining > 0 && !verificationClosed && !document.hidden);
+    verificationMessage(verificationRun?.summary.outcome !== "ongoing" ? "ชุดตรวจสอบจบแล้ว: " + verificationRun?.summary.outcome
+      : verificationClosed ? "หยุดการวัดแล้ว ไม่มีคำขอถัดไป ข้อมูลแยกจะหมดอายุภายใน 24 ชั่วโมง"
+        : "บันทึกผลแล้ว เลือกวัดต่อหรือจบการวัดได้ ไม่มีการเรียกต่ออัตโนมัติ");
+  } catch (error) {
+    verificationMessage(error.message + (verificationPending ? " · กดลองรายการเดิมเพื่ออ่านผล โดยใช้รหัสและข้อมูลเดิม" : " · ชุดนี้หยุดแล้ว"));
+    showError(error);
+  } finally { verificationRemaining = 0; verificationBusy = false; renderVerification(); }
+}
+$("verification-start").addEventListener("click", () => measureVerification("start"));
+$("verification-step").addEventListener("click", () => measureVerification("step"));
+$("verification-batch").addEventListener("click", () => measureVerification("step", 10));
+$("verification-retry").addEventListener("click", () => { if (verificationPending) void measureVerification("retry"); });
+$("verification-stop").addEventListener("click", () => {
+  verificationRemaining = 0; verificationClosed = true; renderVerification();
+  verificationMessage(verificationBusy ? "กำลังจบคำขอที่เริ่มแล้ว จะไม่ส่งคำขอถัดไป" : "จบการวัดในหน้านี้แล้ว ข้อมูลแยกจะหมดอายุภายใน 24 ชั่วโมง");
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) verificationRemaining = 0; });
+$("verification-download").addEventListener("click", () => {
+  const evidence = { schema: 1, environment: config.environment, source: "staging verification harness",
+    release: verificationCatalog.release, exportedAt: new Date().toISOString(), cpuSource: "Cloudflare invocation metrics required separately",
+    scope: "Isolated staging rows; no player rewards. D1 counts exclude middleware and production reward commits.", samples: verificationSamples };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2)], { type: "application/json" }));
+  const link = element("a"); link.href = url; link.download = "zvt-staging-battle-measurements.json"; document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 installBackupTools({ confirmAction: confirmation });

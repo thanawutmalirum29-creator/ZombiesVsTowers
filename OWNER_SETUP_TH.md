@@ -18,7 +18,8 @@
 | --- | --- | --- | --- | --- |
 | ตรวจ Cloudflare | [Cloudflare Dashboard](https://dash.cloudflare.com/) → เลือกบัญชีใหม่ → Billing / Subscriptions | ดูว่า Workers เป็น Free | ไม่กด Upgrade หรือเพิ่ม paid subscription; จด Account ID ใหม่ที่ใช้กับสำเนานี้ | Free ภายในโควตา |
 | ตรวจ GitHub | [Repository ใหม่](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers) → Actions; บัญชี GitHub → Billing → Budgets and alerts | ดูผล Game checks ของ commit ที่จะใช้ และงบ Actions | ต้องผ่าน unit/build และ browser jobs; ใช้ runner มาตรฐานเดิม; ตรวจตัวเลือก **Stop usage when budget limit is reached** | ตรวจโควตาและงบของบัญชี; ไม่เปิดบริการเพิ่ม |
-| เตรียม Google | [Google Cloud Console](https://console.cloud.google.com/) | บัญชีเจ้าของและชื่อโครงการ | ใช้เฉพาะ Identity ตามขั้นตอนด้านล่าง; ไม่เปิด VM หรือฐานข้อมูลแบบชำระเงิน | ไม่จำเป็นต้องซื้อเซิร์ฟเวอร์สำหรับ flow นี้ |
+| เตรียม GitHub OAuth | [GitHub Developer settings](https://github.com/settings/developers) | OAuth App สำหรับเกม แยก staging/production | ใช้ public identity เท่านั้น ไม่ขอสิทธิ์ repository หรืออีเมลส่วนตัว | ไม่ต้องเปลี่ยนแผน GitHub เพื่อใช้ flow นี้ |
+| Google ทางเลือก | [Google Cloud Console](https://console.cloud.google.com/) | บัญชีเจ้าของและชื่อโครงการ ถ้าต้องการเปิด Google | ใช้เฉพาะ Identity; เว้น `GOOGLE_CLIENT_ID` ได้เมื่อใช้ GitHub อย่างเดียว | ไม่เปิด VM หรือฐานข้อมูลแบบชำระเงิน |
 | ข้อมูลติดต่อ | อีเมลที่เจ้าของตรวจจริง | อีเมลช่วยเหลือ, ชื่อผู้ดำเนินเกม, URL นโยบาย/เงื่อนไข | ต้องเป็นข้อมูลจริงก่อนเผยแพร่ให้ผู้เล่นหรือส่ง AdSense ตรวจ | ไม่มีค่าใช้จ่ายจากโค้ด |
 
 รหัสผ่าน Google/Cloudflare, Turnstile secret, API token และข้อมูลรับเงินไม่ใส่ใน PR, Issue, source code หรือแชท ให้กรอกในหน้าเจ้าของบัญชี/Secret ที่ระบุโดยตรง Client ID และ Turnstile site key เป็นค่าที่เปิดเผยต่อ browser ได้ ส่วน secret key เปิดเผยไม่ได้
@@ -34,7 +35,7 @@
 | Environment | ชื่อที่แนะนำ | ใช้ทำอะไร |
 | --- | --- | --- |
 | development | local emulator; ถ้าจำเป็นใช้ฐาน remote แยกชื่อ development | ทดลองโดยนักพัฒนา ไม่มีข้อมูลจริง |
-| staging | `zombiesvstowers-staging` | ทดสอบ Google login, recovery, mock ads และผลก่อนเปิดจริง |
+| staging | `zombiesvstowers-staging` | ทดสอบ GitHub login, Google เมื่อเปิดใช้, recovery และผลก่อนเปิดจริง |
 | production | `zombiesvstowers-production` | บัญชีผู้เล่นจริงเท่านั้น |
 | restore check | สร้างชื่อแยกเมื่อจะทดลองกู้คืน | ห้ามชี้ Worker production มาที่ฐานทดลอง |
 
@@ -49,9 +50,31 @@
 
 **ค่าใช้จ่าย:** D1 Free ภายในจำนวนฐานและโควตา ไม่กด upgrade ดู [D1 getting started](https://developers.cloudflare.com/d1/get-started/) และ [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
 
-## 3. ตั้งค่า Google Identity Services
+## 3. ตั้งค่า GitHub เป็นหลัก และ Google เป็นทางเลือก
 
-### 3.1 โครงการและหน้าขออนุญาต
+### 3.1 GitHub OAuth App
+
+1. เข้า [GitHub → Settings → Developer settings → OAuth Apps](https://github.com/settings/developers) → **New OAuth App** ใช้บัญชีเจ้าของที่ตั้งใจให้ดูแลบริการ สร้างแอปแยกสำหรับ staging และ production
+2. กรอก Application name เช่น `ZombiesVsTowers staging` และ **Homepage URL** เป็น origin ของ Worker นั้นที่คัดลอกจาก Cloudflare Dashboard จริง ห้ามใช้ URL ของ production ในแอป staging
+3. กรอก **Authorization callback URL** เป็น `APP_ORIGIN` ต่อด้วย `/api/auth/github/callback` ตรงทุกตัว สำหรับ production ปัจจุบันคือ `https://zombiesvstowers.thanawutmalirum29.workers.dev/api/auth/github/callback` ไม่ใช้ path ของ callback Google หรือ GitHub App installation
+4. ลงทะเบียนแอป คัดลอก **Client ID** ไปที่ Worker `GITHUB_CLIENT_ID` ซึ่งเป็นตัวแปร public ที่ deploy ต้องรักษาไว้ ไม่ใส่ OAuth App ID แทน Client ID
+5. หากยังไม่มี secret ให้กด **Generate a new client secret** แล้วใส่ใน Cloudflare Worker → **Settings → Variables and Secrets → Add → Secret** ชื่อ `GITHUB_CLIENT_SECRET` ของ environment เดียวกัน ไม่ใส่ใน Wrangler `vars`, GitHub source, Issue, URL หรือ browser JavaScript
+6. Flow นี้ใช้ OAuth App แบบ authorization code + **PKCE S256** ไม่ใช้ Device flow, PAT หรือ GitHub App private key และไม่ขอ `repo`, `user`, `read:user`, `user:email` หรือ `offline_access` ใช้แอปใหม่สำหรับการเข้าสู่เกมโดยเฉพาะ เพราะ GitHub อาจคืน scope เดิมของแอปที่เคยให้สิทธิ์มาก่อน โค้ดปฏิเสธ token ที่มี scope ไม่ว่าง
+7. ตั้ง Turnstile/DB/`APP_ORIGIN` ตามขั้นต่อไปก่อนเปิดออนไลน์ ตรวจ `/api/config`: `configured:true`, `authProviders.github:true` และ `authProviders.google:false` หากยังไม่ตั้ง Google จากนั้นทดสอบผ่านปุ่ม **เข้าสู่ระบบด้วย GitHub** ของเกม
+
+Backend ตรวจ Turnstile **ก่อน** สร้างคำขอ OAuth สร้าง state และ PKCE verifier แบบสุ่ม อายุ 5 นาที และผูกกับคุกกี้ชั่วคราว `HttpOnly; Secure; SameSite=Lax` ของเบราว์เซอร์ที่เริ่มคำขอ Callback ใช้ state ได้ครั้งเดียวก่อนแลก code ด้วย client secret ฝั่ง Worker แล้วเรียก `GET https://api.github.com/user` เก็บเพียง `provider=github` กับรหัส `id` แบบเลขที่แปลงเป็น string ไม่ใช้ username หรือ email เป็นตัวตน ไม่เก็บ access/refresh token ลงฐานหรือส่งกลับ browser
+
+คุกกี้เซสชันเกมใช้ `HttpOnly; Secure; SameSite=Strict` และคำสั่งเปลี่ยนข้อมูลยังต้องมี Origin, `X-CSRF-Token` และ `X-Player-ID` ผล callback กลับหน้าเกมด้วย URL ที่ไม่มี token หรือรหัสบัญชี และอ่านผลส่วนตัวได้ครั้งเดียวจาก `/api/auth/github/result` การมี config ครบยังไม่ใช่ผลรับรองว่าล็อกอินบริการจริงผ่านแล้ว
+
+**บัญชีคนละผู้ให้บริการ:** `github:123` กับ `google:123` เป็นคนละตัวตนและคนละ Player ID การใช้อีเมลตรงกันไม่รวมบัญชี รุ่นนี้ **ยังไม่เปิดเชื่อมหรือรวมบัญชี**; ใช้ผู้ให้บริการเดิมเพื่อกลับไปเซฟเดิม Google ที่เคยสร้างไว้ยังคง Player ID และข้อมูลเดิม
+
+เอกสารทางการตรวจ 11 ธันวาคม 2026: [OAuth authorization code, state, PKCE และ secret](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps), [ขอบเขตสิทธิ์แบบไม่มี scope](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps), [GET authenticated user และ durable numeric ID](https://docs.github.com/en/rest/users/users#get-the-authenticated-user)
+
+### 3.2 Google Identity Services — เปิดเมื่อพร้อม
+
+หากใช้ GitHub อย่างเดียวให้เว้น `GOOGLE_CLIENT_ID` ว่าง ปุ่ม Google และ Google script จะไม่แสดง/โหลดจากหน้าบัญชี การขาด Google client ไม่ทำให้ GitHub ถูกปิด เมื่อต้องการเพิ่ม Google จึงทำขั้นตอนนี้ โดยไม่มีการเชื่อมบัญชี Google กับ GitHub อัตโนมัติ
+
+#### 3.2.1 โครงการและหน้าขออนุญาต
 
 1. เข้า [Google Cloud Console](https://console.cloud.google.com/) → ตัวเลือกโครงการด้านบน → **New Project** ใช้ชื่อเช่น `ZombiesVsTowers Login`
 2. เปิด **Google Auth Platform → Overview → Get started**
@@ -60,11 +83,11 @@
 5. เริ่มในสถานะ **Testing** เพิ่มบัญชีเจ้าของและผู้ทดสอบใน **Test users** หากหน้าจอมีส่วนนี้
 6. ใส่ Homepage, Privacy Policy และ Terms of Service URL ที่เผยแพร่จริงเมื่อ Google ร้องขอ ห้ามใส่ลิงก์ปลอม/หน้าที่ไม่มีอยู่
 
-**ข้อควรจำ:** Sign in with Google มีข้อยกเว้นจากข้อจำกัดรายชื่อ Test users ของ OAuth Testing บางกรณี ดังนั้น closed beta ใช้ `BETA_ONLY` และ `ALLOWED_GOOGLE_SUBS` ของเกมอีกชั้น ห้ามเปิดรับทั่วไปโดยคิดว่า Google Testing จำกัดคนให้แล้ว
+**ข้อควรจำ:** Sign in with Google มีข้อยกเว้นจากข้อจำกัดรายชื่อ Test users ของ OAuth Testing บางกรณี ดังนั้น closed beta ใช้ `BETA_ONLY` และ `ALLOWED_IDENTITIES` รูปแบบ `google:<sub>` อีกชั้น ค่ารุ่นเก่า `ALLOWED_GOOGLE_SUBS` ยังใช้เฉพาะตัวตน Google ได้ ห้ามเปิดรับทั่วไปโดยคิดว่า Google Testing จำกัดคนให้แล้ว
 
 [Google Auth Platform setup](https://support.google.com/cloud/answer/15544987), [Audience และข้อยกเว้น Sign in with Google](https://support.google.com/cloud/answer/15549945)
 
-### 3.2 สร้าง Web client
+#### 3.2.2 สร้าง Web client
 
 1. **Google Auth Platform → Clients → Create client**
 2. Application type: **Web application**
@@ -73,7 +96,7 @@
 
    ไม่อนุมาน subdomain จากชื่อบัญชี GitHub หรือเปลี่ยนชื่อใน URL ของบัญชีเดิมเพื่อเดา URL ใหม่ ใช้ origin เดียวกันนี้ใน `APP_ORIGIN` ด้วย สำหรับ local development เพิ่ม `http://localhost` และ `http://localhost:8787` ใน client ที่ใช้พัฒนาเท่านั้น
 
-5. Flow ของโครงการใช้ JavaScript callback รับ ID token จึงไม่ต้องสร้าง Redirect URI หรือใช้ OAuth client secret เพื่อแลก authorization code หากภายหลังเปลี่ยน flow ต้องตรวจคู่มือและแก้ backend ให้ตรงก่อน
+5. Flow ของ **Google** ในโครงการใช้ JavaScript callback รับ ID token จึงไม่ต้องสร้าง Redirect URI หรือใช้ Google OAuth client secret เพื่อแลก authorization code ส่วน GitHub ใช้ callback และ secret ตามข้อ 3.1
 6. กด **Create** คัดลอก **Client ID** ที่ลงท้าย `.apps.googleusercontent.com` ไปที่ `GOOGLE_CLIENT_ID` ของ environment นั้น
 
 **ตรวจสำเร็จ:** เปิดหน้าต้อนรับ staging ปุ่ม Google แสดงและ token ถูก backend ตรวจผ่านโดย audience ตรง client นั้น หากขึ้น origin mismatch ให้ตรวจ scheme/hostname/port ที่กรอก
@@ -110,11 +133,14 @@
 | `BETA_ONLY` | `true` สำหรับช่วงทดสอบ | vars | บัญชีนอก allowlist ถูกปฏิเสธจาก server |
 | `MAX_PLAYERS` | `250`; โค้ดจำกัดค่าสูงสุด `1000` | vars | เมื่อบัญชีรวมถึงเพดานจะหยุดรับสมัครทั่วไป; bootstrap ผู้ดูแลที่ตรวจแล้วมีข้อยกเว้น |
 | `MAINTENANCE` | `false` ปกติ | vars | เปิดเมื่อหยุดรับรายการใหม่ |
-| `GOOGLE_CLIENT_ID` | Client ID ของ environment | vars | server ตรวจ audience ได้ |
+| `GITHUB_CLIENT_ID` | Client ID ของ OAuth App ที่ตรง environment | vars | `/api/config` แสดง `authProviders.github:true` เมื่อตั้งครบ |
+| `GITHUB_CLIENT_SECRET` | Client secret ของ OAuth App เดียวกับ Client ID | **Secret** | ใช้แลก code ที่ Worker; ไม่ปรากฏใน config/browser |
+| `GOOGLE_CLIENT_ID` | ว่างเมื่อยังไม่เปิด Google; ใช้ Web client ID เมื่อพร้อม | vars | Google ไม่จำเป็นสำหรับ GitHub-only; server ตรวจ audience เมื่อใช้ Google |
 | `TURNSTILE_SITE_KEY` | Site key ของ widget | vars | widget แสดงใน hostname ที่อนุญาต |
 | `TURNSTILE_SECRET_KEY` | Secret key ของ widget | **Secret** | Siteverify สำเร็จ; ไม่ปรากฏใน config public |
-| `ADMIN_GOOGLE_SUBS` | `sub` ของเจ้าของ แยกหลายค่าด้วย comma | **Secret** | เจ้าของเข้า `/admin` ได้; ผู้เล่นอื่นไม่ได้ |
-| `ALLOWED_GOOGLE_SUBS` | `sub` ที่ตรวจแล้วของผู้ทดสอบ แยกด้วย comma | **Secret** | ทดสอบผู้มี/ไม่มีชื่อในรายการ |
+| `ADMIN_IDENTITIES` | ตัวตนที่ตรวจแล้ว เช่น `github:<numericID>,google:<sub>` | **Secret** | ต้องมี prefix ผู้ให้บริการ; ผู้ดูแล bootstrap ได้ขณะปิดรับสมัคร |
+| `ALLOWED_IDENTITIES` | รายชื่อ beta แบบ `github:<numericID>,google:<sub>` | **Secret** | บัญชีนอก allowlist ไม่ผ่านแม้มี OAuth ที่ถูกต้อง |
+| `ADMIN_GOOGLE_SUBS` / `ALLOWED_GOOGLE_SUBS` | ค่าเดิม ถ้ามี | **Secret** | รองรับเฉพาะ Google เพื่อรักษาบัญชีเดิม ไม่ให้สิทธิ์ GitHub เลขตรงกัน |
 | `SESSION_TTL_SECONDS` | `604800` (7 วัน) | vars | Session หมดอายุ/ถูกเพิกถอนได้ |
 | `BATTLES_ENABLED` | `false`; รุ่นนี้ verifier ยังไม่พร้อม | vars | server ยังปฏิเสธเวฟออนไลน์ |
 | `LEADERBOARD_ENABLED` | `false` | vars | ไม่มีอันดับแข่งขันจากเซฟออฟไลน์ |
@@ -127,16 +153,16 @@
 
 `MAX_PLAYERS` เป็นเพดานรับสมัครเพื่อจำกัดข้อมูล ไม่ใช่คำรับรองว่า Free รองรับผู้เล่นพร้อมกันหรือ DAU เท่าตัวเลขนี้ ยังต้องวัด staging จริงก่อนเพิ่มเพดาน ระบบจำกัดสมัครใหม่ทั่วไป 100 ครั้งต่อวัน UTC ด้วย counter ที่ไม่หายเมื่อลบบัญชี, ขอ login nonce รวม 2,000 ครั้งต่อวันต่อฐาน และ 10 ครั้งต่อนาทีต่อรหัสเครือข่ายที่เปลี่ยนทุกวัน เมื่อ sign-in ใหม่จะเก็บ session ที่ยังไม่เพิกถอนได้ไม่เกิน 5 รายการต่อบัญชี อุปกรณ์เก่าอาจต้อง sign-in ใหม่ รายละเอียดการดูแลอยู่ใน [คู่มือปฏิบัติการ](OWNER_OPERATIONS_TH.md)
 
-### 5.2 รับ Google subject ของเจ้าของอย่างถูกต้อง
+### 5.2 รับตัวตนเจ้าของและให้สิทธิ์อย่างถูกต้อง
 
-1. ตั้ง Google/Turnstile/DB staging ให้ครบก่อน และเปิดเฉพาะ `ONLINE_ENABLED` ของ staging
-2. ลงชื่อเข้าด้วย Google ของเจ้าของ ถ้ายังไม่อยู่ allowlist ระบบอาจปฏิเสธโดยคืน `googleSubject` ของตัวตนที่เซิร์ฟเวอร์ตรวจแล้วในรายละเอียดของการตอบกลับส่วนตัว
-3. คัดลอกเฉพาะ `googleSubject` นี้ ไม่ใช่ ID token และไม่ใช่อีเมล ไปใส่ `ADMIN_GOOGLE_SUBS` ของ staging
+1. ตั้ง GitHub/Turnstile/DB staging ให้ครบและ apply migration ก่อน เปิดเฉพาะ `ONLINE_ENABLED` ของ staging โดยยังใช้ `REGISTRATION_OPEN=false` และ `BETA_ONLY=true`
+2. ลงชื่อเข้าด้วย GitHub ของเจ้าของ หากยังไม่อยู่ allowlist ระบบปฏิเสธแล้วแสดงรหัสตัวตนที่เซิร์ฟเวอร์ตรวจแล้วในผลส่วนตัว เช่น `github:<numericID>` หน้าต้อนรับมีปุ่มคัดลอกรหัสนี้
+3. คัดลอกค่าพร้อม prefix ไปใส่ `ADMIN_IDENTITIES` ของ staging ไม่ใช้ username, email, authorization code หรือ access token หากใช้ Google ให้ใช้ `google:<sub>`; ค่า `ADMIN_GOOGLE_SUBS` เดิมยังรับ raw Google sub ได้
 4. Save/Deploy configuration แล้วลอง sign-in อีกครั้ง ผู้ดูแลที่ตรวจแล้วสามารถ bootstrap ขณะปิดรับสมัครทั่วไปได้
-5. สำหรับผู้ทดสอบ ให้ใช้ subject จากการ sign-in ที่ตรวจแล้วของคนนั้นเพิ่มใน `ALLOWED_GOOGLE_SUBS`; เปิด `REGISTRATION_OPEN` เฉพาะช่วงที่ต้องให้ผู้ที่อนุญาตสร้างบัญชี
+5. สำหรับผู้ทดสอบ เพิ่มตัวตนที่ตรวจแล้วพร้อม prefix ลง `ALLOWED_IDENTITIES`; เปิด `REGISTRATION_OPEN` เฉพาะช่วงที่ต้องให้ผู้ที่อนุญาตสร้างบัญชี รักษา production ปิดรับสมัครจน staging ผ่านและเจ้าของอนุญาต
 6. ทดสอบบัญชีที่ไม่อยู่รายการ ต้องไม่สามารถสร้างบัญชี/เข้า admin ได้ แม้แก้ค่าหน้าเว็บเอง
 
-`sub` ระบุตัวตนถาวรกว่าอีเมลและไม่ใช่รหัสลับสำหรับเข้าบัญชี แต่ควรเก็บเป็นข้อมูลส่วนบุคคล ไม่โพสต์รวมรายชื่อผู้ทดสอบสาธารณะ อย่านำค่าที่ browser สร้างเองมาใส่สิทธิ์ admin
+GitHub numeric ID และ Google `sub` เป็นตัวตนถาวรของผู้ให้บริการ ไม่ใช่รหัสลับสำหรับเข้าบัญชี แต่ควรเก็บเป็นข้อมูลส่วนบุคคล ไม่โพสต์รายชื่อผู้ทดสอบสาธารณะ อย่านำค่าที่ browser สร้างเองมาใส่สิทธิ์ admin สิทธิ์ถูกอ่านจาก allowlist ฝั่ง server ทุกคำขอ การลบชื่อออกจึงมีผลกับ session ที่ออกไปแล้วด้วย
 
 ## 6. Apply migration และตรวจฐานข้อมูล
 
@@ -150,7 +176,7 @@ Workflow **Online database operations** ใช้ Secrets และ Variables �
 2. GitHub repository `thanawutmalirum29-creator/ZombiesVsTowers` → **Settings → Secrets and variables → Actions** ใช้แท็บ **Secrets → New repository secret** สำหรับ Account ID จาก account overview ของบัญชี Cloudflare ใหม่และ token ตามตาราง Secrets ส่วนค่าที่ไม่ใช่ secret ใช้แท็บ **Variables → New repository variable** ตามตาราง Variables รวม **`STAGING_APP_ORIGIN` / `PRODUCTION_APP_ORIGIN` ของ Worker นั้นก่อนรัน workflow ครั้งแรก** โดยคัดลอก URL จริงจาก Dashboard หลัง deploy แบบ OFF Secrets และ Variables ของ repository เดิมไม่ได้ตามมากับประวัติ Git ให้ตั้งค่าของบัญชีใหม่โดยตรวจบัญชี/ฐานของแต่ละชุด
 3. **Actions → Online database operations → Run workflow** เลือก branch/commit ที่ผ่าน CI, input `environment` เป็น **staging**, `operation` เป็น **migrate**, และ `confirm_database` เป็นชื่อฐาน staging ตรงทุกตัว
 4. เปิด log ตรวจว่าสำเร็จและชื่อ/UUID เป็น staging ห้ามทดลองโดยเลือก production
-5. กลับ Cloudflare → D1 → ฐาน staging → **Tables** ต้องพบ `players`, `auth_identities`, `sessions`, `player_state`, `transactions`, `game_configuration` และตารางประกอบ
+5. กลับ Cloudflare → D1 → ฐาน staging → **Tables** ต้องพบ `players`, `auth_identities`, `sessions`, `player_state`, `transactions`, `game_configuration` และ `oauth_requests` จาก `0002_github_auth.sql` การเพิ่มตารางชั่วคราวนี้ไม่แก้ Player ID/identity Google เดิม
 6. ใช้ **Console** ทำ read-only check เช่น `SELECT name FROM sqlite_master WHERE type='table';` ไม่แก้ wallet หรือ role ด้วยมือเพื่อทดลอง
 
 production migration ต้องสำรองก่อนและยืนยันชื่อฐานตาม workflow ห้ามข้ามเงื่อนไขด้วยการแก้ workflow หรือใส่ชื่อฐานเท็จ หาก workflow/สิทธิ์ของบัญชียังไม่พร้อม ให้คงออนไลน์ OFF จนผู้ดูแลระบบทำขั้นนี้สำเร็จ
@@ -203,11 +229,11 @@ npx wrangler d1 migrations apply DB --config wrangler.online.json --env staging 
 2. เจ้าของอนุญาต GitHub เฉพาะ repository `thanawutmalirum29-creator/ZombiesVsTowers`
 3. Worker name ต้องตรง `name` ของ environment ใน Wrangler; staging ใช้ Worker แยก
 4. Root directory: repository root; Build command: `npm run build`
-5. ใส่ Build variables `ONLINE_ENVIRONMENT`, `D1_DATABASE_ID`, `D1_DATABASE_NAME`, `PRODUCTION_DATABASE_ID`, `PRODUCTION_DATABASE_NAME` และ public settings `APP_ORIGIN`, `GOOGLE_CLIENT_ID`, `TURNSTILE_SITE_KEY` ให้ตรง environment ใช้ชื่อเดิมเหล่านี้โดยไม่มี prefix สำหรับเลือกชุดของ GitHub Actions โดย `PRODUCTION_DATABASE_ID` / `PRODUCTION_DATABASE_NAME` ต้องเป็น production จริงแม้กำลัง deploy Worker staging
+5. ใส่ Build variables `ONLINE_ENVIRONMENT`, `D1_DATABASE_ID`, `D1_DATABASE_NAME`, `PRODUCTION_DATABASE_ID`, `PRODUCTION_DATABASE_NAME` และ public settings `APP_ORIGIN`, `GITHUB_CLIENT_ID`, `GOOGLE_CLIENT_ID` เมื่อเปิด Google และ `TURNSTILE_SITE_KEY` ให้ตรง environment ใช้ชื่อเดิมเหล่านี้โดยไม่มี prefix สำหรับเลือกชุดของ GitHub Actions โดย `PRODUCTION_DATABASE_ID` / `PRODUCTION_DATABASE_NAME` ต้องเป็น production จริงแม้กำลัง deploy Worker staging ไม่ส่ง client secret เป็น Build variable
 6. Deploy command สำหรับ staging: `node scripts/configure-online.mjs && npx wrangler deploy --config wrangler.online.json --env staging`; production ใช้ `node scripts/configure-online.mjs && npx wrangler deploy --config wrangler.online.json` โดยตั้ง `ONLINE_ENVIRONMENT=production` และคง OFF จนผ่าน gate ไม่ใช้ `--env production`
 7. ตั้ง branch ที่จะ deploy staging ตาม branch ทดสอบ และ production ตาม `main` เมื่อ PR ผ่าน CI แล้วเท่านั้น
 8. ตรวจ **Bindings** และ **Variables and Secrets** ของ Worker ที่ถูก deploy อีกครั้ง
-9. คัดลอก URL ของ Worker ที่แสดงจริงใน Dashboard ตรวจว่าไฟล์เกมยังโหลดได้และ `/api/config` ตอบ JSON ที่ตรง environment โดยไม่เผย secret ใช้ origin นี้กับ Google client, Turnstile hostname และ `APP_ORIGIN` ให้ตรงกัน
+9. คัดลอก URL ของ Worker ที่แสดงจริงใน Dashboard ตรวจว่าไฟล์เกมยังโหลดได้และ `/api/config` ตอบ JSON ที่ตรง environment โดยไม่เผย secret ใช้ origin นี้กับ GitHub OAuth callback, Google client เมื่อเปิดใช้, Turnstile hostname และ `APP_ORIGIN` ให้ตรงกัน
 
 การ deploy ครั้งแรกแบบ OFF ก่อนมี D1 ใช้ `npx wrangler deploy --env=""` สำหรับ production หรือ `npx wrangler deploy --env staging` สำหรับ staging กับ config ต้นฉบับ เมื่อคัดลอก URL จริงและเตรียมฐาน/ตัวแปรครบแล้ว จึงใช้ขั้นตอนสร้าง `wrangler.online.json` ด้านบน การเชื่อมสำเนาใหม่นี้ไม่เปลี่ยน Worker หรือ URL ของบัญชีเดิม
 
@@ -221,7 +247,7 @@ Workflow เดิม **Deploy to Cloudflare Pages** เป็นเส้นท
 
 ## 8. ตรวจการสมัคร/เข้าสู่บัญชีใน staging
 
-ใช้ Google จริงของผู้ทดสอบที่อนุญาต ไม่ใช้ mock token กับ production:
+ใช้ GitHub จริงของผู้ทดสอบที่อนุญาต และทดสอบ Google เพิ่มเมื่อเปิดใช้ ไม่ใช้ mock token กับ staging สำหรับหลักฐานบริการจริงหรือ production:
 
 1. Sign-in ครั้งแรก → ได้ Player ID; sign-out → กลับสู่หน้าต้อนรับ
 2. Sign-in เดิมในอุปกรณ์อีกเครื่อง → Player ID และ revision เดิม
@@ -232,7 +258,7 @@ Workflow เดิม **Deploy to Cloudflare Pages** เป็นเส้นท
 7. ทดลอง export/delete เฉพาะบัญชีทดสอบ ตรวจว่ามีการยืนยันก่อนลบและ session ใช้ต่อไม่ได้
 8. บัญชีธรรมดาเปิด `/admin` หรือเรียก `/api/admin/*` ต้องไม่เห็นข้อมูลจริง
 
-เรื่อง Google consent, Safari/iOS cookies, Turnstile จริง, latency และ CPU ต้องทดสอบบริการ staging จริงก่อนรับรอง production ผลจาก local emulator อย่างเดียวไม่ครอบคลุมสิ่งเหล่านี้
+ตรวจ GitHub consent/cancellation, callback state ที่หมดอายุ, เปลี่ยนอุปกรณ์แล้ว Player ID เดิม, logout-all, session expiry, แก้ชื่อแล้วแสดงตรงกัน และ Google เมื่อเปิดใช้ รวมถึง Safari/iOS cookies, Turnstile จริง, latency และ CPU บน staging จริง ผล local emulator และ mocked providers ไม่ครอบคลุมสิ่งเหล่านี้
 
 ## 9. สมัคร AdSense/H5 Games Ads โดยคง OFF
 
@@ -245,7 +271,7 @@ Workflow เดิม **Deploy to Cloudflare Pages** เป็นเส้นท
 5. เปิด [หน้าสมัคร H5 Games Ads](https://support.google.com/adsense/answer/1705831) → ลิงก์แบบฟอร์มสมัคร → กรอกข้อมูลเกม/URL/บัญชี AdSense ตามจริง → รออนุมัติ H5 แยก
 6. ใน **Account → Settings → Account information** คัดลอก Publisher ID; ถ้าแสดง `pub-...` ให้ใช้รูปแบบ script `ca-pub-...` ตาม snippet ที่บัญชีออกให้ ใส่เป็น `ADS_PUBLISHER_ID`
 
-ก่อนส่งตรวจต้องมี Privacy Policy ที่ตรงพฤติกรรมเก็บข้อมูลจริง ข้อมูลติดต่อที่ใช้ได้ เงื่อนไขเกม และช่องทางลบบัญชี ระบุ Google sign-in, cookie session, ข้อมูลเกม/สถิติที่เก็บ, ระยะเวลาเก็บ/ลบและ backup รวมทั้งโฆษณาหากเปิดจริง ห้ามเผยแพร่ข้อความนโยบายที่กล่าวว่าไม่เก็บข้อมูลทั้งที่ backend เก็บแล้ว
+ก่อนส่งตรวจต้องมี Privacy Policy ที่ตรงพฤติกรรมเก็บข้อมูลจริง ข้อมูลติดต่อที่ใช้ได้ เงื่อนไขเกม และช่องทางลบบัญชี ระบุ GitHub sign-in และ Google เมื่อเปิดใช้, cookie session, OAuth state ชั่วคราว, ข้อมูลเกม/สถิติที่เก็บ, ระยะเวลาเก็บ/ลบและ backup รวมทั้งโฆษณาหากเปิดจริง ห้ามเผยแพร่ข้อความนโยบายที่กล่าวว่าไม่เก็บข้อมูลทั้งที่ backend เก็บแล้ว
 
 โครงการเตรียม `/privacy.html` และ `/terms.html` เป็น **ฉบับร่าง staging** ซึ่งระบุสิ่งที่ยังขาดไว้ตรงหน้า เจ้าของต้องเติมชื่อผู้ดำเนินการและช่องทางติดต่อผู้เล่นที่ใช้งานได้จริง ระยะเวลาเก็บ backup แยก และขอบเขตบริการให้จริงก่อนเปิดทั่วไป สำหรับ repository แบบ private นั้น GitHub Issues เข้าถึงได้เฉพาะผู้ร่วมงานที่ได้รับสิทธิ์ จึงยังใช้เป็นช่องทางติดต่อสาธารณะสำหรับผู้เล่นไม่ได้ ช่องทางติดต่อผู้เล่นยังรอเจ้าของระบุและต้องพร้อมก่อนเปิดออนไลน์ทั่วไป ห้ามรับ token หรือข้อมูลบัญชีส่วนตัวผ่าน Issue ช่องทางลบบัญชีหลักคือเมนูบัญชีที่เข้าสู่ระบบแล้ว
 
@@ -282,7 +308,7 @@ Workflow เดิม **Deploy to Cloudflare Pages** เป็นเส้นท
 
 รุ่น foundation นี้ยังไม่ผ่านเงื่อนไขการต่อสู้ออนไลน์ครบ จึงยังไม่ควรเปลี่ยน production เป็น public online ให้ใช้รายการนี้เป็น release gate หลังพัฒนาส่วนที่เหลือ:
 
-- [ ] Google/Turnstile/DB production ตั้งครบและแยก staging; secret ไม่รั่ว
+- [ ] GitHub/Turnstile/DB production ตั้งครบและแยก staging; Google เปิดเฉพาะเมื่อตั้งครบ; secret ไม่รั่ว
 - [ ] รายงาน CI ของ commit จริงผ่าน รวม tests concurrency/recovery/authorization
 - [ ] Battle verification ตรวจได้ทั้งชนะ แพ้ หลุด reconnect, challenge, practice, prestige และทุกความเร็วที่อนุญาต
 - [ ] มีผลวัด Workers CPU p50/p95/p99 และ D1/latency จริงจาก staging พร้อมส่วนสำรองโควตา
@@ -292,6 +318,6 @@ Workflow เดิม **Deploy to Cloudflare Pages** เป็นเส้นท
 - [ ] admin ได้รับสิทธิ์จาก server, มี audit log และวิธี maintenance ที่ลองแล้ว
 - [ ] ไม่เปิดโฆษณา/การซื้อ/อันดับที่ยังไม่มีหลักฐานรองรับ
 
-เมื่อผ่านจริงจึง publish Google Auth Platform ตามข้อกำหนด, เปิด production สำหรับรายชื่อ beta ก่อน, เฝ้าดูโควตาและข้อผิดพลาด แล้วค่อยขยายผู้เล่น ไม่ต้องล้างบัญชีเพื่อย้ายจาก Free ไปสู่ทรัพยากรที่มากขึ้น
+เมื่อผ่านจริงจึงเปิด production สำหรับรายชื่อ beta ก่อน; publish Google Auth Platform ตามข้อกำหนดเฉพาะเมื่อเปิด Google เฝ้าดูโควตาและข้อผิดพลาด แล้วค่อยขยายผู้เล่น ไม่ต้องล้างบัญชีเพื่อย้ายจาก Free ไปสู่ทรัพยากรที่มากขึ้น
 
 ขั้นตอนหยุดระบบและกู้คืน: [OWNER_OPERATIONS_TH.md](OWNER_OPERATIONS_TH.md)

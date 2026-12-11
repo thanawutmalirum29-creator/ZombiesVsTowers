@@ -32,7 +32,11 @@ async function fixture(t) {
   for (const script of ['build.mjs', 'build-admin-assets.mjs']) {
     await copyFile(new URL('../scripts/' + script, import.meta.url), join(root, 'scripts', script));
   }
-  for (const path of ['index.html', 'backup-tools.html', 'privacy.html', 'terms.html', '_headers', '404.html', 'assets/game.txt', 'scr/game.js', 'admin/index.html', 'admin/admin.js', 'admin/admin.css']) await put(path);
+  // This fixture isolates the public-file audit. Real kernel generation and signed
+  // manifest verification have their own tests; production build has no bypass.
+  await put('scripts/build-battle-kernel.mjs', 'export async function buildBattleKernel() {}');
+  await put('scripts/content-manifest.mjs', 'export async function verifyContentRelease() {}');
+  for (const path of ['index.html', 'backup-tools.html', 'privacy.html', 'terms.html', '_headers', '404.html', 'sw.js', 'content/manifest.json', 'assets/game.txt', 'scr/game.js', 'admin/index.html', 'admin/admin.js', 'admin/admin.css']) await put(path);
   await put('android/app-config.properties', publicConfig);
   await put('.well-known/assetlinks.json', await readFile(new URL('../.well-known/assetlinks.json', import.meta.url), 'utf8'));
   return { root, put, run: () => spawnSync(process.execPath, [join(root, 'scripts/build.mjs')], { encoding: 'utf8', timeout: 10000 }) };
@@ -47,7 +51,7 @@ test('website ships the original app certificate and only the required well-know
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(await readFile(join(build.root, 'dist/.well-known/assetlinks.json'), 'utf8')), expectedLinks);
   assert.deepEqual(await readdir(join(build.root, 'dist/.well-known')), ['assetlinks.json']);
-  assert.deepEqual((await readdir(join(build.root, 'dist'))).sort(), ['.well-known', '404.html', '_headers', 'assets', 'backup-tools.html', 'index.html', 'privacy.html', 'scr', 'terms.html'].sort());
+  assert.deepEqual((await readdir(join(build.root, 'dist'))).sort(), ['.well-known', '404.html', '_headers', 'assets', 'backup-tools.html', 'content', 'index.html', 'privacy.html', 'scr', 'sw.js', 'terms.html'].sort());
 });
 
 test('signing keys, passwords, Android packages and sources cannot enter public assets', async t => {

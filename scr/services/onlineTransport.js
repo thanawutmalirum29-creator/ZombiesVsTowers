@@ -8,7 +8,18 @@ const BATTLE_COMMANDS = new Set(["startWave", "completeWave", "failWave", "start
 const BACKUP_COMMANDS = new Set(["getBlueprintBackup", "getSurvivalBackup", "restoreSurvivalBackup", "getBalanceBackup", "restoreBalanceBackup"]);
 const DEFINITIVE_REJECTIONS = new Set(["INVALID_COMMAND", "INVALID_ARGUMENT", "CLIENT_STATE_REJECTED", "INVALID_CONTEXT", "INVALID_NAME",
   "INVALID_JSON", "INVALID_CONTENT_TYPE", "INVALID_FIELD", "UNKNOWN_FIELD", "BODY_TOO_COMPLEX", "BODY_TOO_LARGE", "REVISION_REQUIRED",
-  "IDEMPOTENCY_REQUIRED", "RETIRED_COMMAND", "GAME_RULE_REJECTED", "STATE_LIMIT", "RESULT_LIMIT", "INVALID_SERVER_STATE"]);
+  "IDEMPOTENCY_REQUIRED", "RETIRED_COMMAND", "GAME_RULE_REJECTED", "STATE_LIMIT", "RESULT_LIMIT", "INVALID_SERVER_STATE", "BATTLE_ACTIVE"]);
+let battleTransport;
+const extraSynchronizers = new Set();
+export function registerOnlineSynchronizer(handler) {
+  if (typeof handler !== "function") throw new TypeError("Online synchronizer must be a function");
+  extraSynchronizers.add(handler);
+  return () => extraSynchronizers.delete(handler);
+}
+export function registerBattleTransport(handler) {
+  if (handler !== null && typeof handler !== "function") throw new TypeError("Battle transport must be a function");
+  battleTransport = handler;
+}
 
 export class OnlineError extends Error {
   constructor(message, code = "ONLINE_UNAVAILABLE", status = 0) {
@@ -78,6 +89,7 @@ export class OnlineTransport {
     this.revision = null;
     this.tail = Promise.resolve();
     this.buffer = { playTime: 0, kills: [] };
+    this.contentSynchronizer = null;
   }
 
   preference() {
@@ -87,11 +99,18 @@ export class OnlineTransport {
 
   chooseLegacy() {
     this.storage.setItem(PLAY_MODE_KEY, "legacy");
+    this.detachContentSynchronizer();
     this.mode = "legacy";
     this.session = null;
     this.state = null;
     this.revision = null;
     this.buffer = { playTime: 0, kills: [] };
+  }
+
+  detachContentSynchronizer() {
+    const registration = this.contentSynchronizer;
+    this.contentSynchronizer = null;
+    if (typeof registration?.unsubscribe === "function") registration.unsubscribe();
   }
 
   async request(path, { body, method = body === undefined ? "GET" : "POST", authenticated = true, signal, keepalive = false } = {}) {
@@ -122,7 +141,11 @@ export class OnlineTransport {
       return payload;
     } catch (error) {
       if (error instanceof OnlineError || signal?.aborted) throw error;
-      throw new OnlineError("เชื่อมต่อบัญชีออนไลน์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง", "NETWORK_ERROR");
+      const networkError = new OnlineError("เชื่อมต่อบัญชีออนไลน์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง", "NETWORK_ERROR");
+      if (this.mode === "online" && typeof window !== "undefined" && window.zvtContent?.reportNetworkFailure) {
+        try { window.zvtContent.reportNetworkFailure(networkError); } catch { /* Pending commands still retain their original key. */ }
+      }
+      throw networkError;
     } finally {
       clearTimeout(timeout);
       signal?.removeEventListener("abort", abort);
@@ -135,11 +158,19 @@ export class OnlineTransport {
   }
 
   available() { return this.config?.onlineEnabled === true && this.config?.configured === true; }
+  providerAvailable(provider) {
+    if (!this.available()) return false;
+    return this.config.authProviders ? this.config.authProviders[provider] === true
+      : provider === "google" && Boolean(this.config.googleClientId);
+  }
   serverNow() { return this.serverClock ? this.serverClock.time + Math.max(0, this.monotonic() - this.serverClock.receivedAt) : Date.now(); }
 
   async readSession({ signal } = {}) {
     const session = await this.request("/api/auth/session", { authenticated: false, signal });
     if (session.authenticated && (!session.player?.id || !session.csrfToken)) throw new OnlineError("ข้อมูลบัญชีไม่ครบถ้วน กรุณาเข้าสู่ระบบใหม่");
+    if (this.mode === "online" && this.session?.player?.id && session.authenticated && session.player.id !== this.session.player.id)
+      throw new OnlineError("บัญชีถูกเปลี่ยนในอีกแท็บ กรุณาโหลดหน้าบัญชีใหม่", "ACCOUNT_CHANGED", 409);
+    if (!session.authenticated) this.detachContentSynchronizer();
     this.session = session.authenticated ? session : null;
     return session;
   }
@@ -148,12 +179,36 @@ export class OnlineTransport {
     if (!this.available()) throw new OnlineError("ระบบบัญชีออนไลน์ยังไม่พร้อมให้บริการ", "ONLINE_DISABLED");
     if (typeof window !== "undefined" && (!globalThis.navigator?.locks || !globalThis.indexedDB))
       throw new OnlineError("เบราว์เซอร์นี้ยังบันทึกรายการออนไลน์อย่างปลอดภัยไม่ได้ กรุณาอัปเดตเบราว์เซอร์หรือเลือกเซฟในเครื่อง", "UNSUPPORTED_BROWSER");
+    if (typeof window !== "undefined" && window.zvtContent?.ensureOnlineReady) await window.zvtContent.ensureOnlineReady();
     const session = await this.readSession({ signal });
     if (!session.authenticated) throw new OnlineError("กรุณาเข้าสู่ระบบบัญชีออนไลน์อีกครั้ง", "SESSION_REQUIRED", 401);
     this.storage.setItem(PLAY_MODE_KEY, "online");
+    this.detachContentSynchronizer();
     this.mode = "online";
     this.state = null;
     this.revision = null;
+    if (typeof window !== "undefined" && window.zvtContent?.registerSynchronizer) {
+      const registration = { unsubscribe: null };
+      this.contentSynchronizer = registration;
+      const assertCurrent = () => {
+        this.requireSession();
+        if (this.contentSynchronizer !== registration)
+          throw new OnlineError("บริบทบัญชีเปลี่ยนแล้ว กรุณาตรวจสอบการเชื่อมต่ออีกครั้ง", "ACCOUNT_CHANGED", 409);
+      };
+      registration.unsubscribe = window.zvtContent.registerSynchronizer(async () => {
+        // A loader may already have copied its callback list when the player
+        // logs out or signs in again. Such a callback must not resume a battle.
+        assertCurrent();
+        await this.recoverPending();
+        assertCurrent();
+        await this.invoke("getState");
+        assertCurrent();
+        for (const synchronize of extraSynchronizers) {
+          await synchronize({ transport: this });
+          assertCurrent();
+        }
+      });
+    }
     return session;
   }
 
@@ -162,6 +217,33 @@ export class OnlineTransport {
   async loginGoogle(values) {
     await this.request("/api/auth/google", { body: values, authenticated: false });
     return this.enterOnline();
+  }
+
+  async beginGithubLogin(turnstileToken) {
+    if (!this.providerAvailable("github")) throw new OnlineError("ยังไม่ได้เปิดการเข้าสู่ระบบด้วย GitHub", "AUTH_NOT_CONFIGURED", 503);
+    const response = await this.request("/api/auth/github/start", { body: { turnstileToken }, authenticated: false });
+    let url;
+    try { url = new URL(response.authorizationUrl); } catch { /* Reject malformed provider navigation. */ }
+    if (!url || url.origin !== "https://github.com" || url.pathname !== "/login/oauth/authorize" || url.username || url.password)
+      throw new OnlineError("ปลายทางเข้าสู่ระบบไม่ถูกต้อง กรุณาลองอีกครั้ง", "INVALID_RESPONSE");
+    this.storage.setItem(PLAY_MODE_KEY, "online");
+    return response;
+  }
+
+  async completeGithubLogin({ signal } = {}) {
+    const result = await this.request("/api/auth/github/result", { authenticated: false, signal });
+    if (!result.authenticated) {
+      const error = new OnlineError(result.error?.message || "กรุณาเริ่มเข้าสู่ระบบด้วย GitHub อีกครั้ง",
+        result.error?.code || "LOGIN_EXPIRED", result.error?.status || 401);
+      error.details = result.error?.details;
+      throw error;
+    }
+    return this.enterOnline({ signal });
+  }
+
+  invokeBattle(command, args) {
+    if (!battleTransport) return Promise.reject(new OnlineError("การต่อสู้ออนไลน์ยังไม่เปิดระหว่างตรวจสอบระบบ คุณยังเล่นเซฟในเครื่องได้จากเมนูบัญชี", "BATTLE_VERIFICATION_UNAVAILABLE"));
+    return Promise.resolve().then(() => battleTransport({ transport: this, command, args }));
   }
 
   serial(operation) {
@@ -192,6 +274,7 @@ export class OnlineTransport {
     if (payload.playerId && payload.playerId !== this.session?.player?.id) throw new OnlineError("บัญชีเปลี่ยนจากอีกหน้าต่าง กรุณาเปิดเกมใหม่", "ACCOUNT_CHANGED", 409);
     this.state = payload.state;
     this.state.playerData = { ...this.state.playerData, playerId: this.session.player.id };
+    if (typeof this.state.playerData.name === "string") this.session.player.name = this.state.playerData.name;
     this.revision = payload.revision;
     this.onState(this.state);
     return this.state;
@@ -240,8 +323,9 @@ export class OnlineTransport {
     try { this.requireSession(); } catch (error) { return Promise.reject(error); }
     if (command === "activateTeam") args = args.slice(0, 2);
     if (BACKUP_COMMANDS.has(command)) return Promise.reject(new OnlineError("เซฟในเครื่องแยกจากบัญชีออนไลน์ กรุณาส่งออกจากโหมดในเครื่อง", "LEGACY_ONLY"));
-    if (BATTLE_COMMANDS.has(command)) return Promise.reject(new OnlineError("การต่อสู้ออนไลน์ยังไม่เปิดระหว่างตรวจสอบระบบ คุณยังเล่นเซฟในเครื่องได้จากเมนูบัญชี", "BATTLE_VERIFICATION_UNAVAILABLE"));
-    if (RANK_COMMANDS.has(command)) return Promise.reject(new OnlineError("อันดับออนไลน์ยังไม่เปิดจนกว่าผลการต่อสู้จะตรวจสอบได้", "LEADERBOARD_DISABLED"));
+    if (BATTLE_COMMANDS.has(command)) return this.invokeBattle(command, args);
+    if (RANK_COMMANDS.has(command)) return battleTransport ? this.invokeBattle(command, args)
+      : Promise.reject(new OnlineError("อันดับออนไลน์ยังไม่เปิดจนกว่าผลการต่อสู้จะตรวจสอบได้", "LEADERBOARD_DISABLED"));
     if (command === "heartbeat") {
       this.buffer.playTime = Math.min(3600, this.buffer.playTime + Math.max(0, Math.min(30, Number(args[0]) || 0)));
       return Promise.resolve({ ok: true, buffered: true });
@@ -276,6 +360,7 @@ export class OnlineTransport {
 
   async logout(allDevices = false) {
     await this.serial(() => this.request(allDevices ? "/api/auth/logout-all" : "/api/auth/logout", { body: {} }));
+    this.detachContentSynchronizer();
     this.session = null;
     this.state = null;
     this.revision = null;
@@ -291,6 +376,7 @@ export class OnlineTransport {
     this.requireSession();
     const id = this.session.player.id;
     await this.serial(() => this.request("/api/account/delete", { body: { confirmPlayerId: id } }));
+    this.detachContentSynchronizer();
     await this.journal.removeItem(PENDING_PREFIX + id);
     this.session = null;
     this.state = null;

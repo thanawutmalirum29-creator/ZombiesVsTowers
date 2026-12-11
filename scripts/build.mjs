@@ -1,9 +1,11 @@
 import { cp, mkdir, rm, readdir, readFile, lstat } from "node:fs/promises";
 import { buildAdminAssets } from "./build-admin-assets.mjs";
+import { buildBattleKernel } from "./build-battle-kernel.mjs";
+import { verifyContentRelease } from "./content-manifest.mjs";
 
 const root = new URL("../", import.meta.url);
 const output = new URL("dist/", root);
-const publicEntries = ["index.html", "assets", "scr", "backup-tools.html", "privacy.html", "terms.html", "_headers", "404.html", ".well-known/assetlinks.json"];
+const publicEntries = ["index.html", "assets", "scr", "sw.js", "content/manifest.json", "backup-tools.html", "privacy.html", "terms.html", "_headers", "404.html", ".well-known/assetlinks.json"];
 
 // The Android directory and signing material are never website assets. Audit
 // before copying so a rejected build cannot leave private files in dist/.
@@ -71,6 +73,7 @@ async function auditRuntime(folder) {
     }
   }
 }
+await buildBattleKernel();
 await auditRuntime(new URL("scr/", root));
 await buildAdminAssets();
 const entryPoint = await readFile(new URL("index.html", root), "utf8");
@@ -81,8 +84,10 @@ if (retiredCode.test(entryPoint)) {
 for (const entry of publicEntries) await auditPublicPath(new URL(entry, root), entry);
 validateAssetLinks(JSON.parse(await readFile(new URL(".well-known/assetlinks.json", root), "utf8")),
   await readFile(new URL("android/app-config.properties", root), "utf8"));
+await verifyContentRelease({ root });
 await rm(output, { recursive: true, force: true });
 await mkdir(new URL(".well-known/", output), { recursive: true });
+await mkdir(new URL("content/", output), { recursive: true });
 for (const entry of publicEntries) {
   await cp(new URL(entry, root), new URL(entry, output), { recursive: true });
 }

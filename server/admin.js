@@ -37,8 +37,8 @@ export async function adminRoute(request, path, body, { repository, auth, config
       'CONFIRMATION_REQUIRED', 'กรุณาตรวจสอบและยืนยันการตั้งค่า');
     const changes = body.changes;
     requireValue(changes && typeof changes === 'object' && !Array.isArray(changes), 'INVALID_SETTINGS', 'รูปแบบการตั้งค่าไม่ถูกต้อง');
-    onlyKeys(changes, ['maintenance', 'registrationOpen', 'budgetLevel', 'adsMode', 'adDailyLimit', 'placements']);
-    for (const key of ['maintenance', 'registrationOpen']) if (key in changes) requireValue(typeof changes[key] === 'boolean', 'INVALID_SETTINGS', 'ค่าการตั้งค่าไม่ถูกต้อง');
+    onlyKeys(changes, ['maintenance', 'registrationOpen', 'budgetLevel', 'adsMode', 'adDailyLimit', 'placements', 'battlesEnabled', 'leaderboardEnabled']);
+    for (const key of ['maintenance', 'registrationOpen', 'battlesEnabled', 'leaderboardEnabled']) if (key in changes) requireValue(typeof changes[key] === 'boolean', 'INVALID_SETTINGS', 'ค่าการตั้งค่าไม่ถูกต้อง');
     if ('budgetLevel' in changes) requireValue(['normal', 'warn', 'degraded', 'reserve', 'maintenance'].includes(changes.budgetLevel), 'INVALID_SETTINGS', 'ระดับโควตาไม่ถูกต้อง');
     if ('adsMode' in changes) {
       requireValue(['OFF', 'TEST', 'LIVE'].includes(changes.adsMode), 'INVALID_SETTINGS', 'โหมดโฆษณาไม่ถูกต้อง');

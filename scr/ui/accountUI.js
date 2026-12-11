@@ -2,6 +2,7 @@ import { online, isOnlineMode, currentOnlinePlayer, exportLegacyData, PLAY_MODE_
 import { confirmGameAction } from "./dialogs.js";
 
 const providerScripts = new Map();
+const GITHUB_PENDING = "tvz_github_login_pending";
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -56,6 +57,7 @@ function panel(title) {
   body.append(heading, status);
   overlay.append(body);
   const previous = document.activeElement;
+  const cleanups = [];
   // Startup precedes the game's ordinary dialog manager.
   overlay.addEventListener("keydown", event => {
     if (event.key !== "Tab") return;
@@ -67,6 +69,7 @@ function panel(title) {
   });
   document.body.append(overlay);
   function close() {
+    for (const cleanup of cleanups.splice(0)) { try { cleanup(); } catch { /* The panel can always close. */ } }
     overlay.remove();
     if (previous?.isConnected && !previous.closest("[inert]")) previous.focus({ preventScroll: true });
   }
@@ -75,14 +78,22 @@ function panel(title) {
     if (problem?.status === 401 || problem?.code === "ACCOUNT_CHANGED") {
       status.append(button("โหลดหน้าเข้าสู่บัญชีอีกครั้ง", () => location.reload(), "btn-secondary"));
     }
-    if (["LOGIN_DENIED", "BETA_ACCESS_REQUIRED"].includes(problem?.code) && typeof problem.details?.googleSubject === "string") {
+    const identity = typeof problem?.details?.identity === "string" ? problem.details.identity
+      : typeof problem?.details?.googleSubject === "string" ? "google:" + problem.details.googleSubject : null;
+    if (["LOGIN_DENIED", "BETA_ACCESS_REQUIRED"].includes(problem?.code) && identity) {
       const label = node("span", "บัญชีนี้ยังไม่อยู่ในกลุ่มทดสอบ รหัสสำหรับแจ้งเจ้าของเกม:");
-      const value = node("code", problem.details.googleSubject, "account-player-id");
-      const copy = button("คัดลอกรหัสบัญชี Google", () => navigator.clipboard?.writeText(problem.details.googleSubject).catch(() => {}), "btn-secondary");
+      const value = node("code", identity, "account-player-id");
+      const copy = button("คัดลอกรหัสบัญชี", () => navigator.clipboard?.writeText(identity).catch(() => {}), "btn-secondary");
       status.append(label, value, copy);
     }
   }
-  return { overlay, body, status, close, error };
+  return { overlay, body, status, close, error, onClose: callback => cleanups.push(callback) };
+}
+
+function reloadOnlineContent() {
+  online.storage.setItem(PLAY_MODE_KEY, "online");
+  if (window.zvtContent?.requestOnline) window.zvtContent.requestOnline();
+  else location.assign("/#alpha");
 }
 
 function downloadJson(data, filename) {
@@ -99,12 +110,13 @@ export function downloadLegacySave() {
 }
 
 async function showGoogleControls(view, onSignedIn) {
-  if (!online.available()) { view.error(Error("ระบบบัญชีออนไลน์ยังไม่พร้อมให้บริการ")); return; }
+  if (!online.providerAvailable("google")) { view.error(Error("ยังไม่ได้เปิดการเข้าสู่ระบบด้วย Google")); return; }
   view.status.textContent = "กำลังเตรียมเข้าสู่บัญชี…";
   const area = node("div", undefined, "account-providers");
   view.body.append(area);
   let widgetId;
   let ended = false;
+  view.onClose(() => { ended = true; if (widgetId !== undefined) globalThis.turnstile?.remove(widgetId); });
   try {
     await Promise.all([
       loadProviderScript("https://accounts.google.com/gsi/client"),
@@ -133,6 +145,7 @@ async function showGoogleControls(view, onSignedIn) {
           if (widgetId !== undefined) turnstile.remove(widgetId);
           onSignedIn();
         } catch (problem) {
+          if (problem?.code === "CONTENT_RELOAD_REQUIRED") { reloadOnlineContent(); return; }
           if (widgetId !== undefined) turnstile.remove(widgetId);
           area.remove();
           view.error(problem);
@@ -143,11 +156,12 @@ async function showGoogleControls(view, onSignedIn) {
         }
       },
     });
-    google.accounts.id.renderButton(googleArea, { theme: "outline", size: "large", text: "signin_with", locale: "th", width: 250 });
+    google.accounts.id.renderButton(googleArea, { theme: "outline", size: "large", text: "signin_with", locale: "th", width: Math.min(250, Math.max(150, window.innerWidth - 80)) });
     widgetId = turnstile.render(turnstileArea, {
       sitekey: online.config.turnstileSiteKey,
       action: "login",
-      size: "flexible",
+      // Flexible Turnstile has a 300px minimum; compact fits narrow dialogs.
+      size: window.innerWidth < 400 ? "compact" : "flexible",
       callback: token => { turnstileToken = token; googleArea.hidden = false; view.status.textContent = "เลือกบัญชี Google เพื่อเริ่มต้นหรือเล่นต่อ"; },
       "expired-callback": () => { turnstileToken = null; googleArea.hidden = true; view.status.textContent = "กรุณายืนยันตัวตนอีกครั้ง"; },
       "error-callback": () => { turnstileToken = null; googleArea.hidden = true; view.error(Error("ตรวจสอบการเข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง")); },
@@ -161,32 +175,80 @@ async function showGoogleControls(view, onSignedIn) {
   }
 }
 
+async function showGithubControls(view) {
+  if (!online.providerAvailable("github")) { view.error(Error("ยังไม่ได้เปิดการเข้าสู่ระบบด้วย GitHub")); return; }
+  const area = node("div", undefined, "account-providers");
+  const challengeArea = node("div");
+  let widgetId, token = null, ended = false;
+  const continueButton = button("ดำเนินการด้วย GitHub", async () => {
+    if (!token || ended || !view.overlay.isConnected) return;
+    continueButton.disabled = true;
+    view.status.textContent = "กำลังเตรียมหน้าเข้าสู่ระบบ GitHub…";
+    try {
+      const result = await online.beginGithubLogin(token);
+      if (!view.overlay.isConnected) return;
+      try { sessionStorage.setItem(GITHUB_PENDING, "true"); } catch { /* No credential is stored here. */ }
+      ended = true;
+      location.assign(result.authorizationUrl);
+    } catch (problem) {
+      token = null;
+      if (widgetId !== undefined) globalThis.turnstile?.reset(widgetId);
+      view.error(problem);
+    }
+  }, "account-github");
+  continueButton.disabled = true;
+  area.append(challengeArea, continueButton);
+  view.body.append(area);
+  view.onClose(() => { ended = true; if (widgetId !== undefined) globalThis.turnstile?.remove(widgetId); });
+  view.status.textContent = "ยืนยันว่าเป็นผู้เล่นจริง แล้วดำเนินการด้วย GitHub";
+  try {
+    await loadProviderScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
+    if (!view.overlay.isConnected || ended) return;
+    widgetId = turnstile.render(challengeArea, {
+      sitekey: online.config.turnstileSiteKey, action: "login", size: window.innerWidth < 400 ? "compact" : "flexible",
+      callback: value => { if (!ended) { token = value; continueButton.disabled = false; view.status.textContent = "พร้อมเข้าสู่ GitHub เพื่อเลือกบัญชีของคุณ"; } },
+      "expired-callback": () => { token = null; continueButton.disabled = true; view.status.textContent = "การยืนยันหมดอายุ กรุณายืนยันตัวตนอีกครั้ง"; },
+      "error-callback": () => { token = null; continueButton.disabled = true; view.error(Error("ยืนยันผู้เล่นไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่")); },
+    });
+  } catch (problem) {
+    area.remove(); view.error(problem);
+    view.body.append(button("ลองเตรียม GitHub อีกครั้ง", event => { event.currentTarget.remove(); void showGithubControls(view); }, "btn-secondary"));
+  }
+}
+
 function welcome({ startup = false, problem } = {}) {
   return new Promise(resolve => {
     const view = panel("Zombies vs Towers");
-    view.body.append(node("p", "บัญชีออนไลน์เก็บความคืบหน้าแยกจากเซฟในเครื่อง ใช้บัญชี Google เดิมเมื่อเปลี่ยนอุปกรณ์"));
-    view.body.append(node("p", "ช่วงทดสอบนี้เปิดระบบบัญชีและจัดการคลัง การต่อสู้ออนไลน์และอันดับยังไม่เปิด", "account-note"));
+    view.body.append(node("p", "บัญชีออนไลน์เก็บความคืบหน้าแยกจากเซฟในเครื่อง ใช้ผู้ให้บริการและบัญชีเดิมเมื่อเปลี่ยนอุปกรณ์"));
+    view.body.append(node("p", online.config?.features?.battles ? "ช่วงทดสอบออนไลน์ โปรดตรวจสอบว่ารายการบันทึกสำเร็จก่อนปิดเกม"
+      : "ช่วงทดสอบนี้เปิดระบบบัญชีและจัดการคลัง การต่อสู้ออนไลน์และอันดับยังไม่เปิด", "account-note"));
+    view.body.append(node("p", "การใช้คนละผู้ให้บริการเป็นคนละบัญชีในรุ่นนี้ ยังไม่เปิดเชื่อมหรือรวมบัญชี", "account-note"));
     if (problem) view.error(problem);
     const finish = () => { view.close(); if (startup) resolve(); else location.reload(); };
-    const signIn = button("เข้าสู่ระบบด้วย Google", event => {
-      event.currentTarget.disabled = true;
-      void showGoogleControls(view, finish);
-    });
-    signIn.disabled = !online.available();
-    view.body.append(signIn);
+    const choices = node("div", undefined, "account-login-options");
+    const renderChoices = () => {
+      choices.replaceChildren();
+      const select = prepare => () => { for (const item of choices.querySelectorAll("button")) item.disabled = true; void prepare(); };
+      if (online.providerAvailable("github")) choices.append(button("เข้าสู่ระบบด้วย GitHub", select(() => showGithubControls(view)), "account-github"));
+      if (online.providerAvailable("google")) choices.append(button("เข้าสู่ระบบด้วย Google", select(() => showGoogleControls(view, finish))));
+      if (!choices.childElementCount) choices.append(node("p", "ยังไม่ได้เปิดผู้ให้บริการบัญชีออนไลน์", "account-note"));
+    };
+    renderChoices();
+    view.body.append(choices);
     if (problem || !online.available()) view.body.append(button("ตรวจสอบการเชื่อมต่ออีกครั้ง", async event => {
       event.currentTarget.disabled = true;
       try {
         await online.loadConfig();
-        signIn.disabled = !online.available();
+        renderChoices();
         if (!online.available()) throw Error("ระบบบัญชีออนไลน์ยังไม่เปิดให้บริการ");
         const session = await online.readSession();
         if (session.authenticated) { await online.enterOnline(); finish(); }
-        else view.status.textContent = "เชื่อมต่อได้แล้ว กรุณาเข้าสู่ระบบด้วย Google";
-      } catch (error) { view.error(error); }
+        else view.status.textContent = "เชื่อมต่อได้แล้ว กรุณาเลือกวิธีเข้าสู่ระบบ";
+      } catch (error) { if (error?.code === "CONTENT_RELOAD_REQUIRED") reloadOnlineContent(); else view.error(error); }
       finally { event.currentTarget.disabled = false; }
     }, "btn-secondary"));
     view.body.append(button("เล่นเซฟในเครื่อง", () => {
+      if (window.zvtContent?.chooseLegacy) { window.zvtContent.chooseLegacy(); return; }
       if (startup) online.chooseLegacy();
       else online.storage.setItem(PLAY_MODE_KEY, "legacy");
       finish();
@@ -200,16 +262,38 @@ function welcome({ startup = false, problem } = {}) {
     const terms = node("a", "เงื่อนไขการใช้งาน"); terms.href = "/terms.html"; terms.target = "_blank"; terms.rel = "noopener";
     legal.append(privacy, document.createTextNode(" · "), terms);
     view.body.append(legal);
-    signIn.focus({ preventScroll: true });
+    choices.querySelector("button")?.focus({ preventScroll: true });
   });
 }
 
 export async function initializeAccount({ signal } = {}) {
   const preference = online.preference();
+  const address = new URL(location.href);
+  const githubReturn = address.searchParams.get("auth") === "github";
+  const githubExpired = githubReturn && address.searchParams.get("result") === "expired";
+  let githubPending = false;
+  try { githubPending = sessionStorage.getItem(GITHUB_PENDING) === "true"; sessionStorage.removeItem(GITHUB_PENDING); } catch { /* Optional navigation marker only. */ }
+  if (githubReturn) {
+    address.searchParams.delete("auth"); address.searchParams.delete("result");
+    history.replaceState(history.state, "", address.pathname + address.search + address.hash);
+  }
   let failure;
   try { await online.loadConfig({ signal }); }
   catch (error) { signal?.throwIfAborted(); failure = error; }
   signal?.throwIfAborted();
+  if (githubReturn || githubPending) {
+    try {
+      if (failure) throw failure;
+      if (githubExpired) throw Object.assign(Error("คำขอเข้าสู่ระบบหมดอายุหรือไม่ตรงกับเบราว์เซอร์นี้ กรุณาเริ่มใหม่"), { code: "LOGIN_EXPIRED", status: 401 });
+      if (!githubReturn) throw Object.assign(Error("ยังไม่ได้เข้าสู่ระบบด้วย GitHub คุณสามารถลองใหม่หรือเลือกเซฟในเครื่อง"), { code: "OAUTH_CANCELLED" });
+      await online.completeGithubLogin({ signal });
+      return;
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (error?.code === "CONTENT_RELOAD_REQUIRED") { reloadOnlineContent(); return new Promise(() => {}); }
+      return welcome({ startup: true, problem: error });
+    }
+  }
   if (preference === "online") {
     try {
       if (failure) throw failure;
@@ -217,6 +301,7 @@ export async function initializeAccount({ signal } = {}) {
       return;
     } catch (error) {
       signal?.throwIfAborted();
+      if (error?.code === "CONTENT_RELOAD_REQUIRED") { reloadOnlineContent(); return new Promise(() => {}); }
       return welcome({ startup: true, problem: error });
     }
   }
@@ -237,9 +322,17 @@ export function openAccountPage() {
   if (!isOnlineMode() || !currentOnlinePlayer()) { void welcome(); return; }
   const view = panel("บัญชีออนไลน์");
   const player = currentOnlinePlayer();
-  view.body.append(node("p", player.name));
+  const playerName = node("p", player.name);
+  view.body.append(playerName);
   view.body.append(node("p", "Player ID"), node("code", player.id, "account-player-id"));
   view.body.append(node("p", "เซฟในเครื่องยังอยู่เดิม และไม่มีการนำทรัพยากรจากเซฟเดิมเข้าสู่บัญชีนี้", "account-note"));
+  if (player.providers?.length) view.body.append(node("p", "บัญชีที่ใช้เข้าสู่ระบบ: " + player.providers.map(value => value === "github" ? "GitHub" : "Google").join(", "), "account-note"));
+  view.body.append(node("p", "รุ่นนี้ยังไม่เปิดเชื่อมผู้ให้บริการเพิ่มหรือรวมบัญชี", "account-note"));
+  void online.readSession().then(session => {
+    if (!view.overlay.isConnected) return;
+    if (!session.authenticated) { view.close(); void welcome({ problem: Object.assign(Error("หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่บัญชีเดิมอีกครั้ง"), { status: 401 }) }); }
+    else playerName.textContent = session.player.name;
+  }).catch(problem => { if (view.overlay.isConnected) view.error(problem); });
   const action = (label, handler) => button(label, async event => {
     event.currentTarget.disabled = true;
     try { await handler(); }
@@ -257,11 +350,11 @@ export function openAccountPage() {
     // Keep the current runtime online until navigation ends: pagehide must not
     // accidentally flush an online play-time delta into the legacy campaign.
     online.storage.setItem(PLAY_MODE_KEY, "legacy");
-    location.reload();
+    if (window.zvtContent?.chooseLegacy) window.zvtContent.chooseLegacy(); else location.reload();
   }));
   view.body.append(action("ออกจากระบบ", async () => { await online.logout(); location.reload(); }));
   view.body.append(action("ออกจากระบบทุกอุปกรณ์", async () => {
-    if (!await confirmGameAction({ title: "ออกจากระบบทุกอุปกรณ์?", description: "ทุกอุปกรณ์ต้องเข้าสู่บัญชี Google ใหม่ก่อนเล่นต่อ", confirmLabel: "ออกจากระบบทุกอุปกรณ์" })) return;
+    if (!await confirmGameAction({ title: "ออกจากระบบทุกอุปกรณ์?", description: "ทุกอุปกรณ์ต้องเข้าสู่ผู้ให้บริการและบัญชีเดิมใหม่ก่อนเล่นต่อ", confirmLabel: "ออกจากระบบทุกอุปกรณ์" })) return;
     await online.logout(true); location.reload();
   }));
   view.body.append(action("ลบข้อมูลบัญชี", async () => {

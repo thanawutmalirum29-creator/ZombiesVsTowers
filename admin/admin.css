@@ -4,11 +4,11 @@ body { margin:0; background:var(--bg); color:var(--text); }
 [hidden] { display:none !important; }
 a { color:var(--lime); text-decoration:none; }
 a:hover { text-decoration:underline; }
-button,input,textarea { font:inherit; }
+button,input,textarea,select { font:inherit; }
 button { min-height:44px; border:1px solid var(--line); border-radius:10px; padding:9px 15px; cursor:pointer; color:var(--text); background:var(--surface); }
 button:disabled { opacity:.45; cursor:not-allowed; }
-button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid var(--lime); outline-offset:3px; }
-input,textarea { border:1px solid var(--line); border-radius:9px; padding:10px 12px; background:#101a15; color:var(--text); max-width:100%; min-width:0; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:3px solid var(--lime); outline-offset:3px; }
+input,textarea,select { border:1px solid var(--line); border-radius:9px; padding:10px 12px; background:#101a15; color:var(--text); max-width:100%; min-width:0; }
 h1,h2,h3,p { margin:0; }
 h1 { font-size:30px; font-weight:750; line-height:1.25; }
 h2 { font-size:18px; margin-bottom:10px; }
@@ -77,6 +77,11 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.6 ui-monospace,S
 .block-field { display:block; color:var(--muted); font-size:13px; margin:16px 0; }
 .block-field input,.block-field textarea { display:block; width:100%; margin-top:7px; }
 .block-field textarea { resize:vertical; font:12px/1.5 ui-monospace,SFMono-Regular,monospace; }
+.verification-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.verification-fields select { display:block; width:100%; min-height:44px; margin-top:7px; }
+.verification-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+#verification-load { margin-top:12px; }
+#verification-message,#verification-release { margin-top:12px; overflow-wrap:anywhere; }
 details > button { margin-top:12px; }
 .confirmation-backdrop { position:fixed; inset:0; z-index:10; display:grid; place-items:center; background:#06100bd9; padding:20px; overflow:auto; }
 .confirmation-card { width:min(100%,500px); max-height:85dvh; overflow:auto; background:var(--surface); border:1px solid #657653; border-radius:18px; padding:24px; box-shadow:0 25px 70px #0008; }

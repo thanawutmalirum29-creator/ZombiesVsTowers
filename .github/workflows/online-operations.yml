@@ -1,5 +1,9 @@
 name: Online database operations
 on:
+  # Read-only encrypted staging backup each day, 10:35 Asia/Bangkok.
+  # Production operations remain explicit workflow_dispatch actions.
+  schedule:
+    - cron: '35 3 * * *'
   workflow_dispatch:
     inputs:
       environment:
@@ -21,7 +25,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: online-database-${{ inputs.environment }}
+  group: online-database-${{ inputs.environment || 'staging' }}
   cancel-in-progress: false
 jobs:
   operate:
@@ -32,8 +36,8 @@ jobs:
     steps:
       - name: Validate operation and target
         env:
-          SELECTED_ENVIRONMENT: ${{ inputs.environment }}
-          SELECTED_OPERATION: ${{ inputs.operation }}
+          SELECTED_ENVIRONMENT: ${{ inputs.environment || 'staging' }}
+          SELECTED_OPERATION: ${{ inputs.operation || 'export' }}
         run: |
           case "$SELECTED_ENVIRONMENT" in staging|production) ;; *) echo 'Unsupported environment' >&2; exit 1 ;; esac
           case "$SELECTED_OPERATION" in export|migrate|restore-check) ;; *) echo 'Unsupported operation' >&2; exit 1 ;; esac
@@ -46,10 +50,10 @@ jobs:
       - name: Export before migration or restore check
         run: node scripts/online-operations.mjs
         env:
-          ONLINE_ENVIRONMENT: ${{ inputs.environment }}
+          ONLINE_ENVIRONMENT: ${{ inputs.environment || 'staging' }}
           APP_ORIGIN: ${{ vars[format('{0}_APP_ORIGIN', env.CONFIG_PREFIX)] }}
           OPERATION: ${{ inputs.operation == 'restore-check' && 'restore-check' || 'export' }}
-          CONFIRM_DATABASE: ${{ inputs.confirm_database }}
+          CONFIRM_DATABASE: ${{ github.event_name == 'schedule' && vars.STAGING_D1_DATABASE_NAME || inputs.confirm_database }}
           D1_DATABASE_ID: ${{ vars[format('{0}_D1_DATABASE_ID', env.CONFIG_PREFIX)] }}
           D1_DATABASE_NAME: ${{ vars[format('{0}_D1_DATABASE_NAME', env.CONFIG_PREFIX)] }}
           PRODUCTION_DATABASE_ID: ${{ vars.PRODUCTION_DATABASE_ID }}
@@ -60,7 +64,7 @@ jobs:
       - name: Retain encrypted backup before modifying schema
         uses: actions/upload-artifact@v4
         with:
-          name: encrypted-database-${{ inputs.environment }}-${{ github.run_id }}
+          name: encrypted-database-${{ inputs.environment || 'staging' }}-${{ github.run_id }}
           path: operation-output/*.zvtbackup
           if-no-files-found: error
           retention-days: 7

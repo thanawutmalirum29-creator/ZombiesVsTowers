@@ -1,0 +1,2403 @@
+{
+  "manifest": {
+    "schema": 1,
+    "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
+    "version": "online-alpha-content-1",
+    "sequence": 1,
+    "appBuildMin": 1,
+    "apiVersion": "online-alpha-1",
+    "rulesetVersion": "survival-s2-online-alpha-1",
+    "createdAt": "2026-12-11T13:04:32Z",
+    "entryPoint": "/scr/main.js",
+    "packs": [
+      {
+        "id": "audio",
+        "bytes": 2269291,
+        "sha256": "03803286a6f05cbd18cb89d66397bd800a375d7d563b187332dab9bbdafa7106",
+        "files": [
+          {
+            "url": "/assets/audio/outpost-patrol.flac",
+            "bytes": 2269291,
+            "sha256": "54e0fb2b6db99a92677a82cff6ba02002ee6a8feffa099e796cf6711db98fb3a",
+            "mime": "audio/flac"
+          }
+        ]
+      },
+      {
+        "id": "fonts",
+        "bytes": 315478,
+        "sha256": "f237827fd8c85bbd585cb4aa3d8999f6396539233490c9bedfb76c75684a7eeb",
+        "files": [
+          {
+            "url": "/assets/fonts/LICENSE-barlowcondensed.txt",
+            "bytes": 4376,
+            "sha256": "10b0e6bb43166a50fbe7cde2895bd7f703738a5da843acb5c97c95dc9ea26817",
+            "mime": "text/plain"
+          },
+          {
+            "url": "/assets/fonts/LICENSE-ibmplexmono.txt",
+            "bytes": 4362,
+            "sha256": "d741e57d5f865e294df801f96b7b5161a88b211df65887e4358d271c9fc5fb4f",
+            "mime": "text/plain"
+          },
+          {
+            "url": "/assets/fonts/LICENSE-kanit.txt",
+            "bytes": 4382,
+            "sha256": "1f5d3dd287f8524cf0bb916fbf32185e240fd87f5e24318600fc416dee5077fe",
+            "mime": "text/plain"
+          },
+          {
+            "url": "/assets/fonts/barlow-condensed-900.woff",
+            "bytes": 44064,
+            "sha256": "6bbdbcf13bf42321393c313958968a36577db8b89500c7e41530e44ac91374d7",
+            "mime": "font/woff"
+          },
+          {
+            "url": "/assets/fonts/fonts.css",
+            "bytes": 778,
+            "sha256": "297193e5ed4f0e2ebc90f2750901f14824d74ff193f43e624ae56fc29fcb602c",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/fonts/ibm-plex-mono-500.woff",
+            "bytes": 54772,
+            "sha256": "f64a42ad98a59884871c3a6481815d52861058ca8ca812f29101602262b5385f",
+            "mime": "font/woff"
+          },
+          {
+            "url": "/assets/fonts/kanit-400.woff",
+            "bytes": 67068,
+            "sha256": "fb326d7abfa340ca5fc6b23152e60cab10ecc9696e0a99abdcdaf01a247d6703",
+            "mime": "font/woff"
+          },
+          {
+            "url": "/assets/fonts/kanit-600.woff",
+            "bytes": 67880,
+            "sha256": "964ea1ade973b22fa2d5b7f98cdd3f145d66a28d71c9971cbd33cb909b852d24",
+            "mime": "font/woff"
+          },
+          {
+            "url": "/assets/fonts/kanit-700.woff",
+            "bytes": 67796,
+            "sha256": "9c6fe29ed9f5a8f0b59bae898020ed4042b16414e6cc53c2b745c81c4a398130",
+            "mime": "font/woff"
+          }
+        ]
+      },
+      {
+        "id": "runtime",
+        "bytes": 931367,
+        "sha256": "07ab61f74edc8cd945350dd103d38b374a8606e41207716af6863e3e64df0be5",
+        "files": [
+          {
+            "url": "/scr/boot.js",
+            "bytes": 2031,
+            "sha256": "bd210a32942a8d2c90018c53b7462896b611018fde05f69d8c95cb76244dbdb1",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/core/canvasRef.js",
+            "bytes": 195,
+            "sha256": "cb04934e266855a498173e8ab86f9db67ee5072fbdf29e3fc910cb07b3e55d21",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/core/frameClock.js",
+            "bytes": 1089,
+            "sha256": "7788565c7e34a1bcfe93755fad6b33a1347d100c0c38e761d0f07f1d4ca67bb6",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/core/gameLoop.js",
+            "bytes": 9535,
+            "sha256": "c53e9bee6e17191653bafb937a74364500998ea6bb81b7a10573d6efdf0bb96c",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/core/playTime.js",
+            "bytes": 637,
+            "sha256": "c96278d5cfd31e4be6323fcf6fe006475a851832f31d95f1c96264396f323615",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/core/state.js",
+            "bytes": 5604,
+            "sha256": "d4c6e61189114e197de74ee9cf7d48a9d07c07d5cc72e65338b5820b18374c13",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/achievements.js",
+            "bytes": 6214,
+            "sha256": "63e1ce0af3a81046fdec922ec4be7c93dc009beab89ab4732873f41a9de799c5",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/blueprints.js",
+            "bytes": 7686,
+            "sha256": "d27a024a5fe0a445e147e08921a207b6f3dd59ed31201a3dcacb6d8c5dbb9144",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/challenges.js",
+            "bytes": 3962,
+            "sha256": "bcb8aea6e9a5ea93e83ff955a3f9c48dfd29ad736da8005c80a6c282eb236f4e",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/cosmeticsCatalog.js",
+            "bytes": 1333,
+            "sha256": "40d8b45293564cfff975a22d78f8444a6b937514e0a6614c489a8028dc0f07a8",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/dailyQuests.js",
+            "bytes": 9053,
+            "sha256": "7e3238f6340b0444d3b925b3fd09445cbbacb8b136a2b1a640330ed1742b632c",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/dailyRewards.js",
+            "bytes": 2994,
+            "sha256": "a33f540f1cbc4921d9ec8d7b24ac8ea53144ab45cd27449df36988b0e0499268",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/elementalArt.js",
+            "bytes": 364,
+            "sha256": "3d6531f79f8f522acc9c0aecca7dda72d576166e4faa8d2f862e9369da618597",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/evolveTree.js",
+            "bytes": 1062,
+            "sha256": "84a78719f5a99665e020818de2663906d46507a51d3ad1779601ed5059d93a5b",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/modules.js",
+            "bytes": 2065,
+            "sha256": "8d99549ea74191d74425bbaf07cb2c1b478e1a5ba5896ec4b0f8e4071f9e5398",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/playerRanks.js",
+            "bytes": 2947,
+            "sha256": "4450b6041929a21950af5240af52d481a44804d14a4fe0528cf60510772aa950",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/specialTowers.js",
+            "bytes": 2205,
+            "sha256": "34a5bad04552002ceee30eeb9e86f3b57ea16e46e1d5f76ed79b850ff3e9411a",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/towerTypes.js",
+            "bytes": 6343,
+            "sha256": "5f30f93c9702a6a1fcb32c9e607903316d23800f349a1197cb78c1926bdae901",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/towerUpgrades.js",
+            "bytes": 3874,
+            "sha256": "edbadf2ad75e725b206ed5c0663fef715d07287d5f3383dd070f82b25319b144",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/towerWeapons.js",
+            "bytes": 7073,
+            "sha256": "dc007c04f4fad726610bae5b5b3ec29e4a72c5cfee07e8bb24bc4b106533d8fd",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/waveConfig.js",
+            "bytes": 12943,
+            "sha256": "2f9df986d066bb588da532c9ce5fedb08b22ef9ef655f96d3bff3dbe057844b7",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/data/zombieCombat.js",
+            "bytes": 882,
+            "sha256": "02bc9888ac016a1c7d92aaba544c7de38c0c6fe3baf6bfdec43fdf21a911cf13",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/entities/Bullet.js",
+            "bytes": 9377,
+            "sha256": "9843e5303493d2e90584e9ef8163a5149ec220dc2429369a9f84e024d7534cd7",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/entities/Tower.js",
+            "bytes": 14375,
+            "sha256": "2147e41aa5eeed2261a14a177d184f8ab40c3ffb250b65b7f4bd3432824f5bc0",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/entities/Zombie.js",
+            "bytes": 17180,
+            "sha256": "9806cb06f75b8fc2d25998bd4eb4b19c3abb8a4a470a50e1570ad162f3ca0f9a",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/entities/ZombieProjectiles.js",
+            "bytes": 4062,
+            "sha256": "823a0ff675b6e3582067afeb530ed349aa16b7634dfd98c427106e0a74fe6e46",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/main.js",
+            "bytes": 16642,
+            "sha256": "040d70f3ac46555c39ec5d49e5fbc45c78e584d502623fe2c5f24bce4adc4f59",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/bossRoar.js",
+            "bytes": 4555,
+            "sha256": "a4c05aa553c6bf51ebec5e4f1609dc04e757ad9d61cfcf79e44fa3f7da626210",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/brutePoison.js",
+            "bytes": 8676,
+            "sha256": "0e385328c394a3df178f9bad0033d3aa02e6d21322b7c42de715c1a11629f4ee",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/elementalEffects.js",
+            "bytes": 5189,
+            "sha256": "538d84557cd89357776c3c017fc929d505c102e47913657d98ebf64c0be62ff7",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/elementalSprites.js",
+            "bytes": 1517,
+            "sha256": "65d32ef65594ada1abf65c52cce4124c132dac59a14885e8c9fc8e6543fcb0a4",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/mapThemes.js",
+            "bytes": 4917,
+            "sha256": "1563fbecd07ebac7570fa5822de3aa6a647f05a4f6fe7e22f3ca474d295d7e43",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/outpostSprites.js",
+            "bytes": 9072,
+            "sha256": "ecac0f37b973638ddf82fba9e84ca36ae93254355ac489576b116b12f23289f2",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/songkranWater.js",
+            "bytes": 2216,
+            "sha256": "de619f4efdb536893a02ba51f75952802a546405a6322d3dbc0fdceb9128053d",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/towerCondition.js",
+            "bytes": 3641,
+            "sha256": "a2535a3f4c30edea59e902c20bca4763444d6bf75c9779414ae3c2bd8883f895",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/towerSkins/base.js",
+            "bytes": 22656,
+            "sha256": "c304da55652bda619cf72d0585f756965988308b958633d025f6021f88abfdf0",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/towerSkins/evo1.js",
+            "bytes": 15181,
+            "sha256": "db7c481b2dfd86812a51584217b512f8357d5267761563585a3b4e0ed219a394",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/towerSkins/index.js",
+            "bytes": 4699,
+            "sha256": "ba72df1ec30305b9e706555e5ac356e678fba9d8f9b174866c3a77dabaf190e8",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/towerSkins/newRoster.js",
+            "bytes": 18287,
+            "sha256": "2883a402826dc00cddb4efe88bce9d20dfc309b43aa3ef79a2292486ff0050d8",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/towerSkins/songkran.js",
+            "bytes": 9025,
+            "sha256": "c33507eb344f213b3f6e01e886966e16d4a401015a8a8dc5b5b60eb2c4b3b313",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/towerSkins/special.js",
+            "bytes": 1130,
+            "sha256": "1c11c0984654444b3344bcd2d4aa1648b60fdde5ef683b0af70374657eb7cf2c",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/zombieAttacks.js",
+            "bytes": 4561,
+            "sha256": "aed6931c4c215563cda5b2739171abc4e563039051ea9f30b25b56889e0d60c4",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/zombieDeathAssets.js",
+            "bytes": 109,
+            "sha256": "2dcebe2f7e48c4990fce320a896d00c6bedb179895fe221942c4ba78608a2f32",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/zombieDeaths.js",
+            "bytes": 5306,
+            "sha256": "609c30cc7544af58d43811750f865f84d8fdc7fdad867cdd5806d8806ccd7e8d",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/zombieMotion.js",
+            "bytes": 1048,
+            "sha256": "5dad62cd30299de957ec3b0b7f47fd05290371d62f2ce045a321406250701817",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/zombieSkins/base.js",
+            "bytes": 21965,
+            "sha256": "2a27459d7e614991e9c5b94b093a47e8472c04f7cb782fd974bf6471ec60b8c9",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/zombieSkins/index.js",
+            "bytes": 2521,
+            "sha256": "b8ffda718dc270b79c1d19f75708567634ffde87510fe6d713b601d4321b352b",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/render/zombieSkins/songkran.js",
+            "bytes": 9841,
+            "sha256": "fa0549d15646be0102e154cd205bf949b0a4dd0a4af2d7bebb9d6d431dd60366",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/adRuntime.js",
+            "bytes": 6633,
+            "sha256": "aa15fd216ba44f9dab01741103fb46319061741efa1c1b6a66082660fa4dd345",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/advertisements.js",
+            "bytes": 14463,
+            "sha256": "ed2da3e857c44d120c204ed558a4d513637f982b0cad10f8584eff16a8c81c9a",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/battleBridge.js",
+            "bytes": 558,
+            "sha256": "d7f2aa6a98ad127bf0d1c322813e03c6ad66d82f7e63939ff82226fc790b5b13",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/clientAnalytics.js",
+            "bytes": 3132,
+            "sha256": "7f4091e117b1e3db223a2858c55ed227c3e859aa43c5f06f22bb5c9fade8176a",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/onlineBattleClient.js",
+            "bytes": 9496,
+            "sha256": "bc9ee440d64b1d9078a849a7731347859c67a5ec7faca4a9cd75448c3908e9da",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/onlineBattleRuntime.js",
+            "bytes": 11803,
+            "sha256": "60d16c12c04a9a9fbe8ebaf6aade3098969496d340db40e9004ec9e3b7d6f84c",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/onlineTransport.js",
+            "bytes": 22246,
+            "sha256": "f049a53da7a7e17799e6f36878a595d4543da4145c22717979db3c33e4204557",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/shared/battleKernel.generated.js",
+            "bytes": 141555,
+            "sha256": "f5e2b15330d8d6e1612c7d7be1d2157b90a65c863c8f382682828eb83c1715fb",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/achievementSystem.js",
+            "bytes": 6121,
+            "sha256": "115186c5f60c6246ac65c6aea8ea05f74ce936e38c93bab9a54e3316ff240f75",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/api.js",
+            "bytes": 1941,
+            "sha256": "ef7885b3dc261bb843f633837f45b02b4718a97ae36f242bc075ae71d7b3104c",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/balanceSave.js",
+            "bytes": 6445,
+            "sha256": "5f747f3b0461463349901f062a03f4451776f0e52d01f40019660364d8b95c3a",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/bloodSystem.js",
+            "bytes": 1744,
+            "sha256": "4f718c0f2f598cf0331514cba5821f1e7d77d15a1359566bf222936e31a9859c",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/brutePoison.js",
+            "bytes": 2672,
+            "sha256": "4609f48fe5ee70887ce327d6b896893623b48e317b175acdf53fa2b5ac1bd704",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/campaignTransaction.js",
+            "bytes": 4262,
+            "sha256": "d3ba891c8d04048a76b01947ff04ed6f9fbe3e102e88d93f0d3e4b329f34c4dc",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/combatStep.js",
+            "bytes": 3552,
+            "sha256": "dcfb1563db6766a70e9a6b77cb056a3c27b10a9dee7a372b7760978a446fcfcf",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/damageSystem.js",
+            "bytes": 2630,
+            "sha256": "b1fceaffab6424e8f1f95d080e7c999cc3491f877d2f6c7b6e48afd2e9282e1f",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/evolveSystem.js",
+            "bytes": 608,
+            "sha256": "bc42ef60bb8690d32438cde560f0610ffacd5387d8719b2a9570279a2271c739",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/gachaSave.js",
+            "bytes": 1719,
+            "sha256": "94ff643eddad68bf7d9aed47c9ae4331cefe4dc4373d9f4b3868f6f753194b88",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/gameService.js",
+            "bytes": 58960,
+            "sha256": "ce70edc6c4eb1dfe90abfcd117fadd86b32a4fb02637f5c7fc62966d3da8c8f0",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/lootEconomy.js",
+            "bytes": 2514,
+            "sha256": "c45832df804a173f83e8bb10dd0dde605c4082eb69b7e2e777855e2a5b15bdee",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/playerData.js",
+            "bytes": 5608,
+            "sha256": "4e4c7e04eca0add80f9abea2ef3a2a169bc62efd584bccc29840aac42980e8af",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/relays.js",
+            "bytes": 2370,
+            "sha256": "4861693193e486aee2d612f26cdb43c81a5c4bccfdeadd10a151b66d3e7555eb",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/saveSystem.js",
+            "bytes": 4824,
+            "sha256": "55912d5eec1c287565ebe66262e89623182be2b80ad775b20b5481ded2ec657d",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/savedTeams.js",
+            "bytes": 6676,
+            "sha256": "900ecf9c65723d1af622caf14842845e6c7f189154e27f0afb603ff462607f73",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/soundEffects.js",
+            "bytes": 5268,
+            "sha256": "701ed641b7b6ec0add523b89f12e4a0296b7aadfb071cae008f621f39e8bb9bf",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/soundSystem.js",
+            "bytes": 8765,
+            "sha256": "f627540a56d62cc59e4eb941a0bc86d2e0a73da95b5e1386a37321fd67d0282f",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/specialTowers.js",
+            "bytes": 4784,
+            "sha256": "9201f0a84019f62d005db1e1a9c709b0542602aeca1df0b5ded33811ca11b597",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/statusEffects.js",
+            "bytes": 5114,
+            "sha256": "62a84fa5e7d790b9af9b256ed2279fa2612f968bf2b263043e85181809e1c810",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/survival.js",
+            "bytes": 4814,
+            "sha256": "5c130f9f410220de94a72e2e4a1d49650695fad4c4f629c9bed59ef6409906b2",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/towerSystem.js",
+            "bytes": 2526,
+            "sha256": "801ace50370021db1fc7ab269b49d41732617ed7d187e765f86db74cd10c9a03",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/unlockSystem.js",
+            "bytes": 1770,
+            "sha256": "3f463c4ab1c027ca8aa1e3f94231321dbd32e31e16f34a4b87a41f9ec5365adf",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/vfxSystem.js",
+            "bytes": 4305,
+            "sha256": "4c297536ba411cd2104a62f13f48281fe04d240290a714fbf8d8b5f7185e548b",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/waveController.js",
+            "bytes": 13482,
+            "sha256": "eb75d755987994ab377e69f1ff65f1f63f52bf7d0f36eac01bdee11a52d000cc",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/waveGenerator.js",
+            "bytes": 9404,
+            "sha256": "9d004c45c5e07543e56748cbf8fc410b77c80173e4e94d2eff9eef614c8cf9ee",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/waveScaling.js",
+            "bytes": 3608,
+            "sha256": "37d4f0aba8a477c15653ea370f8c872e6da00d7ad57f7cccd9e30918b53e759a",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/systems/zombieRuntime.js",
+            "bytes": 4876,
+            "sha256": "1e778bc1b8b1c9d50ecd050c1ab3a1e39c88ccb7ede0a714f6b1275b69b40c1e",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/accountUI.js",
+            "bytes": 23449,
+            "sha256": "85ebb0e53ebfdf3395713bf905ab3e809b083b757b739977137291c4daf2983e",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/achievementUI.js",
+            "bytes": 5523,
+            "sha256": "99e7546664752d04579c9a97e245ebf1379e7f87b2232539f4ea53d9a1f7d3c7",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/blueprintPickup.js",
+            "bytes": 464,
+            "sha256": "3a94fa36b88e07eefd0013dcae23771b8178db61c169c586590d8412d29beb43",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/challengeUI.js",
+            "bytes": 5505,
+            "sha256": "62d0e8581f465eba584d811c2a3e93c5c9831604d2245dd2671c57bb73d49bb5",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/dailyQuestUI.js",
+            "bytes": 7752,
+            "sha256": "f6c08e886530a10d92bb5383feada202b4774033c4d4a18ac5d0e36117b846e6",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/dailyRewardUI.js",
+            "bytes": 9708,
+            "sha256": "27f1256214d465fa217790da084ca24869b07ca24bb4a3245563cb78d3bf5424",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/dialogs.js",
+            "bytes": 9286,
+            "sha256": "71dca98fd58b803c165fef6d47d584ff3179dbe56a5052d3ec4303a4c02eaa74",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/evolveUI.js",
+            "bytes": 8368,
+            "sha256": "74afeeabb1c43fc9f31db39c5931db264f3658beede296ed6fdfeb997ef12fe3",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/fieldLoot.js",
+            "bytes": 1420,
+            "sha256": "3f758147ee18b3d0f21b344a857acfcc42e7113153a79d59ee15be98656f5a04",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/formationUI.js",
+            "bytes": 4039,
+            "sha256": "4654ed52fadcb268781ddf360818c3445ee37adfd24a3e0973a18aaf3e00bd91",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/gameIcons.js",
+            "bytes": 1372,
+            "sha256": "4f8030c0e72a78be0b0a8d2431a53256d96f3c85cea0d1c49c10875128932d0b",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/hud.js",
+            "bytes": 12813,
+            "sha256": "4ea57ffab7eb7d2e96e314d77286d4897c64449f5d424014a36e258d3da673cc",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/inputHandler.js",
+            "bytes": 2980,
+            "sha256": "2a7a3fd9a3c68e51123140a723788907fa4c43feec0216b3375be3590c8f1597",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/leaderboardUI.js",
+            "bytes": 6103,
+            "sha256": "41a021e0eb72154cf08f9889716bc1e0499da9939ffb68009ad519ffa300155c",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/mapThemeUI.js",
+            "bytes": 2508,
+            "sha256": "d21bb18003e9c46f7e7c6ec33e2dfe87a6a051b18c2d7f254c100dcc3fb7c9c5",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/mechanicTipUI.js",
+            "bytes": 5943,
+            "sha256": "4f4f631e96dbfac8ce7e8c0315aa69c5b8ec66e5d5b5e51d4ef916709afc6b74",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/moduleArt.js",
+            "bytes": 849,
+            "sha256": "e017df8a2d64b36b9a48211152549609634adb1c1488d0381298f1b74205b76d",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/moduleUI.js",
+            "bytes": 10729,
+            "sha256": "546005679d85ed24eb66c9a4a33a1c3a9d07175ae9614fc5cfe5b7564abb5c2c",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/previewAnimation.js",
+            "bytes": 2363,
+            "sha256": "1ddaecbd3fe8f5a96bd0b1dd730a6ee568680db5758c65a3528db3a16e99a089",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/profileUI.js",
+            "bytes": 18239,
+            "sha256": "36f6b38e0017814c2ae11524db2d8d583efb941d5370141662197fa506d4d0ae",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/rarityUtils.js",
+            "bytes": 591,
+            "sha256": "e7d0b39b2a386c02b4202c1b6e7b4ba77ea14160b7b0115d959e455bf00172f6",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/savedTeamsUI.js",
+            "bytes": 11205,
+            "sha256": "6bec2cbeb238c630952362f0501a6afa64e9619434c2e7b1100e3edd76005e80",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/settingsUI.js",
+            "bytes": 4705,
+            "sha256": "b1ae5786bfe6cfb13768979bf05e31042bd6d6cc3d9f97a46ac329afc45968c0",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/toast.js",
+            "bytes": 1030,
+            "sha256": "2db7e81b97d16227e004ddfdda4c7f7cabaa6d8a4cc6e5e4b787e7c2cfa2fd40",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/towerLabels.js",
+            "bytes": 5548,
+            "sha256": "17d089966c8bc5ffc901796e216aa3e752c59ef3c5656dbab95156433357ad2a",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/towerPopupUI.js",
+            "bytes": 26746,
+            "sha256": "9953d79cb3bf08a865779393508bfcb0a527abfd962b6aacb1bc885702866282",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/towerPreview.js",
+            "bytes": 1339,
+            "sha256": "b6dd7bf46028af75cf4e189e8bf3aed3e40c089b760e373826310a0ae0474d56",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/wavePreviewUI.js",
+            "bytes": 23584,
+            "sha256": "2c8f8e6aa6dc2646c44e223ad278ac632f41de3edac53b7bc39140f2fc52ff89",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/workshopUI.js",
+            "bytes": 8476,
+            "sha256": "77e616238d74f171cb886cf5ed22957688ca0288d4bbff858e5cd814ef45cb39",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/zombieLabels.js",
+            "bytes": 2197,
+            "sha256": "f189fd8af4a4cb5210cf2cacf729c0ca80ed8dcef04d2ac6d486efd1ccf12389",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/zombiePreview.js",
+            "bytes": 1386,
+            "sha256": "ed07a19470e09a07814cbfa3ad0a4364306107306f290a1321a7a65d08cd2104",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/zombieSkinUI.js",
+            "bytes": 6060,
+            "sha256": "b042e9e616085be3384ce932b4f78ed83a2d1c4463afd902859aa8a3307bcaef",
+            "mime": "text/javascript"
+          }
+        ]
+      },
+      {
+        "id": "styles",
+        "bytes": 218769,
+        "sha256": "3ffeaa3c1dbd3ac3f18a533c4d9a2aa089ae82ac37d4be2350f09b37d95f5f9b",
+        "files": [
+          {
+            "url": "/assets/account.css",
+            "bytes": 1927,
+            "sha256": "ca4bdd388b783cde6eff7b26888f946a242c3add01442043e9563b2c1b3cc191",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/achievements.css",
+            "bytes": 2713,
+            "sha256": "454385e0817dfe7039a199a02328f9726d5e346bc6833047599ce3c8bb780c2d",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/blueprints.css",
+            "bytes": 6949,
+            "sha256": "9d603d2fbe2347e9bfac05efbc260db7a594797fe197984ef214b3baef4c5e69",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/command.css",
+            "bytes": 51554,
+            "sha256": "45a5c8b3bf3eb2d9c3c25ad14349aea625bb758bf64500ed3ae79d9a86b9a82a",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/dailyQuest.css",
+            "bytes": 3990,
+            "sha256": "e842a770f7396b79f96de757340b2bc839daaa15c137bc7b44c7de7ad24af457",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/dailyReward.css",
+            "bytes": 2398,
+            "sha256": "9dd1694747a0cd19caa6012b97492ba134a25ed9580551e2c9b8a21f5f41b5fe",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/dialog-layout.css",
+            "bytes": 4823,
+            "sha256": "b10f908c572bf0b11ae3d43d48fee7b12852070adb2c57e216a20dc181119355",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/evolve.css",
+            "bytes": 6617,
+            "sha256": "7d472a64c2858546114a94edd99def4f6a137b8f96f1681ec76fb6be46d7be13",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/field-dialogs.css",
+            "bytes": 19292,
+            "sha256": "22df6d6c071dbabdc7e31b893389aaf012a56b9caa1c6b44e024c892e09c0154",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/icons.css",
+            "bytes": 6597,
+            "sha256": "8d0a7ec6855ee1a81663694dd8ab23ee298a2fbf666d298af1e2ce1dfe27db10",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/leaderboard.css",
+            "bytes": 1923,
+            "sha256": "4a4e4cf8fccf99606558a9c2f139bf6c3084658db73a134512d0cb12127e5038",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/mechanictip.css",
+            "bytes": 709,
+            "sha256": "46471e011fbadf7c9cfc7b8487c260dafd8eb65b4ffa753777282340fba04dfc",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/player.css",
+            "bytes": 23477,
+            "sha256": "5f28e3c8458718ba0c05bef5f2caf8406fb054e3d3259d2eff916b265a23c282",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/sound.css",
+            "bytes": 121,
+            "sha256": "6927c1d00eb879c839916526b8494d41781047843ba271dcf8634ceb253bb965",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/style.css",
+            "bytes": 12602,
+            "sha256": "bc18217b96286250c0483714600b08ac9da09ee15cde01f8b3ba66511b6faafe",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/theme.css",
+            "bytes": 29836,
+            "sha256": "231a539c7a70f2c519a2f75b299ca56d513adbc6832e7d713da7166f2e8f613c",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/tower-panel.css",
+            "bytes": 24060,
+            "sha256": "2ca09655f186ec3b54e4dc32534e4bc0e07f7776a5f0cad102696fb4d752438e",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/ux.css",
+            "bytes": 11022,
+            "sha256": "cc51258268107593d26356ccc1c8c3e66288e066c555f23d31afa1680fa78bb6",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/vfx.css",
+            "bytes": 142,
+            "sha256": "afcf091e11c39512fd4e66201fdd2b2ea28ce4ca3bf3f636879ae7ed9ba267aa",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/zombieskins.css",
+            "bytes": 8017,
+            "sha256": "04ce1a0ecef7d21f84603a8caa167c8951425b8a9e5fa2f274832d84d90f4feb",
+            "mime": "text/css"
+          }
+        ]
+      },
+      {
+        "id": "tower-art",
+        "bytes": 10724364,
+        "sha256": "4c82a5d006ef9f52da8f4df3f39bc32727ef4d2723ff044624dd99ec437fe598",
+        "files": [
+          {
+            "url": "/assets/art/elemental-effects/Songkran.webp",
+            "bytes": 320196,
+            "sha256": "d3efb38a51d9c21a49bfd15eab72bda2f9555e72df5716f6528019c073a4df43",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/elemental-effects/default.webp",
+            "bytes": 301764,
+            "sha256": "766962b139606b8a912d1fba10a50580ecbc6666dc4f3b9916967ee9d6273541",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/artillery.webp",
+            "bytes": 156568,
+            "sha256": "6fdc6d3cdcc68b464900a082cd40f9d7a8f2bcdec468190b64392e2183b13e81",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/barrier_relay.webp",
+            "bytes": 155266,
+            "sha256": "3579472aff3aaf040bfa97ad7f6bddc19f6a0cb4734c07a9bde4d37b914e32d4",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/breacher.webp",
+            "bytes": 154514,
+            "sha256": "5e6fe66c8d8942817bc3929c8b6f65d15e7c7b05ff264356408fc32c5d150649",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/chrono_rift.webp",
+            "bytes": 186322,
+            "sha256": "69ee7fd96cf2fcb521b31d98a56b2d1f83439da802702a2b29fe1a3c7a4407f7",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/coil.webp",
+            "bytes": 154620,
+            "sha256": "8f2542e5ce40b9aa8db66a206b1d4bbd43d2b4dfd6131da00aead1233bea55e0",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/crusher.webp",
+            "bytes": 150974,
+            "sha256": "8d19df7f17fee9f44a8c08394b071c31be3c629d484f58781fc6635409d19e94",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/cryo.webp",
+            "bytes": 156672,
+            "sha256": "1e9c2f353e7c895d586e488161ecfc6568401df86516d2c26f7ed1c2e66df13d",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/diamond_cannon.webp",
+            "bytes": 150752,
+            "sha256": "bda822a62b46cc1fa5a376f529fda0511c15542e56ada1b4b0f014a6b8f1a7a8",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/diamond_cannon_evo1.webp",
+            "bytes": 168034,
+            "sha256": "a0d231ea17209f1282b2c1a1fa202cf17bb072d124902dd5fde56307fb4fb5fb",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/executioner.webp",
+            "bytes": 147184,
+            "sha256": "38712dbc439ae3b7a830bb45751be0a9e3d53dbced55161793d17aaed9e37138",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/flak.webp",
+            "bytes": 165222,
+            "sha256": "2b08c9ffe7a13d11bc4aa89082a2706afc07607a6b183a913a22774505c29220",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/glacial_core.webp",
+            "bytes": 169112,
+            "sha256": "2446a7a6a23832e63a289a4d5a8676dcfc0aac59af2dd08f7ebaba0def081454",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/gunner.webp",
+            "bytes": 155204,
+            "sha256": "73c89f96a34b84cb95dd0627a6cdc449989fb12e54a2b91940fff08e328b7e11",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/gunner_evo1.webp",
+            "bytes": 152280,
+            "sha256": "3cc82e1b003131fb9e4493c1558cc3e8d035f0046332c7860f30282a9e453bee",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/healer.webp",
+            "bytes": 138194,
+            "sha256": "e81f74e7b3173afa68f3ee67d5a8ce9631704612cd21df771b8331dfb0dbf3a0",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/inferno_wall.webp",
+            "bytes": 172076,
+            "sha256": "5e3b08e62c65f226f83f11f4afee77d18dac34d61bffd4371cb8b75bf6277e6f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/lightning.webp",
+            "bytes": 180208,
+            "sha256": "dd794cbbc2e8e636054c64c28e8ec62dfa2811caa571c4c1b91fca2156ce8479",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/lightning_evo1.webp",
+            "bytes": 187714,
+            "sha256": "59812cdc057f5a0fe8c4702b86fe9ba52708e629df57c31e177c7c6450299fb4",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/normal.webp",
+            "bytes": 140632,
+            "sha256": "8b627ab44f4933c168a446a2efc77fd011214efb60d968a34174b36296a95f53",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/normal_evo1.webp",
+            "bytes": 161442,
+            "sha256": "96f65663c274a40efc71a5558d8d1d2782b238cb4b361a0daeabe14a2b2878f3",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/pomegranate_storm.webp",
+            "bytes": 168420,
+            "sha256": "8e981a637db8f5fe2e7c59cc278e24e0dfee8788886a3857663024cc773700ea",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/prism_cannon.webp",
+            "bytes": 154844,
+            "sha256": "e68cbabc31e0abff9996a654f06a320998780003d615fffa55abbea8d47cd6ca",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/pulse_relay.webp",
+            "bytes": 153140,
+            "sha256": "6c54765d23a8996a267ff8d88d040c0a4e68077707af3f6171e889e846b63430",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/rapid.webp",
+            "bytes": 173562,
+            "sha256": "71de47437de183021669d11b6576957d9c0b7d7dca6336d888c3a03d8ea3c8f2",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/rapid_evo1.webp",
+            "bytes": 165336,
+            "sha256": "5d0ba7d254f1ff6e4109ccdca3ffb663fafaf5898bf7d5342c8b72e3c8ba5953",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/seismic.webp",
+            "bytes": 148076,
+            "sha256": "a485471cf392f69fd96ceefef5d1841abb1bc58529450ab7c5732693e86a3336",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/sentinel.webp",
+            "bytes": 142406,
+            "sha256": "cd0af834f7577f3591fc1befee0e8c5c3d47984c8a4bb476ce5f068e53d9ba66",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/sharpshooter1.webp",
+            "bytes": 146856,
+            "sha256": "86c5097999ba85d25886249be886e35be05e9b94cdbd0c9c7da1b0ec5df3836e",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/sharpshooter1_evo1.webp",
+            "bytes": 150088,
+            "sha256": "55b5ffd313b41edf4179e5b7890d8f9dcf08613296399d4c48f91e769a5fbd4e",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/sharpshooter2.webp",
+            "bytes": 135268,
+            "sha256": "1925aa0a0fdc3a2454af013c6a367702030df5676b570288fa7d36ee7bb19cb1",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/sharpshooter2_evo1.webp",
+            "bytes": 145632,
+            "sha256": "00528a40f489c511c685f40bbe692b70b2865aacf73889e48ccad1d101514fcd",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/soldier.webp",
+            "bytes": 153582,
+            "sha256": "893b659806fbc2095e5c6db530b64c184d6be9cb4bf2e0b8eca20432c66bd897",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/soldier_evo1.webp",
+            "bytes": 158574,
+            "sha256": "d94efffe21f8b20670e35fce199b1c1b626da4dd05a221099bc2aaede664185f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/storm.webp",
+            "bytes": 148546,
+            "sha256": "6318f4862840968e3e0dfca64e76743f8e951e23a53532140aa8e7d8f45c75ac",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/Songkran/vanguard.webp",
+            "bytes": 152514,
+            "sha256": "7f1343626bfadd2986013ade7cf745dfffd802dd7bfdf9ae9ce9d7eb9bf7e4e8",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/artillery.webp",
+            "bytes": 127822,
+            "sha256": "9158ba4b0e651c9b8ecf66171de432b70726032e1be91a7abf742b0648eb3727",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/barrier_relay.webp",
+            "bytes": 148996,
+            "sha256": "8148688234223297598cb728a320e7361d4985082594094eedebaad8ee3318a1",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/breacher.webp",
+            "bytes": 118562,
+            "sha256": "a2ac6674212a7cfec9af0f435bf6a8de2fc159b3f88ae488eae7ea57538ebd74",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/chrono_rift.webp",
+            "bytes": 159472,
+            "sha256": "53c01258636ff5969ac93551d0678fd8934f716c0c99ac70acfda4b0387e950f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/coil.webp",
+            "bytes": 119164,
+            "sha256": "14689298b5c837bd6758528cc0adef42a32f25568cb73ceee2e316cf96337e94",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/crusher.webp",
+            "bytes": 121412,
+            "sha256": "6b9d67d1a3508967d02691a01835e1f0ee21bd32e643d607e54a9873784db63c",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/cryo.webp",
+            "bytes": 127928,
+            "sha256": "36700ac51e9735293121c2745450f1a2375000905edf3e235ae743c6fd5e3fac",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/diamond_cannon.webp",
+            "bytes": 125398,
+            "sha256": "6a0b04f7015a049e9f5aa970e5f026b8fd36fdf85e02547af951aa87412b25ac",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/diamond_cannon_evo1.webp",
+            "bytes": 140618,
+            "sha256": "7c9dad24426e521f20d8a7b1c9b1fd94d5d9def1f775670e7f6c528b4232efa2",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/executioner.webp",
+            "bytes": 110138,
+            "sha256": "52ff8bd301591066c17bd143949bcb7f894c893e662b16ec1672863453f86c94",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/flak.webp",
+            "bytes": 135480,
+            "sha256": "93073d9470460d6da074582499bd07204d7980f46ca2274106152d325305af3f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/glacial_core.webp",
+            "bytes": 157710,
+            "sha256": "d3a77edbaa1dbbf44a877c3ddc203049079e8f9e276f12192dfce4b1216952ce",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/gunner.webp",
+            "bytes": 124506,
+            "sha256": "f6ce8aeb27ec349cdfc77a431a645feb81ee45e3f8295ce0a09b5c4b43da8df0",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/gunner_evo1.webp",
+            "bytes": 121888,
+            "sha256": "4c9a10278529671a286c1a381cbaa6428617538fb648aaea8a09f026646487a1",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/healer.webp",
+            "bytes": 114050,
+            "sha256": "ff4b7c1cf549282f691d60a4e45e9a1025d5ff50f8d9fbb73b3ed7a7a4785ed4",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/inferno_wall.webp",
+            "bytes": 147622,
+            "sha256": "693c6055337585320f1dde9d0e3dda5463219dc65f22c19afe289d5a471e2526",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/lightning.webp",
+            "bytes": 151502,
+            "sha256": "1137d25d818637f44610b62bffb433e86329d200465e412565e7fe91c0ee3060",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/lightning_evo1.webp",
+            "bytes": 152638,
+            "sha256": "6770409ad7c59043a9f056df39e2488bfa6237580863c075540645fcf31a0c92",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/normal.webp",
+            "bytes": 120712,
+            "sha256": "b3dd995a38bc1b42dbe577283e6a521625ced5a6f6231881be5b628ec90f3cb0",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/normal_evo1.webp",
+            "bytes": 120048,
+            "sha256": "813aef2f6b9094d4695d68084cee7f7131c38f2c3481608efcfbf2cb63286b1b",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/pomegranate_storm.webp",
+            "bytes": 125312,
+            "sha256": "7e9bf687785142b0355d5c69ee697027587bff8085220e65e057a1a1da5d3d99",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/prism_cannon.webp",
+            "bytes": 118006,
+            "sha256": "7d2fe1beeb9e6b1d5755561a9fae6331b678b1e99b65af647420e54b631e6384",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/pulse_relay.webp",
+            "bytes": 140384,
+            "sha256": "740c9253b4829a2cda22de0930738f1bcbb3c058b692b1141b50df769645836c",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/rapid.webp",
+            "bytes": 135268,
+            "sha256": "1e787847a02b2ac8f07eb505a9694fc9a67e57214efa46b298e644a5f36819c3",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/rapid_evo1.webp",
+            "bytes": 129762,
+            "sha256": "81c078fcbd11c1aa962ca1807921351e38f6bebf765fea7c1287f1063b8b87ba",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/seismic.webp",
+            "bytes": 121746,
+            "sha256": "06c45934e2c1c881dc912e9b07988160eb1b02cc7c4737f3464f1395728f07ee",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/sentinel.webp",
+            "bytes": 103780,
+            "sha256": "328fc888ce45d7251e7dde84335f266241d2545174b8669d2cbc9842745a6ed9",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/sharpshooter1.webp",
+            "bytes": 116162,
+            "sha256": "1f2db5803d81392ff934023174774da05ae3eabd11960ebd4c6ab61f7994b6db",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/sharpshooter1_evo1.webp",
+            "bytes": 113570,
+            "sha256": "da82ae07c2b46f72d09522c10af8d90118a0ca7340d269d9daac1dddab42f5b3",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/sharpshooter2.webp",
+            "bytes": 113058,
+            "sha256": "64b47f3b02873150481e67cc5fa28cd953c92cb8ad04413e48280773f3282673",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/sharpshooter2_evo1.webp",
+            "bytes": 110874,
+            "sha256": "7704e5f8f9a79e78ca43a9eecd3d7bc4434926c7171c2a6d3efda9e93d204e12",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/soldier.webp",
+            "bytes": 118244,
+            "sha256": "ee5bbd0e68c45a2ff9e0e324216dde14a935a8d0242ece7133ee217b8ec02903",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/soldier_evo1.webp",
+            "bytes": 119180,
+            "sha256": "7c9180d68c2e538c882f7d5c20ea0d6726d2b773c43c7e18db3b5e8888e3321a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/storm.webp",
+            "bytes": 151632,
+            "sha256": "8f21fe27fbae1da207b73ad9d206a0a0345c07c1ea182ea776e579800eb092e6",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/default/vanguard.webp",
+            "bytes": 123378,
+            "sha256": "c774e02d48e64131c599f12024958528b2dea09f7ae49b68e8606ac70a42f5d2",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/tower-condition/obsidian/normal.webp",
+            "bytes": 116548,
+            "sha256": "f70459f2531c97e008775c8db828c5731f23a7ddd90a9473998b5818183a1dd1",
+            "mime": "image/webp"
+          }
+        ]
+      },
+      {
+        "id": "world-art",
+        "bytes": 5491388,
+        "sha256": "967dd6ce7926d7ddaa7c6cf47a6f8ab40d8a50de023fdc55d25d024dbfbcfef5",
+        "files": [
+          {
+            "url": "/assets/art/battlefield-forest.webp",
+            "bytes": 127160,
+            "sha256": "e4fe59b1549ba76d03cf4fd218def64863e8b146f6630366c8a0fdc516abb61a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/battlefield-lava.webp",
+            "bytes": 91798,
+            "sha256": "d4754032f42740f91ae6392d0c0a8782acc050e818066c1b7bc325878b3f39b1",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/battlefield-songkran.webp",
+            "bytes": 120382,
+            "sha256": "b620f120e6f75d520f12f360119592996441b2ce3306004580cc82347b69c3cc",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/battlefield.webp",
+            "bytes": 89806,
+            "sha256": "03fd1036f8d167589ea88703405b757645aa0fc763d701a37947833dd821930c",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/artillery.webp",
+            "bytes": 53518,
+            "sha256": "bed5e9f99bc2cf3a62ad73ea28f647076d2b877b0c5f57e3b2b47d0ba0236a19",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/barrier_relay.webp",
+            "bytes": 51502,
+            "sha256": "55e5619c0d2679a96547e5b601ee0a7de5616b91e1fa0ab142a24c4bb640c5a5",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/breacher.webp",
+            "bytes": 61766,
+            "sha256": "2e25f39329551f0eb1f610981fdb40432ef320e026689d946bad4e686744f38c",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/chrono_rift.webp",
+            "bytes": 10986,
+            "sha256": "06fcc1ed1435496b0d071529ee3789f62f19d7967969a7d1efaa11d8fdc43816",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/coil.webp",
+            "bytes": 59366,
+            "sha256": "e68d54d5a8634b3708d742efe675f4ed62ca1ab8ea0234c818d350c443a0938f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/crusher.webp",
+            "bytes": 57500,
+            "sha256": "f40d2678864c68d10aa7f783dd9721a3e56d653ac9bead76b6af339b4c4fc844",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/cryo.webp",
+            "bytes": 56324,
+            "sha256": "7568612814b25a1679eee27625be52564a9ca868ecce5b9fd941150aa198e2bc",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/diamond_cannon.webp",
+            "bytes": 54946,
+            "sha256": "ad8b7ac839fa706c304df89001d98a6b5f29e92b244935248a0f77f46c3f62c5",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/executioner.webp",
+            "bytes": 48608,
+            "sha256": "9c30c5a52f927e2628794083e9da3ee994c9f4f06dd13038caa0775cafa1c31a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/flak.webp",
+            "bytes": 57478,
+            "sha256": "eab8f3c27d15969cc7f8fc5bf9684ba66451cacfcdd9cf132337a66a506a9601",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/glacial_core.webp",
+            "bytes": 10402,
+            "sha256": "bcc8c7fe01150d130bd1cccc8eecc0b717dd87b12be062b2cd3c47204dac33e7",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/gunner.webp",
+            "bytes": 56226,
+            "sha256": "a888573faf366dfbf3fbf86fce24d0af3e70c007c05a0a21fab2fe8666b81627",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/healer.webp",
+            "bytes": 52382,
+            "sha256": "26c09aad12d69d78dfd79f63bbddbfe4ef7a23eb02daf4094f4520a7939223b5",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/inferno_wall.webp",
+            "bytes": 10192,
+            "sha256": "bf8c8411318a6ca3bb8e991618ddfed11eef425519b2d3072aad88525ed83cef",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/lightning.webp",
+            "bytes": 53106,
+            "sha256": "fb8113b1b57e0c80746d0adc88efcff45a8ad0c1d1695bd810f5f12ba27952eb",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/normal.webp",
+            "bytes": 53040,
+            "sha256": "8d6a7bc65bd7d8f0124604324a46a72eb13aff79c68619e79b11a8376f2ec644",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/pomegranate_storm.webp",
+            "bytes": 56314,
+            "sha256": "039d6a0eadd9b8460849d509abf85dbd3d8bbd34504f17c60718401b957006ae",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/prism_cannon.webp",
+            "bytes": 64350,
+            "sha256": "312a8cbcb67d9a546645a2bdba9a2f8f385a703f7ce85c6d7a5dacc322c4fc52",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/pulse_relay.webp",
+            "bytes": 56336,
+            "sha256": "e697adc5236dc211aa501d8d5930eba6af6df178bfa3b99f508ab68990edfcf8",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/rapid.webp",
+            "bytes": 53626,
+            "sha256": "72ef863d1ca57972c89720a16a3df0d1e9c0c16fd4301bd4f34983d1b5d22e4c",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/seismic.webp",
+            "bytes": 60200,
+            "sha256": "484b58c701aca52b8db93c5c739995e6ef24dbbba0073c1a8fbd0f45280fbd9a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/sentinel.webp",
+            "bytes": 59964,
+            "sha256": "329a5a07262044683115fd7e62ffe7d7e62bebd111591fa235f530f690757258",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/sharpshooter1.webp",
+            "bytes": 49512,
+            "sha256": "73306236377efce3c25338eba12fecf3f031425e104fe6c934566080f6ede3fd",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/sharpshooter2.webp",
+            "bytes": 59300,
+            "sha256": "85940f965b2c002462da6801ee366ff3232c79e1527b1d3e82490491c95c2b2e",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/soldier.webp",
+            "bytes": 60362,
+            "sha256": "e3df114eea31b5fb5b5d8827f90adf0c7ec1f24d8c37f48550a093933bc85e6f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/storm.webp",
+            "bytes": 57756,
+            "sha256": "f258b8890919c7947146783a0c1c265ca133163e2c8029424361d370c5609b99",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/blueprints/vanguard.webp",
+            "bytes": 50232,
+            "sha256": "9d56b2c06118cb59d98223f58b557b99368450a04c6203272c310d695113e8bf",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/boss-roar.webp",
+            "bytes": 602122,
+            "sha256": "058384ea104ed75e313fc3f31c966af3b41ee2fe00fb65969602ed59d6b48f40",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/favicon.png",
+            "bytes": 319,
+            "sha256": "ee54849df1f000ad2aa735129b074248a51cc76f6127d6cec907fbe84b366d7c",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/field-icons.png",
+            "bytes": 5163,
+            "sha256": "d728a7e3482fb41adf806a18a6e2d919ccfaa646b70da10c2173fc3049e28c9b",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/field-radio-songkran.webp",
+            "bytes": 15568,
+            "sha256": "746d677840dbe0329e31b0fcc8b178211ab195cf3b344c4744a30be670821fb0",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/field-radio.webp",
+            "bytes": 14918,
+            "sha256": "f352fd4de4144de83376bacc7efbb004600b7a9589142a2458e66c6ab3a301a1",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/interface.png",
+            "bytes": 1645,
+            "sha256": "a8ea174cbb53302952d07edf4c0d72afa81382f7f9897a43d46b303bc1158e7b",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/modules/hunter.webp",
+            "bytes": 8828,
+            "sha256": "5d29dea45b51988cd8d2dcac8c0d24bc4d71c3be8b7b669cb8525f2fb04248b1",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/modules/loader.webp",
+            "bytes": 9790,
+            "sha256": "ee5e83ec6187e47475feca85e99c6840c38413e322c1bc1eba54658e51644a39",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/modules/optics.webp",
+            "bytes": 6902,
+            "sha256": "2e1202c31bc144dec14024a3476a163347a72ee09e3a0e4328c7ade6d13b573c",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/modules/parts.webp",
+            "bytes": 8196,
+            "sha256": "b42e0fab47f11ff5a3e9b62de83d439db0b2baf94dd60844ccf511a4fb9ff28a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/modules/payload.webp",
+            "bytes": 6450,
+            "sha256": "a663c84e26cbfd79bfaa8b39c2b7e18eabf1bc0c63d702926f461fb37e717ddd",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/modules/plating.webp",
+            "bytes": 6890,
+            "sha256": "dbe9b78fd39e106ae470b6e843b9ad8d36f371d73586433db7080f5d56e4ebbe",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/outpost-forest.webp",
+            "bytes": 209980,
+            "sha256": "06b136757717c9ef03b224f84a12b73d7be2ab3b73151b2339092229d6cf4798",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/outpost-lava.webp",
+            "bytes": 155852,
+            "sha256": "b166c5023718873540cfd98f448af11d6ae6f4715f753ca3d8e8e97c9947ac18",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/outpost-songkran.webp",
+            "bytes": 207652,
+            "sha256": "b4c72ec471b4dd7b1463787c500c6232b4591029d7cdcfb58de461af8ac9880d",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/outpost-towers.webp",
+            "bytes": 270800,
+            "sha256": "515d79bd45f74a5462d84ed88cee53853c2271cbcbe67abdcdb113a090ad95cd",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/outpost-zombie-motion.webp",
+            "bytes": 1456214,
+            "sha256": "b7aa6f081c5aca6bf82f85121f8bf57b4448a6670f2eca671a33a84bdb7f916a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/outpost.webp",
+            "bytes": 226188,
+            "sha256": "5643a11222c2bf27dbb29143992798d1c97d1c94b4c7e88c6012adeae429ca1d",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/power-core-songkran.webp",
+            "bytes": 17542,
+            "sha256": "7acc26bf25b54e11eed03327591911a0e90565268d9188cad8384b62e088cca0",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/power-core.webp",
+            "bytes": 15266,
+            "sha256": "78b5f058072ebbb0f3e422cec7a29d700dc7f5b656769bf55e3aa636f035f482",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/ranks/captain.png",
+            "bytes": 704,
+            "sha256": "f103c1fe165947bec7b6e2aab6e9eb232e69cdce4bb15b38308028f7c0c6cb12",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/colonel.png",
+            "bytes": 849,
+            "sha256": "586355471c1039d8ce9e4833f91270d0b3271d36802d0a564145f1264693ea72",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/commander.png",
+            "bytes": 868,
+            "sha256": "f442a0df232f98bbdb017147490aa28b1a19bb9da9edbd96f14ee3d789d9fc48",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/corporal.png",
+            "bytes": 632,
+            "sha256": "2c8e5403aae6347eac9f7a5fa13bc323bc8bea114cf55af9484c3208c433b907",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/field-marshal.png",
+            "bytes": 1198,
+            "sha256": "13ed5d22216386ced9ae23c649ec6a02c1f72772a537003d472c36aea1f8366b",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/first-lieutenant.png",
+            "bytes": 689,
+            "sha256": "2b348da0bd9b4bcc7a0b56eae528ac65ec7c2e68525dfd552c7da34454569694",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/general.png",
+            "bytes": 1038,
+            "sha256": "c12063ab12d56b977b81fa65f2e3d58f414281f821393ea73b781f9094e9b03b",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/lance-corporal.png",
+            "bytes": 612,
+            "sha256": "69e20fd0fd4448dea72bf725137d9748332b5e76a9dce1f15fb0816726d08de2",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/lieutenant-colonel.png",
+            "bytes": 688,
+            "sha256": "432889cb0d936e8baada11dec03743a4c85397d803ba67922dfbabb34d3c866c",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/lieutenant-general.png",
+            "bytes": 1092,
+            "sha256": "8f27f1d59661dfe45f06cf0b37a7f7b08024dc9ff7235f01dc7e44f1b7d18986",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/major-general.png",
+            "bytes": 950,
+            "sha256": "1c2225aa78161f6e13a5f6ce10b61c92d4c91059d7c48410c40ed378818ebd5c",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/major.png",
+            "bytes": 646,
+            "sha256": "c9d33392201b52e08e029b76e0e70eaa2d21e64dc95b337b8ac946df534df52d",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/marshal-amethyst.png",
+            "bytes": 741,
+            "sha256": "ca4e9bd895a5a1232d1a714344c06693937221d079c2867d55ad5cae2640c3a2",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/marshal-azure.png",
+            "bytes": 643,
+            "sha256": "c3ea1015446696020236e84645651792bdcb6d0b25292673432be4a66a6c2d06",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/marshal-prism.png",
+            "bytes": 816,
+            "sha256": "1299c7f19442ea855552d07046f4c1e0bcd955970b5b6bddc15ce3c688bb0f7c",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/private.png",
+            "bytes": 613,
+            "sha256": "82991c28756c69c9d668ecc3e7c3db55733832be37240139e61e14a8dde34956",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/rank-stars.png",
+            "bytes": 939,
+            "sha256": "55d913857ea45b51b2994e877b6791a1b9e5c333fd2c16cfea28c18c0813d139",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/second-lieutenant.png",
+            "bytes": 628,
+            "sha256": "98e8aba69bcdfc24439733ab13389cc91c784ed185c8aced41b3cab0633dd96f",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/sergeant-major.png",
+            "bytes": 732,
+            "sha256": "d1edebe00b3d9e58edebed54bb58ed8b5ef97b8b36ce2cbf7a685d54272a9451",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/ranks/sergeant.png",
+            "bytes": 633,
+            "sha256": "543a5e210a558f5f545ec33d74da475417bfcbb9dd47c3e6bb02cb09854c2f41",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/resources.png",
+            "bytes": 548,
+            "sha256": "fe7ca019b8e4e45fe3db3045f2fb77bf3ee6488f935bc431df954316df289ee6",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/songkran-towers.webp",
+            "bytes": 348176,
+            "sha256": "911969e87abdcc6123864a8a24cb2a160445265ca37d33f0a725b60e6e07191f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/special-towers/Songkran/chrono_rift.webp",
+            "bytes": 8256,
+            "sha256": "3ef1bd7f5ae7c38cf6321efd82686df3a2ed1eed1b8249b66839da5e083425aa",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/special-towers/Songkran/glacial_core.webp",
+            "bytes": 7500,
+            "sha256": "b371205410a4dd2cebf07f6f5ab9eb3931556410163b02a6e07366a13e560973",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/special-towers/Songkran/inferno_wall.webp",
+            "bytes": 7520,
+            "sha256": "19b06d88b0620c2f27cba67fc4ed1e2eb7e2960bd5047b3bc2899a48041cc798",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/special-towers/default/chrono_rift.webp",
+            "bytes": 7120,
+            "sha256": "da435224389a070f387ff18e34460389cce6b71c6ae35a10c0c1b361308f2088",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/special-towers/default/glacial_core.webp",
+            "bytes": 6986,
+            "sha256": "e5d1b42ce8c2ffda680c4137a1af3e93f8e5a0d0942cbfac48edfa2023996842",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/special-towers/default/inferno_wall.webp",
+            "bytes": 6122,
+            "sha256": "f47faf3667ea27115452e3b9af6f254e2841f66e5e1b30b93770db034d056212",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/status-marks/burn.svg",
+            "bytes": 237,
+            "sha256": "a6180ef50ee72cb64c17813ba16b09a0e03270dfca8cc82c4353c957919d4ee3",
+            "mime": "image/svg+xml"
+          },
+          {
+            "url": "/assets/art/status-marks/frozen.svg",
+            "bytes": 271,
+            "sha256": "bd65fe96375ecd971c56b0d709f031d7346d56e9f8c0c846e2ff7bd1240f36ae",
+            "mime": "image/svg+xml"
+          },
+          {
+            "url": "/assets/art/status-marks/rewind.svg",
+            "bytes": 257,
+            "sha256": "135a0904cac43feab8230ed99c915432d695dafd1f056c0a06b2e56605e25b01",
+            "mime": "image/svg+xml"
+          },
+          {
+            "url": "/assets/art/status-marks/slow.svg",
+            "bytes": 247,
+            "sha256": "acb7bafd7c8e14690d9872bae409dec5f748454fcda3b44a0bbd47906fa7bf65",
+            "mime": "image/svg+xml"
+          },
+          {
+            "url": "/assets/art/supply-crate-songkran.webp",
+            "bytes": 16984,
+            "sha256": "bbe8a066897d7ef472705ad361e96802509e2cb6520a9a47c934cea0cfa58a5b",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/supply-crate.webp",
+            "bytes": 14728,
+            "sha256": "07c1eec9238de270a93bcd9edadc540db100999e7c4ae53be77907c89168680b",
+            "mime": "image/webp"
+          }
+        ]
+      },
+      {
+        "id": "zombie-art",
+        "bytes": 19116238,
+        "sha256": "a118d8e33f5cdf6ab3d21d7f3f5e9f962dd0c1328b0d96861ad2246283f307bd",
+        "files": [
+          {
+            "url": "/assets/art/outpost-zombies.webp",
+            "bytes": 83774,
+            "sha256": "84e1456b0e45771671153b5e96ee01bc75a42e78826c7615d3c79b9d8ecd2c12",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/songkran-zombie-motion.webp",
+            "bytes": 1620494,
+            "sha256": "53da6fbc4d7c168d6f2350c541bbdaadfe518dea71a54df566a1a952378cf641",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/songkran-zombies.webp",
+            "bytes": 99916,
+            "sha256": "8583f9e92a2cf18b620dd5add0ee5fb77019176a2f34d933425eca167d171f56",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/air_gunship.png",
+            "bytes": 274477,
+            "sha256": "85dc8c2a4b7cf4c3d45e8eba32c9c78adb400f347c08fc19b801c997e47dcd00",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/air_lightning.png",
+            "bytes": 227856,
+            "sha256": "938e7fe87d3ac37458b4d94f039deb23aa4cdf0096b4c7359535e663bc32110f",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/air_melee.png",
+            "bytes": 190762,
+            "sha256": "17f12ec897b23c2254698de4dfa963e3f410bda64c694628f0fcea84faf49630",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/air_ranged.png",
+            "bytes": 313489,
+            "sha256": "15bffb8830798f8c6eb26339706bc552e8bb948daebc4127fc1f6bf20aee587b",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/air_swarm.png",
+            "bytes": 167035,
+            "sha256": "98f92c10d9b121fd124b0aa90fb1bda9ac8f03ceb020a64e5649374206dec607",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/armored_ground.png",
+            "bytes": 353282,
+            "sha256": "2912e7043428927f77b112815ad05f91a305ece133228d291bffd4d57c44da48",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/boss_air.png",
+            "bytes": 332080,
+            "sha256": "fb24df6865a6333bdbec0def63c162ecc51d7926c28a9c305a2c4fa25c0e6677",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/boss_ground.png",
+            "bytes": 392959,
+            "sha256": "3dbcdbd87afb313166626cd1e5073db1a5005b360cc7e88a3f013f1b1fc07f85",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/brute_ground.png",
+            "bytes": 438579,
+            "sha256": "cb7f7d7bb0d502b74dc724cca6373b146e7e4144ac5d28e119cab58bdfec5a04",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/ground_lightning.png",
+            "bytes": 329226,
+            "sha256": "442b9e110e32338981782e8a6d02fe36575a3b62b5415dc318dd394eb90aa282",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/ground_melee.png",
+            "bytes": 324105,
+            "sha256": "25b86e8ea0c96271f79fb4ae620ca7a6d2946a4779700a720af84320e6abb981",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/ground_ranged.png",
+            "bytes": 262900,
+            "sha256": "34d4e87b8a5b500545d2e94e26f29c91ac9377c16e1cc2d5a97c94a1eea85b96",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/siege_ground.png",
+            "bytes": 337657,
+            "sha256": "cad8639bfadc24b098c512341b63e6c2557238278a777db5a051a2d06d6fa56e",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/Songkran/swarm_fast.png",
+            "bytes": 353595,
+            "sha256": "3cd671f4cfb9891f48284b07c88d9b0dc9e30f61c43601b2bf3d2d38db162eef",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/air_gunship.png",
+            "bytes": 313987,
+            "sha256": "b1854e903355dff7242e258b62f20da0039dedf1816874d824ed8b88573b0dd2",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/air_lightning.png",
+            "bytes": 242565,
+            "sha256": "0b82935c347ccd2ba734c5cbbeb70855f161889deb2076cdf84895f77baa540b",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/air_melee.png",
+            "bytes": 202529,
+            "sha256": "f4df433f10f6a698d54d3f461013800dd406f4bc6d557440ec15a7f51976f0e7",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/air_ranged.png",
+            "bytes": 298994,
+            "sha256": "404ec0280b6896a0f54e44d6c79bd040bd8342389a688ccbab2d54739aa6dd27",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/air_swarm.png",
+            "bytes": 146580,
+            "sha256": "796a2e818c73ddfa43e4ff4173b539b17beb81543af4b7144deabbe7b20579dd",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/armored_ground.png",
+            "bytes": 315043,
+            "sha256": "e93ed0c6343c3f1c950d4a299d44c49b69fb16b5de8bddd421d65c040a9f352a",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/boss_air.png",
+            "bytes": 347104,
+            "sha256": "f066413fb0af210b033fce9dd6ee8cddb6a3b62603825982b8cbd0ab320827fb",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/boss_ground.png",
+            "bytes": 371850,
+            "sha256": "712aff7a8c24ff4546307c3c39ee6645faee2cccd9f1b754a4b49ac32108c8ec",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/brute_ground.png",
+            "bytes": 376579,
+            "sha256": "2278ec42a4d910ba2ccbd8e469761b14f466367ad87fcd99a47d330015707297",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/ground_lightning.png",
+            "bytes": 311474,
+            "sha256": "8f22d5d546a1f2b78e17da10f67a7d17bee518b7c168397c901fbbbe5790d658",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/ground_melee.png",
+            "bytes": 290530,
+            "sha256": "2b9eeb69ee0ffc08e1ddc5fcdbd8e75c36f68ab21e701a4361dfc21c77ca5860",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/ground_ranged.png",
+            "bytes": 263663,
+            "sha256": "42109b687068dfa81b593d4e0b82a5a84afa64bcd8af601ca3661ce575daeca4",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/siege_ground.png",
+            "bytes": 333899,
+            "sha256": "ccbf731b74cb906fd38b5ff8882c169d0d312c981c8ed05a3a04efea78c4192d",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/default/swarm_fast.png",
+            "bytes": 299453,
+            "sha256": "e7146543e1c2f62e676ca22c156dc5f3ee8a6773971d1af1df302224aa52681b",
+            "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/zombie-attacks/manifest.json",
+            "bytes": 12675,
+            "sha256": "07d02556320414a5c420a6d41fdb4b4f47d2d49fef81df27398360551f9b20cc",
+            "mime": "application/json"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/air_gunship.webp",
+            "bytes": 275496,
+            "sha256": "9b26bf94035ff26d353906addfdf28bc678adf1db719efb76f20991d076e132a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/air_lightning.webp",
+            "bytes": 199514,
+            "sha256": "fb452f7058c24b877e7855ef099b4951268de6066151320c34526e8f37840b5b",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/air_melee.webp",
+            "bytes": 174766,
+            "sha256": "d136a9c696e5a90f44e7c012b0268140033d3f1a21d9840343c07f7424dd9589",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/air_ranged.webp",
+            "bytes": 295910,
+            "sha256": "a3cc209fccefff846b88e88b687ba16aa7d497ab8036ecfb944f07aff975ae63",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/air_swarm.webp",
+            "bytes": 172162,
+            "sha256": "e8cbc9822a3880b7cf71ecc8778ba834811b0616a7c6ce003e036ec349e61442",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/armored_ground.webp",
+            "bytes": 285230,
+            "sha256": "7b9b8c1562b777898c6599740795bd9a8b7821f4214bcf9c38104b474277909f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/boss_air.webp",
+            "bytes": 308056,
+            "sha256": "83ab462bb266d036100508bf908396be59041c94268a4d4e97649d738937fabd",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/boss_ground.webp",
+            "bytes": 320006,
+            "sha256": "5d72b216397830533b7defd64dd18460db9141152e17a948d552b9e9d37ef933",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/ground_lightning.webp",
+            "bytes": 277238,
+            "sha256": "cd87b9f3b8944e073860e70d543d23121c2dbf98da669fc1d41c4b8fcafeba79",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/ground_melee.webp",
+            "bytes": 278506,
+            "sha256": "4d2f86be57fcad3a0b448e66de722797eeed540127787ffab7b4b64fe77c1ce3",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/ground_ranged.webp",
+            "bytes": 253690,
+            "sha256": "a9711901ec61bd1ab1bf1b878353503e530007aa22f5300db2a7683d58575de0",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/siege_ground.webp",
+            "bytes": 306966,
+            "sha256": "d44e951a03d96ddb4d23f504da3d9912be7f86aa4400328fcecc75f8d64b0425",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/Songkran/swarm_fast.webp",
+            "bytes": 306136,
+            "sha256": "4d5ca982cf84bc591aa18c6515f077fdf80a6075b9d67d80619223f3220e6642",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/air_gunship.webp",
+            "bytes": 260016,
+            "sha256": "e9a12c95bac72983bf5a861630a70639abf8722763d50fa36e488335780c96cb",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/air_lightning.webp",
+            "bytes": 206794,
+            "sha256": "e89fdb900e810078d2fa6978350c0e325db86e2e548b17bfa9788de11cb75388",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/air_melee.webp",
+            "bytes": 171720,
+            "sha256": "01cb416f1689938ca593d91b70ca8cb39ebb50855c5c13799cbb26bc1efe1a27",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/air_ranged.webp",
+            "bytes": 265394,
+            "sha256": "1c5b6b7aca3050bc8825805858431402a367186b5d47faead836cca5388fb4d9",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/air_swarm.webp",
+            "bytes": 152740,
+            "sha256": "b02b8487f069b0527e2bb10d456c4cfaa1977345cd21ca3d5911fb89282ddd70",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/armored_ground.webp",
+            "bytes": 226690,
+            "sha256": "2588708ac8605f805e40cd0f6aadd2dc1d7a5513f8731b3d517ea28a7cab0d93",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/boss_air.webp",
+            "bytes": 307046,
+            "sha256": "a5c7440e91df995a90b7271668dba1582bb36fba55b4c2b614866d8537be468d",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/boss_ground.webp",
+            "bytes": 271394,
+            "sha256": "86d981feb9bea8b2931b09a6a127d94eb09505aabe79195f5190dcbc01d938e5",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/ground_lightning.webp",
+            "bytes": 247168,
+            "sha256": "4881285059db2b8bbd5dc4419f020c26e1da15d6ab4c5e6e4fdfaa008836559a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/ground_melee.webp",
+            "bytes": 234034,
+            "sha256": "e03c3263c0627f17b6da361d8f167a0b0dc24e0c1a79dad95de9a7674f2b761f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/ground_ranged.webp",
+            "bytes": 214766,
+            "sha256": "4baf598228522b4113a5ebbe491dc01bd2e483376f53ea00e6a2fccbfa4d4cf6",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/siege_ground.webp",
+            "bytes": 262408,
+            "sha256": "e939276f93db837dff6e0ddbd2ca44ab486668eb807c73b0f0dd29058b463868",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths-48f/default/swarm_fast.webp",
+            "bytes": 238674,
+            "sha256": "7b48a9deee8766bc0805f83f3b48833d2d6aec368efa1790da9acf13a365c7ca",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/air_gunship.webp",
+            "bytes": 102502,
+            "sha256": "c2d1f98c127284e8d6ee1b4e883f0c8202fec3aebf59c911927ee7459fdba79d",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/air_lightning.webp",
+            "bytes": 73502,
+            "sha256": "95bdc452ccdff6b2a5d4db36a8020c7b0546187124f736cb3aff7f31e63c288a",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/air_melee.webp",
+            "bytes": 66360,
+            "sha256": "9564c8c17abf30890bdc0753a24be74ae6546bf45180c37d1c92d5e7e3a3d95e",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/air_ranged.webp",
+            "bytes": 105956,
+            "sha256": "7b42becb8dff5f68d7689d9c2062bfa906d873d1b771de8452c756b63da3bc7d",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/air_swarm.webp",
+            "bytes": 59116,
+            "sha256": "2d7d08184687b4ba011f11e563f99272183979e7324663a84f0715d013698686",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/armored_ground.webp",
+            "bytes": 105146,
+            "sha256": "23a709db4b3144daa4d419dc2d4481147070ddcb29c1b053a469eb824314ed41",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/boss_air.webp",
+            "bytes": 116506,
+            "sha256": "bde791db0a7a5effec5e9d2006bc56a760fbd8ec320b909e045c9fd9076388f2",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/boss_ground.webp",
+            "bytes": 116034,
+            "sha256": "86b344f0116f816e8a1f61b0e03d497aac6795255fa20cd64b9ffb77d12a1b74",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/ground_lightning.webp",
+            "bytes": 103660,
+            "sha256": "c62bbac82c94ff1898f519e59340210c3f4a0b5e98c749ffc0e3d36c098b35f2",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/ground_melee.webp",
+            "bytes": 104174,
+            "sha256": "0f3138947952e4f960a4d8f91bc8de51a5300f441ed5a5e6feeb17262d94497f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/ground_ranged.webp",
+            "bytes": 93096,
+            "sha256": "bdc2a13fb554d189b73a8b2333454ee397567101f7d1ee7f1627a5ef62677111",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/siege_ground.webp",
+            "bytes": 110214,
+            "sha256": "a88af308ce1261a82ea0f183c6e155cb8799ebb7d4bc1bc357a0f0a00b77ad78",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/Songkran/swarm_fast.webp",
+            "bytes": 104380,
+            "sha256": "6ff7fc46731abcb622f568fddbb3719548cf77528eac4c2670e8d592bfc97a33",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/air_gunship.webp",
+            "bytes": 95518,
+            "sha256": "0b5a42b01213131e739057cb9314be42c225d79c78f63e5be448c2112733d403",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/air_lightning.webp",
+            "bytes": 75644,
+            "sha256": "d8380fd9e1241e04d390bc5a72e9002f94c30726b88b246d6ffdeb866b68ec16",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/air_melee.webp",
+            "bytes": 64682,
+            "sha256": "883eb362334b4559bbe77ffa61c9827b722a5718b9a76837f386f501d196b4b7",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/air_ranged.webp",
+            "bytes": 98220,
+            "sha256": "e984439824e38204a518ddcafd49300210eb445117534966049a1462577a20d1",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/air_swarm.webp",
+            "bytes": 54478,
+            "sha256": "71070d72636ed04e17d77f80117788ffddc712abc9ade83e4564c39717578eaf",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/armored_ground.webp",
+            "bytes": 81930,
+            "sha256": "4ef36a5b499fb2ec71ff3e75aeb48ca9656a44625477b5c10b92d442cab001a8",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/boss_air.webp",
+            "bytes": 116230,
+            "sha256": "f8f3acedd95f5dc05bbedb1ff6967f64bc375a18bf11e1998d2993f6dd0ff27b",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/boss_ground.webp",
+            "bytes": 97186,
+            "sha256": "3d5223a23b122a415e3a6e9ecd8fedb0251fe1faeaec2e09099733dddcd87e4f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/ground_lightning.webp",
+            "bytes": 90596,
+            "sha256": "0b8c2baaaa3aabec281ec85a2d0d80a0c0e51501be18f6610aaef7eec5b76ea0",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/ground_melee.webp",
+            "bytes": 85408,
+            "sha256": "7c7e8a9b0fb3793d2b4ff6d822a61e84d825f2500522d52e0268b00558c3ee3d",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/ground_ranged.webp",
+            "bytes": 77146,
+            "sha256": "454d46cca2894907bf0bccf7268fd5ee8ffdc053a7d8e7087030782d550f3e61",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/siege_ground.webp",
+            "bytes": 95434,
+            "sha256": "ade41a1c1656232211249f98ee8cfbdf886bf5f53f7b9599a93a7a3410a37e4f",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-deaths/default/swarm_fast.webp",
+            "bytes": 80712,
+            "sha256": "b2e43084704892ef31fd5b4d593545a7c4a4035461cac998477d909093ba43d6",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/zombie-movement.png",
+            "bytes": 777,
+            "sha256": "453e6c964160c275d98102695ec2f5aa32c47da3e7c997bf911214768b9f4f70",
+            "mime": "image/png"
+          }
+        ]
+      }
+    ]
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "zvt-content-p256-c25e23d4c7c4c134",
+    "value": "NmtjJKNIxeJdKFw3MneswdS95kwy_l7XD1ZSacZzm1FoPGSXh69dnvWffHahpqEEp6pJy83qFDyFiso7JJI6cw"
+  }
+}
