@@ -18,25 +18,25 @@
 
 | ส่วนงาน | โค้ด/ไฟล์ | Deploy/ตั้งค่าบริการ | ทดสอบจริง | ข้อจำกัดที่ยังค้าง |
 | --- | --- | --- | --- | --- |
-| ย้าย GitHub | เกมและ admin แยก repository ในบัญชีใหม่ | Game PR #2 รวมแล้ว; admin PR #1 รวมแล้ว ประวัติเดิมครบ | ตรวจทั้งสองบัญชีและ branch heads ก่อนเผยแพร่ | repository และบริการเดิมยังเก็บไว้ |
+| ย้าย GitHub | เกมและ admin แยก repository ในบัญชีใหม่ | Game PR #2–3 รวมแล้ว; admin PR #1–2 รวมแล้ว ประวัติเดิมครบ | ตรวจทั้งสองบัญชีและ branch heads ก่อนเผยแพร่ | repository และบริการเดิมยังเก็บไว้ |
 | เกม Legacy | เซฟเดิมแยกจากออนไลน์ | เว็บ production เปิดสำหรับทดสอบ | เคยเข้าฉาก วางป้อม เริ่มเวฟ และ reload รักษาเซฟจริง | เงิน/คะแนน Legacy ไม่เข้าสู่เศรษฐกิจหรืออันดับจริง |
 | Android TWA | Package `com.zombiesvstowers.game`, 2.0.0/code 1; app/upload keys เดิม | Signed APK/AAB ส่งมอบแล้ว; DAL deploy ทั้งสอง origin | compile/lint/unit/signature/AAB validation ผ่าน | ยังไม่มีการติดตั้ง/อัปเดตทับ/OAuth TWA บนอุปกรณ์ Android จริง |
 | GitHub Login ผู้เล่น | PKCE S256, one-use browser-bound state, numeric subject, player session แยก | Staging เปิดจำกัดเจ้าของ; Production ยังปิดออนไลน์ | บัญชีเจ้าของเข้าสู่ระบบจริง บันทึกชื่อ `วุฒิ` ใน D1 และ Logout สำเร็จ | UI รุ่นรวมล่าสุด reuse session จริงหลัง reload ผ่านแล้ว; หลายอุปกรณ์ยังรอ |
 | Google Login | เก็บโค้ดเดิมและซ่อนปุ่มเมื่อ environment ไม่พร้อม | Staging/Production `GOOGLE_CLIENT_ID` ว่าง; ไม่เปิดเพิ่มจากแพตช์ | ทดสอบด้วย controlled fixtures เท่านั้น | ยังไม่มี Google provider จริง; Console เคย HTTP 403 |
-| หน้า Login Outpost | รวม ZIP โดยพอร์ตเฉพาะส่วนจากฐานเก่า และรักษา GitHub/content/journal/security | Staging content 3 deploy จาก87fbfb9; ไม่ push บัญชีเก่า | transport/component/full signed game ตรวจบน desktop/mobile/WebKit แล้ว; กรณีหมดเวลารันทวนผ่าน | ผลใน ZIP ไม่ใช่ผลรุ่นที่รวมใหม่ |
+| หน้า Login Outpost | รวม ZIP โดยพอร์ตเฉพาะส่วนจากฐานเก่า และรักษา GitHub/content/journal/security | Staging และ Production content3 deploy แล้ว; Production main09dadf4; ไม่ push บัญชีเก่า | 310 Node +323 E2E +16 signed-browser checks ผ่าน; Production Profile→บัญชี→Legacy ผ่านจริง | ผลใน ZIP ไม่ใช่ผลรุ่นที่รวมใหม่ |
 | D1 Cloud Save | player identity/state และ migration schema เดิมคงอยู่ | Staging 0001–0006 แล้ว; Production 0 ตาราง | ผู้เล่นจริง 1 บัญชี; encrypted populated backups ก่อน/หลัง migration restore-check ผ่าน | Production migration และ operations credential ยังรอ |
-| Admin แยก | UI/API/OAuth/session/owner/operations อยู่ `zbVStwpre`; เกม Staging87 ไม่มีเส้นทาง admin แล้ว | Admin Staging เปิดจาก51d56e7; admin Production ปิด; preview แยก ASSETS-only | GitHub admin login, settings, draft, audit และ reload ผ่านจริง | backup Actions ไม่มี API token; Production migration ยังรอ |
-| Server battle/อันดับ | deterministic kernel/checkpoint/reconnect/idempotency/atomic settlement มีชุดตรวจ | ทั้งสอง feature gates ยังปิด | Staging harness จริง 14 POST + 1 GET; CPU POST 12–42 ms, 15 success/0 errors | ไม่ผ่านเกณฑ์ CPU 10 ms; ยังไม่ใช่ผลครบทุก scenario/terminal reward/production capacity |
-| Content packs/update | ลงนาม content 3 ด้วยกุญแจเดิม; แก้ WebKit IndexedDB partial checkpoint | Live Staging และ isolated preview เป็น content3 แล้ว | build/signature + Node loader 18/18, Chromium 8/8, WebKit 8/8 ผ่าน | Live content update/session ผ่าน Browser แล้ว; อุปกรณ์จริงยังรอ และระบบอาจลบ browser cache |
+| Admin แยก | UI/API/OAuth/session/owner/operations อยู่ `zbVStwpre`; เกม Staging87 ไม่มีเส้นทาง admin แล้ว | Admin Staging5df มี private replay DO; admin Production ปิด; preview แยก ASSETS-only | GitHub admin login, settings, draft, audit และ reload ผ่านจริง | backup Actions ไม่มี API token; Production migration ยังรอ |
+| Server battle/อันดับ | deterministic kernel/checkpoint/reconnect/idempotency/atomic settlement มีชุดตรวจ | ทั้งสอง feature gates ยังปิด | Staging DO harness21POST +1GET ผ่าน; terminal clear710; CPU front5–21ms/helper11–30ms แยกกัน | ชุดเปรียบเทียบ14POST ยังมี5คำขอเกิน10ms; ยังไม่ใช่ player reward/production capacity proof |
+| Content packs/update | ลงนาม content 3 ด้วยกุญแจเดิม; แก้ WebKit IndexedDB partial checkpoint | Live Production, Staging และ isolated preview เป็น content3 แล้ว | build/signature + Node loader 18/18, Chromium 8/8, WebKit 8/8 ผ่าน | Live content update/session ผ่าน Browser แล้ว; อุปกรณ์จริงยังรอ และระบบอาจลบ browser cache |
 
-## CI และชุดทดลองที่กำลังตรวจล่าสุด
+## CI ที่ใช้รวม PR #3 และการตรวจ Staging ล่าสุด
 
-- Game PR #3 ใช้ runtime commit `87fbfb9c8c5370f69f47bd601e904ae626895506` และ signed content3 เดิม; ยังไม่รวมจนกว่าชุดตรวจที่จำเป็นผ่าน
+- Game PR #3 ใช้ runtime commit `87fbfb9c8c5370f69f47bd601e904ae626895506` และ signed content3 เดิม; HEAD `a4b148aace9d8ecc943e55c09fdddc452a2d93f2` ผ่าน Game checks ครบ8jobs แล้วจึงรวมเป็น main `09dadf49396906dbdcee208e664a61e9073f8e79` เวลา22:51:50น. ประเทศไทย
 - Run `48811972918` attempt1: unit/build/Cloudflare, desktop1–2, mobile1–2 และ iPad2 ผ่าน; iPad1 ถูกยกเลิกเมื่อครบ job limit15นาที และ strict fan-in จึงไม่ผ่านตามที่ควร ไม่มีการนับงานที่ถูกตัดว่า success
 - Logs แสดง WebKit dependencies ของ iPad1 ใช้7นาที59วินาที ขณะที่ iPad2 ใช้42วินาที; signed-content WebKit8/8 ผ่าน จากนั้น iPad1 เหลือ6นาที45วินาทีสำหรับ72กรณีเทียบกับ35กรณีใน iPad2 ที่ใช้3นาที44วินาที ยังไม่มีหลักฐานว่าทดสอบค้างเพียงเพราะ dot reporter ไม่แสดงความคืบหน้าระหว่างรัน
-- ปรับเฉพาะ browser job limitเป็น20นาทีและใช้ line reporter เพื่อเผื่อเวลาติดตั้ง dependency และเห็นกรณีที่กำลังรัน; unit limit15นาที, per-test default20วินาที, assertions, strict fan-in, runtime, content signature และ Google flags เดิมไม่เปลี่ยน ต้องตรวจผลของ HEAD ใหม่ก่อน merge
+- ปรับเฉพาะ browser job limitเป็น20นาทีและใช้ line reporter เพื่อเผื่อเวลาติดตั้ง dependency และเห็นกรณีที่กำลังรัน; unit limit15นาที, per-test default20วินาที, assertions, strict fan-in, runtime, content signature และ Google flags เดิมไม่เปลี่ยน ผล HEAD ใหม่ run48816331473 ผ่านครบก่อน merge ตามหัวข้อหลักฐานด้านล่าง
 - Admin Staging51d56e7 deploy จริง build `ac4920f5-4337-4b9f-8af9-c30849349bce`, Worker version `e73ab464-eab8-454e-9d91-fe2118ed0acd`, traffic100%; public preview51d56e7เป็น signed content3 ตามหัวข้อหลักฐานด้านล่าง
-- ชุดทดลอง CPU อยู่ admin PR #2, branch `perf/staging-replay-helper`, commit `a482dd2522384a5549b5987a3b5ab055a8427e3f` ใช้ private SQLite Durable Object เฉพาะ Staging และยังรักษา D1 CAS/session checks เป็นผู้ตัดสินการบันทึก ผ่าน97 local tests และ3 Worker dry-runs รวม independent review แล้ว แต่ยังไม่ deploy หรือมีค่า CPU หลังเปลี่ยนแปลง จึงไม่ใช้เป็นหลักฐานเปิด player battle/leaderboard
+- ชุดทดลอง CPU อยู่ admin PR #2, branch `perf/staging-replay-helper`, commit `a482dd2522384a5549b5987a3b5ab055a8427e3f` ใช้ private SQLite Durable Object เฉพาะ Staging และยังรักษา D1 CAS/session checks เป็นผู้ตัดสินการบันทึก ผ่าน97 local tests และ3 Worker dry-runs รวม independent review แล้ว จากนั้นผ่าน CI48816191052 และรวมเป็น5df88338bbbc723ef289a688f4ac76d71a315028; มีผล deploy/CPUจริงด้านล่าง แต่ยังไม่ใช้เป็นหลักฐานเปิด player battle/leaderboard
 - พบ native `Math.atan2` ต่างกันประมาณ2×10⁻¹⁶ระหว่าง Node/workerd ใน checkpoint ตัวอย่าง; exact direct-Worker↔DO parity ไม่ใช่ browser↔server proof และยังไม่ลดความเข้มงวดด้วย tolerance
 
 ## Android artifacts ที่ตรวจแล้ว
@@ -288,3 +288,45 @@ Production ยังไม่เปิดรับสมัครทั่วไ
 - Cloudflare preview build `e1e88030-24d9-4901-8622-cede1ad3da30` Ready51s แล้ว; active version `b0fc0ab4-43d0-4377-90b5-98cb9e22a696` traffic100% เชื่อม commit51จริง และหน้า preview live แสดง signed digest `b702f625` หลัง reload
 - Browser จริงเปิด `/admin` และ `/api/admin` บน game Staging รุ่น87แล้วตอบ JSON `NOT_FOUND`; ไม่มีหน้าแอดมินหรือหน้าเข้าสู่ระบบแอดมินในเกม ขณะ owner console แยกยังใช้งานได้
 - การอ่าน retired paths ด้วย Python ที่ไม่ได้ใช้ Browser session ตอบ HTTP403 โดยยังไม่ได้ยืนยันสาเหตุ จึงไม่ใช้ผลนั้นอ้างว่า application ตอบ404; ใช้ Browserจริงและ local/CI route assertions แยกกัน
+
+
+## ผลรวม Login Outpost และ Production ที่ตรวจจริงหลัง merge
+
+- PR #3: https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/pull/3 รวมสำเร็จ commit `09dadf49396906dbdcee208e664a61e9073f8e79`
+- Run `48816331473` ของ HEAD a4 ผ่านครบ8jobs: game155 +online129 +build/content26 =310 Node tests; E2E desktop54+54, mobile54+54, iPad72+35 =323กรณี; signed-content Chromium8/8 และ WebKit8/8 แยกอีก16กรณี ทั้งหมดเป็นผล CI จริง ไม่ใช่ provider login จริงจาก fixtures
+- Cloudflare Production build `6dee7901-df24-476f-a05b-984236421b64` Ready47วินาที, traffic100%, version `6ad91bd8-52e0-4ae8-82e5-36e6ccfde06c` เชื่อม commit09dadf4
+- เปิดเว็บหลักจริงผ่าน Profile→บัญชีผู้เล่น พบ Login Outpost ใหม่; กดเล่นเซฟในเครื่องกลับฐานสำเร็จโดยไม่ผ่าน Google/Turnstile เซฟเดิมยังแสดง459เหรียญ7เพชร/ด่านสูงสุด10/กำจัด46/ป้อม3 ตัวเลขนี้เป็น Legacy เท่านั้น ไม่มีการนำเข้าเศรษฐกิจออนไลน์
+- Production `/api/status` รายงาน content3 และ API online-alpha-1 โดย online/registration/battles/leaderboard=false; Google clientยังว่างและผู้ให้บริการออนไลน์ซ่อนตาม environment
+- Production `/admin` และ `/api/admin` ตอบ NOT_FOUND JSON ทั้งคู่; private owner UI/API อยู่บริการ zbVStwpre แยกต่างหาก
+- Production D1 ยัง0ตารางและ onlineยังปิด; ไม่อ้างว่าเล่นออนไลน์หรือ Googleจริงพร้อมจากผลเข้า Legacy
+
+## Private DO replay: deploy และผลวัดจริง
+
+- Admin PR #2 ผ่าน CI `48816191052` แล้วรวม main `5df88338bbbc723ef289a688f4ac76d71a315028`;97Node,36console/login,158layout/detail,7viewports×2engines และ3dry-runs ผ่าน
+- Staging build `a13cafae-8a75-47fe-8a7f-3a6cb8f75efa` สำเร็จ; Worker version `5ab08ef6-4311-4ad7-b53f-13e504b82922` พร้อม private BattleReplayHelper/SQLite binding ใช้กุญแจ/สิทธิ์เดิม ไม่มี paid CPU setting
+- ใช้ owner sessionจริงผ่าน UI: starter run `dd02149c-ff7b-4b36-bb6c-d9351ce09198` start+60ticks; mixed1010 `ac224249-3508-4880-9134-e6d7aa516ccb` start+11×120 ถึง1320ticks; terminal starter `92eb6a8c-46cc-4b54-a245-56599bc1a6f4` start+6×120 จบclearที่710ticks รวม21POSTสำเร็จ backenddurable-object ทั้งหมด ไม่มี live successful-receipt retry เพราะ UI ไม่เปิดปุ่มนั้นหลังsuccess; กรณีดังกล่าวมีหลักฐาน local เท่านั้น
+- Exportจริง61,592bytes SHA256 `9840ed7c3a9ee504dfca454b040c20ca4ade857bf9a8b9b2737c2ebfc32b216d` เวลา15:49:17.677Z; actual request series15:47:31.218Z–15:49:06.275Z
+- Cloudflare invocation table ช่วง15:47–15:50Z: front22success(21POST+1metadataGET), helper21success, errors0ทั้งคู่; helper event ยืนยัน executionModel=durableObject, entrypoint=BattleReplayHelper และ versionตรง
+- Front POST21: CPU5–21ms/P50=9/P95=13; ชุดเปรียบเทียบ14คำขอ CPU8–21ms/P50=9/P95=15.8 เทียบเดิม12–42/P50=18.5 แต่ยังมี5/14เกินเป้าหมาย10ms จึง **ยังไม่ผ่าน gate**; terminal7คำขอ CPU5–9ms/P50=6
+- Helper CPU21คำขอ11–30ms/P50=19 เป็นงบของ Durable Objectแยกจาก front ไม่เอาเกณฑ์10msไปตัดสินhelper; front wall1453–1962ms/P50=1532 ไม่ใช่CPU
+- Harness route D1รวม266reads/74writes; comparison14=175/50 เทียบเดิม126/36; terminal7=91/24 ไม่รวม auth/settings middleware และไม่ใช่ต้นทุน player reward transaction
+- Refresh dashboardหลังจบยัง4commands/0verifiedwaves/เงินเข้าออก0/เพชรเข้าออก0; fixture ไม่เพิ่ม rewardผู้เล่น ตัวเลขCPUมาจากตารางDashboardที่อ่านจริง ไม่ใช่TelemetryAPI export และไม่อ้างว่าจับคู่ request IDs ทุกคำขอแล้ว
+- ข้อมูลสรุป14ชุดแรกและขนาดcheckpointตรงbaselineทุกค่า แต่ browser/servermath parity, rendered-player transport, atomicplayer reward, reconnect และงบจริงทั้งหมดของplayerยังเป็นgateแยก; BATTLES_ENABLED/LEADERBOARD_ENABLEDคงfalse
+
+
+## เก็บค่ากำหนดผู้ดูแลที่ค้างในเกม — 11 ธันวาคม 2026 23:00–23:02 น.
+
+- ตรวจ source main09dadf4 แล้ว `ADMIN_IDENTITIES` ไม่มี runtime consumer ในเกม จึงถอดเฉพาะ binding ชื่อนี้จาก game Production และ Staging ผ่าน Cloudflare Dashboard; ไม่เปลี่ยน OAuth credentials, `ALLOWED_IDENTITIES`, Turnstile หรือ player session
+- Production cleanup version `a3e5ef00-b720-4968-9f24-79446c60e6d8`, Ready/traffic100% เวลา16:00:49Z; ต่อจาก runtime deployment6ad91bd8 โดยไม่เปลี่ยน content3
+- Staging cleanup version `fef0478d-e431-465c-a04b-d13b8aa45dbe`, Ready/traffic100% เวลา16:01:27Z; runtime table ไม่มี `ADMIN_IDENTITIES` แล้วทั้งสอง environment
+- Reload Staging จริงหลัง cleanup ผ่านการตรวจ signed content3 และเข้าออนไลน์โดยไม่มี provider/Turnstile ซ้ำ: ชื่อวุฒิ, Player ID `3d1b547d-2c72-4983-ae15-e24015d9a3ce`,100เหรียญ/3เพชร; Profile→บัญชีออนไลน์ยืนยัน GitHub identity เดิม
+- Cron ที่เหลือในเกมเป็น bounded player-data retention (`server/index.js` → `Repository.purgeExpired`) ไม่ใช่ owner backup/control; immutable migrations/role columns เก่าเก็บไว้และไม่มีการให้สิทธิ์จากคอลัมน์เหล่านั้น
+- Admin main5df หลัง merge ผ่าน CI `48817014903`; Game main09 หลัง merge กำลังจบ shard iPad1 ใน run48818390321 ณ ตอนบันทึกนี้ โดย PR head a4 ผ่านครบ8jobsแล้ว
+
+
+## CI image เพื่อแก้ dependency installation stall
+
+- หลัง merge run48818390321 ผ่าน unit และ5 browser shards แล้ว แต่ iPad1ยังค้างที่ `playwright install --with-deps webkit` มากกว่า10นาทีก่อนเริ่มทดสอบ; ก่อนหน้านี้ run48811972918 เคยใช้เวลาติดตั้ง WebKit dependencies7นาที59วินาทีจนเหลือเวลาทดสอบไม่พอ
+- เตรียม browser jobs ใช้ Microsoft Playwright official `v1.65.2-noble` ตรง package-lock โดย pin OCI digest `sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5`; ตรวจ registry manifest HTTP200 และมีlinux/amd64+arm64จริงก่อนใช้
+- คง20นาที,6shards,tests/assertions,content-signature checks,strict fan-in และ Node24เดิม; เพิ่ม image/package equality guard และใช้ browser binaries ที่มากับimage ไม่มีการติดตั้ง apt ทุกshard
+- เอกสารทางการ: https://playwright.dev/docs/next/docker และ https://playwright.dev/docs/ci ; ผล CI ของimageใหม่นี้ต้องตรวจแยกจากผลa4ที่ผ่านแล้ว
