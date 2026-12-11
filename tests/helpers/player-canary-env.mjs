@@ -30,7 +30,7 @@ export async function localPlayerCanary({ env: changes = {} } = {}) {
   modules['canary-test-entry.mjs'] = { type: 'esm', contents: `
     import { createApp } from './server/index.js';
     export { PlayerReplayHelper } from './worker/player-replay.mjs';
-    let clock = ${CANARY_TIME}, mode = null, calls = 0, lastWire = null, overrides = {}, pair = [], held = [], telemetry = [];
+    let clock = ${CANARY_TIME}, mode = null, calls = 0, lastWire = null, overrides = {}, pair = [], held = [], telemetry = [], receiptQueries = 0;
     const app = createApp({ now: () => clock, logCanary: record => {
       if (mode === 'telemetry-failure') throw Error('Fixture logger failure');
       telemetry.push(record);
@@ -44,7 +44,7 @@ export async function localPlayerCanary({ env: changes = {} } = {}) {
         if (value.env) Object.assign(overrides, value.env);
         return Response.json({ now: clock });
       }
-      if (path === '/__fixture/stats') return Response.json({ calls, lastWire, now: clock, held: held.length, telemetry });
+      if (path === '/__fixture/stats') return Response.json({ calls, lastWire, now: clock, held: held.length, telemetry, receiptQueries });
       if (path === '/__fixture/release') {
         const pending = held; held = []; for (const release of pending) release();
         return Response.json({ released: pending.length });
@@ -52,7 +52,10 @@ export async function localPlayerCanary({ env: changes = {} } = {}) {
       const selectedMode = mode, player = request.headers.get('X-Player-ID');
       const activeEnv = { ...env, ...overrides };
       const db = env.DB;
-      activeEnv.DB = { prepare: sql => db.prepare(sql), async batch(statements) {
+      activeEnv.DB = { prepare: sql => {
+        if (sql === 'SELECT id,intent_hash,command,result_json,result_revision,created_at FROM transactions WHERE player_id=? AND idempotency_key=?') receiptQueries++;
+        return db.prepare(sql);
+      }, async batch(statements) {
         if (selectedMode === 'before-reserve-identity') {
           await db.prepare('DELETE FROM auth_identities WHERE player_id=?').bind(player).run(); mode = null;
         }

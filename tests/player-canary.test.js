@@ -252,3 +252,31 @@ test('private canary telemetry has fixed bounded fields, full-request D1 counts,
   success(await owner.action('abandon', command(3, { battleId: started.battle.battleId })));
   assert.equal((await env.stats()).telemetry.length, 2, 'closed-scope recovery intentionally emits no new canary telemetry');
 });
+
+test('permitted public battle actions read the receipt once on the uncontended path and preserve closed-scope recovery', { timeout: 90000 }, async t => {
+  const env = await localPlayerCanary(); t.after(env.close); const owner = await env.seed();
+  async function once(action, body) {
+    const before = (await env.stats()).receiptQueries;
+    const result = success(await owner.action(action, body));
+    assert.equal((await env.stats()).receiptQueries - before, 1, action + ': only the coordinator reads the receipt');
+    return result;
+  }
+  const body = command(0, { options: {} }), started = await once('start', body);
+  const calls = (await env.stats()).calls;
+  assert.equal((await once('start', body)).replayed, true);
+  assert.equal((await env.stats()).calls, calls);
+  await env.control({ now: CANARY_TIME + 2000 });
+  const cp = command(started.revision, { checkpoint: checkpoint(await owner.battle()) });
+  const progressed = await once('checkpoint', cp);
+  const resume = command(progressed.revision, { battleId: started.battle.battleId });
+  const resumed = await once('resume', resume);
+  assert.equal(resumed.revision, 3);
+  const before = await owner.record(), helperCalls = (await env.stats()).calls;
+  await env.control({ env: { PLAYER_BATTLE_CANARY_ENABLED: 'false' } });
+  assert.equal(success(await owner.action('resume', resume)).replayed, true);
+  assert.equal((await owner.action('checkpoint', command(3, { checkpoint: checkpoint(await owner.battle()) }))).value.error.code, 'BATTLE_CANARY_CLOSED');
+  assert.deepEqual(await owner.record(), before);
+  assert.equal((await env.stats()).calls, helperCalls);
+  assert.equal(await count(env, 'transactions', owner.id), 3);
+  assert.equal(await count(env, 'leaderboard', owner.id), 0);
+});
