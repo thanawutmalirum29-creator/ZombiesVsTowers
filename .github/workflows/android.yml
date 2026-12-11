@@ -49,7 +49,7 @@ jobs:
             echo 'ERROR: a release built without the owner signing identity.'
             exit 1
           fi
-          if ! rg -q 'Release signing inputs are missing' "$RUNNER_TEMP/release-guard.log"; then
+          if ! grep -Fq -- 'Release signing inputs are missing' "$RUNNER_TEMP/release-guard.log"; then
             cat "$RUNNER_TEMP/release-guard.log"
             exit 1
           fi
