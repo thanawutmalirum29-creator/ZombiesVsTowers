@@ -10,6 +10,32 @@
 
 Battle ID, seed, hash และเวลาไม่ถูกใช้เป็นหลักฐานให้รางวัลด้วยตัวเอง Client ส่งได้เฉพาะคำสั่ง focus/ยกเลิก focus, โหมดเล็งป้อม, ความเร็วที่บัญชีปลดล็อก และถอนกำลัง Server กู้ checkpoint ของตัวเองแล้วเดินเครื่องต่อสู้จริง จึงได้ kill order, HP, ความเสียหาย, ผลแพ้ชนะ และ active play time โดยไม่รับค่าพวกนี้จากผู้เล่น
 
+### ผลจบเวฟผู้เล่นจริงบน content5 — 12 ธันวาคม 2026 เวลา01:00น.
+
+Staging owner canaryจบหนึ่งเวฟจริง: clearที่tick683/checkpoint6/3kills บัญชีเงิน100→120,เพชร3,EXP6,wave2,revision4→12 D1มีหนึ่งbattle/หนึ่งstart/หกcheckpoint/หนึ่งresume/ไม่มีabandon มี8canaryreceiptsเพิ่มจาก4เดิม รวม12unique receipts/12unique resultrevisions ไม่มีrevisionstepผิดและactivebattle0 หลังreloadตรวจ01:00:43.597น.ข้อมูลทุกฟิลด์ยกเว้นเวลาสังเกตตรงกับ01:00:07.720น. ไม่มีการจ่ายเงินหรือสร้างรอบซ้ำ Leaderboardยัง0และpublicgatesยังfalse
+
+**ผ่านการจบรอบ/บันทึกรางวัล/กู้กลางรอบ/reloadของบัญชีเดียวบนbrowserเดียวตามที่สังเกต** ไม่เท่ากับlive deliberate duplicate-terminal request,หลายอุปกรณ์,ทุกscenario,publicleaderboardหรือcapacity ข้อมูลก่อน/หลังอ่านด้วยboundedread-onlyqueryและcomplete=true ไม่อ่านsecret/token/commandbodyมาทำรายงาน
+
+CPUที่สังเกตจริง frontstart23ms,checkpointแรก27ms,checkpointสอง24ms,resume9ms;wall3167ms/2922ms/ประมาณ2.98s/ประมาณ2.19sตามลำดับ Startและสองcheckpointเกิน10msทั้ง3ตัวอย่าง Full-route D1start36reads27writes และcheckpointแรก46reads20writesเป็นสองsample ไม่ใช่ยอดทั้งเวฟ การวัดนี้ไม่ผ่านงบเพื่อเปิดทั่วไป
+
+เพิ่มnaturalRAFtest-onlyregressionของsignedcontent5 ใช้localHTTP/workerd/DO/D1และseededprovider-sessionfixture ผ่านdesktop1/1ใน31s clearคนละseedที่tick702/14.421sหลังยืนยัน ไม่เร่งนาฬิกาbrowser/gameหรือmanualkernelstep การforegroundnotificationเป็นsyntheticและระบุชัดเจน SourceframeClock/verificationเดิมไม่เปลี่ยน ผลนี้ช่วยตรวจว่าstart/autoplay-OFFไม่ได้ค้างถาวรในสภาพแวดล้อมที่ทดสอบ ไม่ใช้แทนผลCloudflareหรือสรุปสาเหตุความช้าของcloudbrowser
+
+### หลักฐานผู้เล่นจริงบน content5 — 12 ธันวาคม 2026 เวลา00:50น.
+
+Game PR6/main67ผ่าน8jobsทั้งสองrun และใช้ต้นไม้ `ed17a67cc67d831be0178979442e41f1a2f1a6c3` เดียวกัน จำนวนจากPRlogsคือ370Node/336E2E/16signed-browser พร้อมboundedexactparity Publiccompiled/env/DBbattleและleaderboardยังปิด Googlegateคงเดิม
+
+เปิดเฉพาะStaging owner canary48ชั่วโมง 12ธันวาคม00:30–14ธันวาคม00:30น.ไทย บนruntime `3c029aa3-c503-4d72-aac1-5a4f140ea517` พร้อมprivatePlayerReplayHelper ส่วนsourceยังdefaultsปิด การเปลี่ยนruntimeenvironmentไม่ใช่fenceย้อนหลังของinvocationที่เริ่มไปแล้ว
+
+| Gate | หลักฐาน ณ00:50น. | ข้อสรุป |
+| --- | --- | --- |
+| Full player start/checkpoint | บัญชีจริงหนึ่งราย,หนึ่งbattle/หนึ่งstart,สองcheckpointถึงtick240/sequence2,receiptuniqueและrevision4→7 | ผ่านเส้นทางที่สังเกต ไม่ใช่ผลจบรอบ |
+| Reload/reconnect | signedloadercontent5กลับบัญชีเดิม;normalUIกู้battleเดิม,หนึ่งresume,revision8,ไม่สร้างstartที่สอง | ผ่านbrowserเดิม;ยังไม่ใช่หลายเครื่อง |
+| Full player reward | 100เหรียญ/3เพชร/0killยังไม่เปลี่ยน ณ00:50:37.530น. | ยังรอterminalsettlementจริง |
+| Ranking isolation | D1rankทั้งฐาน0ก่อน/หลัง,publicflagsfalse,canaryscopeไม่มีอันดับ | ผ่านข้อห้ามในsampleนี้;publicleaderboardยังไม่เปิด |
+| Full request CPU/D1 | startHTTP200 CPU23ms/wall3167ms;fronttelemetry36reads/27writes/latency3153ms | เกินเป้าหมายCPU10ms;หนึ่งsampleไม่ใช่capacityproof |
+
+Cloudbrowserมีภาพ/บันทึกcheckpointที่เดินต่อจริงหลังการสังเกตtick0ครั้งแรก จึงไม่มีหลักฐานว่าหน้ายืนยันทำให้ค้างถาวร ความช้ายังไม่ใช่เหตุผลให้ปิดCSRF,ลดการตรวจcheckpoint,หรือเปลี่ยนframe-clockกันเวลาข้าม เงื่อนไขเปิดpublicยังคงไม่ผ่าน ดูบันทึกอัปเดตถัดไปใน [ONLINE_MASTER_PROGRESS_TH.md](../ONLINE_MASTER_PROGRESS_TH.md)
+
 ### ชุดผู้เล่น Staging ที่ตรวจในเครื่อง — 12 ธันวาคม 2026
 
 Private `PlayerReplayHelper` ย้ายงาน replay ไป SQLite Durable Object ที่ไม่มีpublicrouteและไม่เก็บบัญชีผู้เล่นในstorage ส่วน front ยังตรวจผลและเป็นผู้ทำ D1 transaction ของบัญชีพร้อมreceipt/checkpoint/รางวัล การแยกนี้ยังไม่ใช่หลักฐานว่า CPU ของfrontผ่านFreebudget ดู [PLAYER_REPLAY_DO_TH.md](PLAYER_REPLAY_DO_TH.md)
