@@ -53,6 +53,26 @@ test('reconnect stays paused until both account and battle synchronizers complet
   assert.equal(await item.page.evaluate(() => window.readyCount), 1);
 });
 
+test('a restored Online document reloads and rechecks live health before allowing play', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install();
+  item.setOnline(false);
+  const navigated = item.page.waitForEvent('framenavigated', { predicate: frame => frame === item.page.mainFrame() });
+  await item.page.evaluate(() => {
+    window.cachedDocumentMarker = 'old-online-document';
+    setTimeout(() => {
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    }, 0);
+  });
+  await navigated;
+  await item.page.waitForFunction(() => !document.getElementById('contentRetry').hidden);
+  assert.equal(await item.page.evaluate(() => window.cachedDocumentMarker), undefined);
+  assert.equal(await item.page.locator('#contentGate').isVisible(), true);
+  assert.equal(await item.page.locator('#deployBtn').isDisabled(), true);
+  assert.equal(await item.page.getAttribute('html', 'data-game-ready'), null);
+  assert.match(await item.page.locator('#contentMessage').innerText(), /Online Alpha ยังไม่พร้อม/);
+});
+
 test('a corrupt cached game file fails closed and cannot fall back to unsigned network bytes', { timeout: 60000 }, async t => {
   const item = await browserFixture(t); await item.open(); await item.install();
   const result = await item.page.evaluate(async hash => {

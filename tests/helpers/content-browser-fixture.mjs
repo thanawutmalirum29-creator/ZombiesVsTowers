@@ -23,7 +23,10 @@ export async function browserFixture(t) {
   async function setContent(sequence, { failBoot = false, large = false } = {}) {
     const main = `export async function init() { ${failBoot ? 'throw new Error("Synthetic signed runtime failure");' : `document.documentElement.dataset.gameReady = '${sequence}'; document.getElementById('deployBtn').disabled = false; document.getElementById('appShell').inert = false;`} }`
       + (large ? '/*' + 'x'.repeat(650000) + '*/' : '');
-    fixture = await testRelease(identity, { sequence, values: { '/scr/main.js': main, '/assets/game.css': `body { background: #${sequence}01010; }` } });
+    // Reproduce the real game's later-loaded base dialog rule. The trusted gate
+    // must remain visible after game styles arrive, including on reconnect.
+    fixture = await testRelease(identity, { sequence, values: { '/scr/main.js': main,
+      '/assets/game.css': `.overlay { display: none; position: fixed; z-index: 50; } body { background: #${sequence}01010; }` } });
   }
   await setContent(1);
   const server = createServer((req, res) => {

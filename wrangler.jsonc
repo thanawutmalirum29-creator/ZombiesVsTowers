@@ -38,7 +38,7 @@
       "name": "zombiesvstowers-staging",
       "vars": {
         "ENVIRONMENT": "staging",
-        "ONLINE_ENABLED": "false",
+        "ONLINE_ENABLED": "true",
         "REGISTRATION_OPEN": "false",
         "BETA_ONLY": "true",
         "MAINTENANCE": "false",

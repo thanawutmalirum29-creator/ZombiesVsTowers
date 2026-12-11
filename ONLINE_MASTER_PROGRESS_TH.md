@@ -113,3 +113,23 @@ Production ยังไม่เปิดรับสมัครทั่วไ
 - สร้าง Turnstile Managed widget แยก production: sitekey `0x4AAAAAAGq0OkYeT2usaQgW`, จำกัด hostname ของ production เท่านั้น, pre-clearance ปิด
 - Production Worker เก็บ `TURNSTILE_SECRET_KEY`, `ADMIN_IDENTITIES`, `ALLOWED_IDENTITIES` แบบ Secret สำเร็จ; owner identity ใช้ `github:294042780`
 - ค่าข้างต้นเป็นการเตรียมบริการเท่านั้น ยังไม่เปิด online/registration/battles/leaderboard และยังไม่ migration production
+
+## Staging migration จริงและ branch สำหรับเผยแพร่
+
+- เปิด PR #3: <https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/pull/3>, branch `feature/github-online-alpha`, initial HEAD `41f2bf5e806cd96c1ccf6ccca12617873ccaa90f`; Git tree `d14d8f4cdd33748ee70892e919a625476ca2928e` ตรงกับ snapshot ที่ตรวจในเครื่อง
+- Cloudflare staging เปลี่ยน source branch เป็น `feature/github-online-alpha` และบันทึกแล้ว; production ยังคง `main`
+- Migration run <https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48793792399> สำเร็จ: encrypted backup artifact finalize เวลา 20:37:33 ประเทศไทย ก่อนเริ่ม migrations เวลา 20:37:36; `0001`, `0002`, `0003` สำเร็จทั้งหมด
+- ตรวจ backup ที่ดาวน์โหลดจริง: ถอดรหัส RSA-OAEP/AES-GCM ด้วยกุญแจเดิมได้, restore ใน SQLite ชั่วคราวแล้ว `integrity_check=ok`, ไม่มี foreign-key violations; dump ก่อน migration แรกมี 0 ตาราง จึงยังไม่ใช่หลักฐานการกู้บัญชีผู้เล่น
+- เก็บไฟล์ `zvt-staging-before-migrations-48793792399.zvtbackup` ให้เจ้าของแล้ว; SHA-256 `82d9b5626c66fd1936c1121369b0fd969c955d277c4564d618ebb912b3a276d6`; ไม่อัปโหลด plaintext/private key
+- Post-migration restore-check <https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48794328100> สำเร็จ; ดาวน์โหลดและถอดรหัส artifact จริงแล้วได้ 19 ตาราง, migrations ครบ 3 รายการ, integrity `ok`, foreign-key violations 0; players/player_state/auth_identities/transactions ยัง 0 ทั้งหมด จึงเป็นหลักฐานกู้ schema ว่าง ไม่ใช่เซฟผู้เล่นที่มีข้อมูล
+- เก็บไฟล์ `zvt-staging-after-migrations-48794328100.zvtbackup` แล้ว; SHA-256 `7e50072d7854bfda099ba58042476065ea013e763251a2da273019692f225985`
+- เตรียมเปิด `ONLINE_ENABLED=true` เฉพาะ staging หลัง migration สำเร็จ; คง `BETA_ONLY=true`, `REGISTRATION_OPEN=false` และ allowlist/admin เฉพาะเจ้าของ จึงไม่ใช่เปิดรับสมัครทั่วไป และ battle/leaderboard ยังปิด
+- Game checks รอบแรก `48793432642`: Unit/build/Cloudflare ผ่าน แต่ desktop/mobile shard 2 พบ content overlay ถูก stylesheet เกมซ่อน จึงแก้ specificity และ selectors ของ fixtures; focused startup/zoom 8/8 และ Chromium SW/IndexedDB 6/6 ผ่านหลังแก้ ต้องรอ CI ของ HEAD ใหม่ก่อนรวม PR
+- ตรวจเพิ่มเติมพบ Legacy BFCache ถูก bootstrap สั่ง reload จนทดสอบเสียงหลังกลับเข้าเกมไม่ผ่าน; แก้ให้ Legacy ที่ init เสร็จเก็บ heap/audio ส่วน Online และ startup ที่ยังไม่เสร็จยังกลับผ่าน live gates; focused startup/zoom/audio 10/10 และ SW/IndexedDB 7/7 ผ่าน
+- Wrangler export เคยพิมพ์ URL ชั่วคราวสำหรับ SQL ลง private job log ของสองรอบที่ยังไม่มีผู้เล่น; แก้ export subprocess ให้เก็บและทิ้ง stdout/stderr พร้อม generic error เพื่อไม่เก็บ URL นี้ในรอบต่อไป; backup regression 3/3 ผ่าน ไม่ลบประวัติเดิม
+- แก้ scheduled backup ให้เลือก `STAGING` credential prefix เมื่อไม่มี workflow inputs ตามเวลาอัตโนมัติ; production ยังคงต้องเลือกโดยผู้ดำเนินการ
+
+## งานแอดมินที่เจ้าของเพิ่ม
+
+- รับคำสั่งย้าย <https://github.com/tanawutmalirum29-ux/zbVStwpre> ไปบัญชีใหม่ พร้อมปรับปรุง/deploy หน้าแอดมินและพรีวิวหลายขนาดจอ
+- ตรวจ source main ที่ `c4a08e088840ec4e49f5b599ea05d0c138e2fec4`; งานย้าย/ปรับปรุงกำลังดำเนินต่อ ต้องใช้สิทธิ์เจ้าของและ API ที่มีการตรวจสอบจริงสำหรับคำสั่งเซิร์ฟเวอร์

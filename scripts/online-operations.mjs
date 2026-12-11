@@ -15,7 +15,7 @@ validateBackupKey(process.env.BACKUP_PUBLIC_KEY);
 await import('./configure-online.mjs');
 const configPath = fileURLToPath(new URL('../wrangler.online.json', import.meta.url));
 const wrangler = fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url));
-const run = args => execFileSync(process.execPath, [wrangler, ...args, '--config', configPath, ...(environment === 'staging' ? ['--env', 'staging'] : [])], { stdio: 'inherit', timeout: 240000 });
+const run = (args, stdio = 'inherit') => execFileSync(process.execPath, [wrangler, ...args, '--config', configPath, ...(environment === 'staging' ? ['--env', 'staging'] : [])], { stdio, timeout: 240000 });
 await mkdir(new URL('../operation-output/', import.meta.url), { recursive: true });
 const backupPath = fileURLToPath(new URL('../operation-output/database.sql', import.meta.url));
 if (operation === 'migrate') {
@@ -28,7 +28,14 @@ if (operation === 'migrate') {
 } else {
   // The export can briefly block the DB. The owner must announce/enable
   // maintenance before a production migration, then check the backup.
-  run(['d1', 'export', database, '--remote', '--output', backupPath]);
+  // Wrangler prints a temporary bearer URL for the plaintext SQL export.
+  // Capture both streams, including on failure; never attach the original
+  // child-process error, whose stdout/stderr can contain that private URL.
+  try {
+    run(['d1', 'export', database, '--remote', '--output', backupPath], ['ignore', 'pipe', 'pipe']);
+  } catch {
+    throw Error('Database export failed. Provider output was suppressed to protect private download URLs.');
+  }
   const encrypted = encryptBackup(await readFile(backupPath), process.env.BACKUP_PUBLIC_KEY);
   await writeFile(new URL('../operation-output/database.zvtbackup', import.meta.url), JSON.stringify(encrypted));
 }

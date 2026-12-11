@@ -767,7 +767,7 @@ test("game blocks zoom, native long-press menus and copying without blocking reg
 test("zoom lock is active before boot assets load and recovers to one scale", async ({ page, browserName, hasTouch }) => {
   let release;
   const hold = new Promise(resolve => { release = resolve; });
-  await page.route("**/scr/boot.js", async route => { await hold; await route.continue(); });
+  await page.route("**/assets/content-loader/bootstrap.js", async route => { await hold; await route.continue(); });
   try {
     await page.goto("/", { waitUntil: "commit" });
     await expect(page.locator("html")).toHaveAttribute("data-interaction-lock", "ready");

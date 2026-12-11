@@ -18,7 +18,7 @@ const cleanup = document.getElementById("contentCleanup");
 const persist = document.getElementById("contentPersist");
 const legacy = document.getElementById("contentLegacy");
 const store = new ContentStore();
-let managed = false, runtimeStarted = false, blocked = false, busy = false, recovery = null, reloadRequired = false;
+let managed = false, runtimeStarted = false, startupComplete = false, blocked = false, busy = false, recovery = null, reloadRequired = false;
 let activeRelease = null, candidate = null, previousId = null;
 
 function showGate(heading, body) {
@@ -121,6 +121,10 @@ async function launch() {
   const entry = document.getElementById("contentAlphaEntry");
   entry.hidden = managed; entry.addEventListener("click", () => { try { requestOnline(); } catch (error) { showFailure(error); } });
   await init({ signal: startup.signal });
+  startup.signal.throwIfAborted(); startupComplete = true;
+  // A completed Legacy document can keep its heap/audio through BFCache. Online
+  // returns must re-enter the verified startup and account/battle recovery path.
+  if (!managed) window.removeEventListener("beforeunload", abortDepartingStartup);
 }
 function blockNetwork(error) {
   if (!managed || startup.signal.aborted) return;
@@ -282,8 +286,13 @@ document.addEventListener("visibilitychange", () => {
 navigator.serviceWorker?.addEventListener("message", event => {
   if (event.data?.type === "ZVT_CONTENT_INVALID" && managed) blockNetwork(new ContentError("CACHE_INCOMPLETE", "ชุดเนื้อหาในเครื่องไม่ครบ กรุณาโหลดใหม่เพื่อตรวจและดาวน์โหลดไฟล์ที่ขาด"));
 });
-window.addEventListener("beforeunload", () => startup.abort());
-window.addEventListener("pagehide", () => startup.abort());
+function abortDepartingStartup() {
+  if (!managed && startupComplete) return;
+  if (managed) blockNetwork(new ContentError("RESUMING", "ตรวจเซิร์ฟเวอร์และซิงก์ข้อมูลก่อนกลับเข้าเกม…"));
+  startup.abort();
+}
+window.addEventListener("beforeunload", abortDepartingStartup);
+window.addEventListener("pagehide", abortDepartingStartup);
 window.addEventListener("pageshow", event => { if (event.persisted && startup.signal.aborted) location.reload(); });
 
 if (preference() === "online" || location.hash === "#alpha") prepare();

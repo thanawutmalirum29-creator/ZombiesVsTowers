@@ -1,6 +1,8 @@
 [data-content-await] { visibility: hidden; }
 .content-loader-gate[hidden] { display: none !important; }
-.content-loader-gate {
+/* Game dialog styles load later and set .overlay to display:none. Keep this
+   controlled gate visible whenever its own hidden attribute is absent. */
+.overlay.content-loader-gate {
   position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center;
   justify-content: center; padding: 18px; overflow-y: auto; color: #eef3df;
   background: rgba(8, 12, 10, .96); font: 16px/1.55 system-ui, sans-serif;
