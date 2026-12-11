@@ -286,6 +286,14 @@ test("the arena timer ends Speedrun mid-wave without retreating the campaign", a
   await selectFirstSlot(page);
   await page.locator("#towerList button").first().click();
   await page.locator("#startWaveBtn").click();
+  // Page-lock registration precedes the start transaction. Inject elapsed
+  // time only after the acknowledged wave has established its deadline.
+  await expect.poll(() => page.evaluate(async () => {
+    const { state } = await import("/scr/core/state.js");
+    return !state.waveStarting && state.waveOutcome === "active" &&
+      state.challengeSession?.id === "speedrun" &&
+      Number.isFinite(state.challengeSession.waveDeadline);
+  })).toBe(true);
   await page.evaluate(async () => {
     const { recordPlayTime } = await import("/scr/core/playTime.js");
     for (let n = 0; n < 3; n++) recordPlayTime(15);
