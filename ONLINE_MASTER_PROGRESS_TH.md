@@ -23,9 +23,9 @@
 | Digital Asset Links | JSON พร้อม app certificate เดิมเท่านั้น | PR #2 รวมและ deploy ทั้งสอง Worker แล้ว | HTTP 200 / application/json จาก URL production และ staging; package/fingerprint ตรงของเดิม | ยังต้องทดสอบ association บน Android จริง |
 | GitHub Login | auth-code + PKCE S256 + state ใช้ครั้งเดียวผูกเบราว์เซอร์; ใช้ GitHub numeric ID | OAuth Apps แยก production/staging; เก็บ Secret แยกใน Worker แล้ว | Node/D1/UI ทดสอบภายในผ่าน; ยังไม่ login ผ่าน GitHub จริง | ห้ามนับ provider mock เป็นผล login จริง |
 | Google Login | เก็บโค้ดเดิมไว้ ซ่อนเมื่อไม่พร้อม | Google Cloud Console HTTP 403; ไม่ใช้เป็นเงื่อนไขขวาง GitHub | ยังไม่ผ่าน provider จริง | เพิ่มภายหลัง |
-| D1/Backup/Admin | ต่อ provider identities, admin/allowlist และ backup-first workflow เดิม | สร้าง D1 แยก 2 ฐาน; staging secret/allowlist/Turnstile และ backup variables พร้อม | ตรวจทรัพยากรจริงแล้ว; ยังไม่ migration หรือทดสอบ Cloud Save | ต้อง export+upload encrypted backup ก่อน migration; production operations credential ยังติดข้อจำกัด scope |
+| D1/Backup/Admin | ต่อ provider identities, admin/allowlist และ backup-first workflow เดิม | Staging migrations 0001–0003 สำเร็จ; Production ยังไม่ migration | ดาวน์โหลด encrypted backup ทั้งก่อนและหลัง migration แล้ว ถอดรหัส/restore SQLite ชั่วคราวผ่าน; ยังไม่มีข้อมูลผู้เล่น | ยังต้องทดสอบ Cloud Save และ populated-player recovery จริง; production operations credential ยังติดข้อจำกัด scope |
 | Server battle/อันดับ | deterministic kernel ใช้กติกาเดียวกับเกม; checkpoint/reconnect/idempotency/atomic settlement | Gate ยังปิด | Local D1 และ Chromium จริงผ่าน; benchmark local พบฉากหนักอาจเกิน 10 ms | ยังไม่มีผล CPU บน Cloudflare edge; ห้ามใช้ wall time หรือค่า local แทน CPU จริง |
-| Content packs/update | loader/SW/manifest verification, diff download, resume, atomic activation, rollback, storage cleanup | Content signing key แยกจาก APK สร้างและสำรองแล้ว; รอ deploy ชุดออนไลน์ | unit/static/signing และ 6 Chromium SW/IndexedDB tests ผ่าน | รอเซ็น manifest ของชุด runtime สุดท้ายและทดสอบทั้งเกม; cache อาจถูกระบบลบ |
+| Content packs/update | loader/SW/manifest verification, diff download, resume, atomic activation, rollback, storage cleanup | Signed content 1 deploy บน Staging แล้ว; Production ยังใช้รุ่นเดิม | unit/static/signing, full-game fixtures และ 7 Chromium SW/IndexedDB tests ผ่าน; live HTML/manifest ตรงรุ่น | ยังต้องทดสอบ provider/device จริง; cache อาจถูกระบบลบ |
 
 ## Android artifacts ที่ตรวจแล้ว
 
@@ -133,3 +133,22 @@ Production ยังไม่เปิดรับสมัครทั่วไ
 
 - รับคำสั่งย้าย <https://github.com/tanawutmalirum29-ux/zbVStwpre> ไปบัญชีใหม่ พร้อมปรับปรุง/deploy หน้าแอดมินและพรีวิวหลายขนาดจอ
 - ตรวจ source main ที่ `c4a08e088840ec4e49f5b599ea05d0c138e2fec4`; งานย้าย/ปรับปรุงกำลังดำเนินต่อ ต้องใช้สิทธิ์เจ้าของและ API ที่มีการตรวจสอบจริงสำหรับคำสั่งเซิร์ฟเวอร์
+
+## Staging runtime ที่ตรวจจากบริการจริงหลัง HEAD 9dd146f
+
+- วันที่ 11 ธันวาคม 2026 เวลา 20:52–20:57 ประเทศไทย: Cloudflare แสดง active version `8c838b5e-fee7-4b0b-ae07-589ac17d8034` traffic 100%, build `cea3db32-f25a-421b-8676-a413cb2f8f2e` สำเร็จจาก commit `9dd146fd58adb4b1c8dd4068b7119fbdd5041899`
+- `/api/status` จริงตอบ HTTP 200, environment `staging`, `configured=true`, `onlineEnabled=true`, GitHub พร้อม, Google ไม่พร้อม, registration/battles/leaderboard ยังปิด
+- หน้า HTML live SHA-256 `c0f5de21e98f83f8f6b74432d355900c41a2ebfc7217a07b9167f4d24e8738bf` ตรงไฟล์ที่ตรวจ; public manifest bytes SHA-256 `2d5035d3fbdf3712cc0ff870d3abe5b79793eeef28180d52fbc0dc3fdc9bc1dd`, 94,481 bytes (ต่างจาก digest ของ signed manifest payload ตามนิยาม)
+- ส่ง marker ที่ไม่ใช่ความลับใน query ของ `/api/status`; ตรวจ event ใน Cloudflare Observability ของ ray `a684f7af39d6a1f7` พบ URL และ message ตัด query ออกทั้งหมด ไม่มี marker/code/state ใน request URL ที่เก็บ
+- Event เดียวกันแสดง `$workers.cpuTimeMs=4`, `$workers.wallTimeMs=271`; เป็นค่า status request เพียงครั้งเดียว ไม่ใช่ battle CPU benchmark และไม่ใช่หลักฐานผ่าน battle release gate
+- Game checks ของ HEAD นี้คือ run `48795433243`; กำลังตรวจผลครบทุก shard ก่อนรวม PR #3
+- เริ่ม GitHub Importer สำหรับ `thanawutmalirum29-creator/zbVStwpre` แบบ Private และเพิ่ม repository นี้ให้ ChatGPT Connector เฉพาะรายการที่เลือก; ต้องตรวจ SHA/ทุก branch หลัง import จบก่อนนับว่าย้ายประวัติครบ
+
+## การตรวจ GitHub จริงและแก้ startup จากบริการจริง
+
+- Turnstile จริงอนุญาตให้ดำเนินการ แล้ว GitHub แสดง `Public data only` สำหรับ OAuth App ของ Staging; เลือกบัญชีเจ้าของและอนุญาตจริงแล้วกลับสู่ `/?auth=github` โดยไม่มี Session Token ใน URL
+- ยังไม่นับว่า Cloud Save/หลายอุปกรณ์ผ่าน เพราะหลัง callback พบ Service Worker ยังเปิดไม่ได้
+- ตรวจ HTTP จริงพบ Cloudflare Static Assets ตอบ `307` สำหรับ `/index.html` แต่ `/` และ bootstrap assets ตอบ `200`; การ install SW เดิมห้าม redirect จึงล้มเหลว แก้ให้ดึง public root โดยตรงแต่เก็บ cache key `/index.html` เดิม และยังห้าม redirect
+- Chromium SW/IndexedDB 7/7 ผ่านหลัง fixture จำลอง canonical redirect ตามบริการจริง รวม offline Legacy, reconnect, integrity rejection, rollback และ Range resume
+- iPad run `48795433243` ล้มเหลว 3 กรณีเพราะ service worker ของ WebKit ส่ง `/api/status` ข้าม Playwright route mock ไปยัง local server ที่ปิด Online; แก้ fixture เป็น local HTTP API ต้นทางเดียวกับชุด signed content โดยไม่ข้าม SW หรือข้าม assertion เดิม
+- ทั้ง 3 กรณีผ่าน Chromium จริงพร้อมยืนยัน SW คุมหน้าและ status เดินทางถึง fixture มากกว่าหนึ่งครั้ง; ยังต้องรอ iPad/WebKit Actions ของ commit ถัดไป

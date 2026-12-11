@@ -1,6 +1,20 @@
-import { test, expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
 import { createGameService } from "../scr/systems/gameService.js";
 import { readFile } from "node:fs/promises";
+import { createOnlineHttpFixture } from "./helpers/online-http-fixture.mjs";
+
+const test = base.extend({
+  onlineApi: async ({ baseURL }, use) => {
+    let fixture;
+    try {
+      await use(async handler => {
+        if (fixture) throw Error("Create only one local online API per test");
+        fixture = await createOnlineHttpFixture(baseURL, handler);
+        return fixture;
+      });
+    } finally { await fixture?.close(); }
+  },
+});
 
 const config = { environment: "staging", onlineEnabled: true, configured: true, googleClientId: "test-client",
   turnstileSiteKey: "test-site", features: { battles: false, leaderboard: false, purchases: false }, ads: { mode: "OFF" } };
@@ -12,9 +26,9 @@ async function signedContentStatus() {
     apiVersion: manifest.apiVersion, rulesetVersion: manifest.rulesetVersion, contentVersion: manifest.version,
     contentManifestUrl: "/content/manifest.json", endpoints: { state: true, commands: true, battles: false, leaderboard: false } };
 }
-async function openVerifiedOnline(page) {
+async function openVerifiedOnline(page, origin) {
   test.setTimeout(60000);
-  await page.goto("/");
+  await page.goto(origin + "/");
   await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 20000 });
   await page.locator("#contentDownload").click();
   await expect(page.locator("#deployBtn")).toBeEnabled({ timeout: 30000 });
@@ -67,7 +81,7 @@ test("a remembered online account fails closed during an outage until legacy is 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tvz_local_player")).money)).toBe(777);
 });
 
-test("signed-in play uses server state, keeps legacy bytes intact, and sends versioned name changes", async ({ page, context }) => {
+test("signed-in play uses server state, keeps legacy bytes intact, and sends versioned name changes", async ({ page, onlineApi }) => {
   const original = {
     tvz_local_player: JSON.stringify({ name: "Legacy", money: 999999, diamonds: 99999 }),
     tvz_fullsave: "original mirror bytes",
@@ -88,12 +102,13 @@ test("signed-in play uses server state, keeps legacy bytes intact, and sends ver
   let revision = 0, authenticated = true;
   const commands = [];
   const status = await signedContentStatus();
-  await context.route("**/api/**", async route => {
+  const backend = await onlineApi(async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
     if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, config);
     if (path === "/api/auth/session") return json(route, authenticated ?
       { authenticated: true, player: { id: "online-player", name: "Cloud", role: "player" }, csrfToken: "csrf-online" } : { authenticated: false });
+    if (path === "/api/events") return json(route, { events: [], serverTime: Date.now() });
     expect(request.headers()["x-player-id"]).toBe("online-player");
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision, playerId: "online-player" });
     if (path === "/api/query") return json(route, { result: { quests: [] } });
@@ -109,7 +124,9 @@ test("signed-in play uses server state, keeps legacy bytes intact, and sends ver
     if (path === "/api/auth/logout") { authenticated = false; return json(route, { ok: true }); }
     return json(route, { error: { code: "NOT_FOUND", message: "unexpected request" } }, 404);
   });
-  await openVerifiedOnline(page);
+  await openVerifiedOnline(page, backend.origin);
+  expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  expect(backend.requests.filter(request => request.path === "/api/status").length).toBeGreaterThanOrEqual(2);
   await page.getByRole("button", { name: "โปรไฟล์ผู้เล่น", exact: true }).click();
   await expect(page.locator("#profileNameDisplay")).toHaveText("Cloud");
   await page.locator("#editNameBtn").click();
@@ -150,7 +167,7 @@ test("leaderboard names render as text and own-row highlighting uses player IDs"
   expect(await page.evaluate(() => window.nameInjected)).toBeUndefined();
 });
 
-test("staging test ads require opt-in, keep normal rewards, and recover cleanly from no-fill", async ({ page, context }) => {
+test("staging test ads require opt-in, keep normal rewards, and recover cleanly from no-fill", async ({ page, onlineApi }) => {
   await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
   const ads = { mode: "TEST", provider: "mock", dailyLimit: 3, placements: {
     daily_reward_bonus: true, shop_free_reward: true, wave_reward_bonus: true, return_to_base: false,
@@ -160,11 +177,12 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
   const claims = [], providers = [];
   page.on("request", request => { if (/googlesyndication/.test(request.url())) providers.push(request.url()); });
   const status = await signedContentStatus();
-  await context.route("**/api/**", async route => {
+  const backend = await onlineApi(async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
     if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, { ...config, ads });
     if (path === "/api/auth/session") return json(route, { authenticated: true, player: { id: "test-ads-player", name: "Tester" }, csrfToken: "csrf-test" });
+    if (path === "/api/events") return json(route, { events: [], serverTime: Date.now() });
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision, playerId: "test-ads-player" });
     if (path === "/api/commands") {
       const body = request.postDataJSON();
@@ -179,7 +197,7 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
     if (path === "/api/analytics") return json(route, { accepted: true });
     return json(route, { result: {} });
   });
-  await openVerifiedOnline(page);
+  await openVerifiedOnline(page, backend.origin);
   await page.locator("#dailyGift").click();
   await expect(page.locator('[data-ad-placement="daily_reward_bonus"]')).toHaveCount(0);
   await page.locator("#dailyRewardClaimBtn").click();
@@ -212,20 +230,21 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
   expect(claims.map(claim => claim.placementId)).toEqual(["daily_reward_bonus", "shop_free_reward"]);
 });
 
-test("production cannot render mock ad placements even when its supplied config requests TEST", async ({ page, context }) => {
+test("production cannot render mock ad placements even when its supplied config requests TEST", async ({ page, onlineApi }) => {
   await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
   const service = createGameService({ playerId: "production-player", authoritative: true });
   const status = await signedContentStatus();
-  await context.route("**/api/**", async route => {
+  const backend = await onlineApi(async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, { ...config, environment: "production",
       ads: { mode: "TEST", provider: "mock", placements: { shop_free_reward: true } } });
     if (path === "/api/auth/session") return json(route, { authenticated: true, player: { id: "production-player", name: "Production" }, csrfToken: "csrf" });
+    if (path === "/api/events") return json(route, { events: [], serverTime: Date.now() });
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision: 0, playerId: "production-player" });
     return json(route, {});
   });
-  await openVerifiedOnline(page);
+  await openVerifiedOnline(page, backend.origin);
   await page.locator("#workshopBtn").click();
   await expect(page.locator("[data-ad-placement]")).toHaveCount(0);
 });

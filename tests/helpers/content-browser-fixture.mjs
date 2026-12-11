@@ -31,7 +31,10 @@ export async function browserFixture(t) {
   await setContent(1);
   const server = createServer((req, res) => {
     const address = new URL(req.url, 'http://localhost'), path = address.pathname === '/' ? '/index.html' : address.pathname;
-    requests.push({ path, query: address.search, range: req.headers.range || null, cookie: req.headers.cookie || null });
+    requests.push({ path, rawPath: address.pathname, query: address.search, range: req.headers.range || null, cookie: req.headers.cookie || null });
+    // Match the actual Workers Static Assets canonical HTML redirect. The SW
+    // must request the public root without following arbitrary redirects.
+    if (address.pathname === '/index.html') { res.writeHead(307, { Location: '/' }); return res.end(); }
     if (path.startsWith('/api/') || path.startsWith('/auth/')) {
       const value = path === '/api/status' ? statusFor(fixture.release, { onlineEnabled: online, configured: online }) : { private: 'synthetic-account-data' };
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(value));

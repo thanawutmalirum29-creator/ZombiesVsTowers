@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { browserFixture } from './helpers/content-browser-fixture.mjs';
 
-test('real browser installs only a complete signed release and never caches account/API responses', { timeout: 60000 }, async t => {
+test('real browser installs with canonical HTML redirects and never caches account/API responses', { timeout: 60000 }, async t => {
   const item = await browserFixture(t); await item.open();
+  assert.equal(item.requests.some(row => row.rawPath === '/index.html'), false);
+  assert.equal((await fetch(item.origin + '/index.html', { redirect: 'manual' })).status, 307);
   assert.equal(await item.page.locator('#deployBtn').isDisabled(), true);
   assert.match(await item.page.locator('#contentMessage').innerText(), /ดาวน์โหลดเพิ่ม/);
   await item.install(); assert.equal(await item.page.getAttribute('html', 'data-game-ready'), '1');

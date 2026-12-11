@@ -10,7 +10,11 @@ async function cacheBootstrap() {
   // Bootstrap integrity is the HTTPS/SW trust boundary; game packs have a separate pinned signer.
   const responses = [];
   for (const path of BOOTSTRAP_PATHS) {
-    const response = await fetch(path, { credentials: "omit", cache: "no-store", redirect: "error" });
+    // Workers Static Assets canonically redirects /index.html to /. Fetch the
+    // public root directly, while retaining the stable /index.html cache key.
+    // Redirects remain forbidden for every bootstrap response.
+    const requestPath = path === "/index.html" ? "/" : path;
+    const response = await fetch(requestPath, { credentials: "omit", cache: "no-store", redirect: "error" });
     if (!response.ok || response.redirected || /private|no-store/i.test(response.headers.get("Cache-Control") || "")) {
       throw new Error("Public bootstrap could not be cached safely.");
     }
