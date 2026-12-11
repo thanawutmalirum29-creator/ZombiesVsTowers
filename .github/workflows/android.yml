@@ -30,8 +30,10 @@ jobs:
         with:
           node-version: 24
       - uses: gradle/actions/setup-gradle@v4
-      - name: Install exact SDK and build tools
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Install verified Android tools and exact SDK
+        env:
+          ZVT_ANDROID_SDK_ROOT: ${{ runner.temp }}/zvt-android-sdk
+        run: node android/scripts/setup-sdk.mjs
       - name: Validate scripts and public identity
         run: |
           node --check android/scripts/build-release.mjs

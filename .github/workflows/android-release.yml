@@ -24,8 +24,10 @@ jobs:
         with:
           # Never cache release signing configuration or private material.
           cache-disabled: true
-      - name: Install exact SDK and build tools
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Install verified Android tools and exact SDK
+        env:
+          ZVT_ANDROID_SDK_ROOT: ${{ runner.temp }}/zvt-android-sdk
+        run: node android/scripts/setup-sdk.mjs
       - name: Materialize existing owner keystores in temporary storage
         env:
           APP_KEYSTORE_BASE64: ${{ secrets.ZVT_ANDROID_KEYSTORE_BASE64 }}

@@ -25,7 +25,7 @@ An Android update preserves the existing application ID and app-signing identity
 
 The pinned build uses Android Gradle Plugin `8.13.2`, Gradle `8.13`, AndroidX Browser `1.10.0`, SDK `36` and Build Tools `36.0.0`. Use JDK 21 to run the build; Java sources target 17. AGP 8.13 supports API 36.1 and requires Gradle 8.13 or newer and JDK 17 or newer. AndroidX Browser 1.10.0 has minimum API 23. The Gradle distribution and wrapper JAR use the official SHA-256 values; the verification helper also pins the official bundletool `1.18.3` checksum. [AGP compatibility](https://developer.android.com/build/releases/agp-8-13-0-release-notes) · [AndroidX Browser](https://developer.android.com/jetpack/androidx/releases/browser) · [Gradle checksums](https://gradle.org/release-checksums/) · [bundletool](https://github.com/google/bundletool/releases/tag/1.18.3).
 
-Install those Android SDK components with Android Studio's SDK Manager or the official command-line tools, and set `ANDROID_HOME` to that SDK. Then run:
+Install those Android SDK components with Android Studio's SDK Manager or the official command-line tools, and set `ANDROID_HOME` to that SDK. The Linux CI workflows run `scripts/setup-sdk.mjs` to install checksum-verified Google command-line tools and the exact SDK components into runner temporary storage; they do not assume `sdkmanager` is already installed or on the PATH. Then run:
 
 ```sh
 cd android
