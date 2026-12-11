@@ -1,13 +1,16 @@
 // Lifecycle validation and authoritative replay use the actual production
 // combat rules. Public launch stays closed until the documented parity and
 // real edge-budget evidence passes; IDs/checksums alone never authorize loot.
-import { createBattleKernel, KERNEL_SOURCE_HASH } from '../scr/shared/battleKernel.generated.js';
+import { createBattleKernel, KERNEL_SOURCE_HASH, BATTLE_RULESET_VERSION, BATTLE_MATH_VERSION,
+  KERNEL_SNAPSHOT_VERSION, isCurrentKernelSnapshot } from '../scr/shared/battleKernel.generated.js';
 import { createGameService } from '../scr/systems/gameService.js';
-export const BATTLE_RULESET_VERSION = "survival-s2-online-alpha-1";
+export { BATTLE_RULESET_VERSION, BATTLE_MATH_VERSION, KERNEL_SNAPSHOT_VERSION };
 export const BATTLE_VERIFICATION = Object.freeze({
   available: false,
   version: BATTLE_RULESET_VERSION,
   rulesetVersion: BATTLE_RULESET_VERSION,
+  mathVersion: BATTLE_MATH_VERSION,
+  kernelSnapshotVersion: KERNEL_SNAPSHOT_VERSION,
   kernelHash: KERNEL_SOURCE_HASH,
   reason: "BROWSER_PARITY_AND_STAGING_BUDGET_REQUIRED",
   message: "การต่อสู้ออนไลน์กำลังทดสอบความตรงกันและโควตาเซิร์ฟเวอร์ กรุณาเล่นเซฟในเครื่องระหว่างนี้",
@@ -74,11 +77,19 @@ function identity(session, { playerId, ownerSessionId } = {}, { requireOwner = t
 
 function active(session, now) {
   if (!integer(now)) fail("INVALID_SERVER_TIME", "เวลาเซิร์ฟเวอร์ไม่ถูกต้อง", 500);
-  if (session.rulesetVersion !== BATTLE_RULESET_VERSION) {
+  if (session.rulesetVersion !== BATTLE_RULESET_VERSION || session.mathVersion !== BATTLE_MATH_VERSION || session.kernelHash !== KERNEL_SOURCE_HASH) {
     fail("BATTLE_RULESET_CHANGED", "กติกาการต่อสู้เปลี่ยนแล้ว กรุณากู้คืนสถานะ");
   }
   if (session.status !== "active") fail("BATTLE_CLOSED", "การต่อสู้นี้สิ้นสุดแล้ว");
   if (now >= session.expiresAt) fail("BATTLE_EXPIRED", "การเชื่อมต่อรอบนี้หมดอายุ ข้อมูลบัญชียังอยู่");
+}
+
+/** Old snapshots can be read for receipt/abandon recovery, never replayed or
+ * transferred into a new prediction engine under the current ruleset. */
+export function assertBattleReplayCompatible(session) {
+  if (session?.rulesetVersion !== BATTLE_RULESET_VERSION || session.mathVersion !== BATTLE_MATH_VERSION ||
+      session.verificationStatus !== 'server_replay' || session.kernelHash !== KERNEL_SOURCE_HASH || !isCurrentKernelSnapshot(session.kernel))
+    fail('BATTLE_RULESET_CHANGED', 'กติกาการต่อสู้เปลี่ยนแล้ว กรุณาถอนกำลังเพื่อเก็บผลที่ยืนยันแล้ว', 409);
 }
 
 export function assertBattleVerificationReady() {
@@ -121,7 +132,7 @@ export async function createBattleSession({
   if (seed == null) seed = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
   if (typeof seed !== "string" || !/^[a-f0-9]{32}$/.test(seed)) fail("INVALID_BATTLE_SEED", "ข้อมูลสุ่มไม่ถูกต้อง", 400);
   return {
-    schemaVersion: 1, rulesetVersion: BATTLE_RULESET_VERSION,
+    schemaVersion: 1, rulesetVersion: BATTLE_RULESET_VERSION, mathVersion: BATTLE_MATH_VERSION, kernelHash: KERNEL_SOURCE_HASH,
     battleId, playerId, ownerSessionId, playerRevision, revision: 0,
     mode, status: "active", verificationStatus: "unsupported", ownershipEpoch: 1,
     seed, snapshotHash: await digest(snapshotJSON), snapshot: JSON.parse(snapshotJSON),
@@ -203,6 +214,7 @@ export function battleView(session, { playerId, ownerSessionId, now = Date.now()
     battleId: session.battleId, mode: session.mode,
     status: session.status === "active" && now >= session.expiresAt ? "expired" : session.status,
     revision: session.revision, rulesetVersion: session.rulesetVersion,
+    mathVersion: session.mathVersion, kernelHash: session.kernelHash,
     createdAt: session.createdAt, updatedAt: session.updatedAt, expiresAt: session.expiresAt,
     ownedByThisSession: session.ownerSessionId === ownerSessionId,
     ownershipEpoch: session.ownershipEpoch,
@@ -308,8 +320,7 @@ export async function prepareVerifiedBattle({ account, options = {}, randomWords
 
 /** Derives damage, kills, outcome and rewards exclusively from replay. */
 export async function advanceVerifiedBattle(session, submission, { account, ...context }) {
-  if (session.verificationStatus !== 'server_replay' || session.kernelHash !== KERNEL_SOURCE_HASH)
-    fail('BATTLE_RULESET_CHANGED', 'กติกาการต่อสู้เปลี่ยนแล้ว กรุณากู้คืนหรือถอนกำลัง', 409);
+  assertBattleReplayCompatible(session);
   const accepted = await appendCheckpoint(session, submission, context);
   if (accepted.duplicate) return { session, nextState: account, result: null, duplicate: true };
   const replay = await replayKernel(Number.parseInt(session.seed.slice(0, 8), 16), session.snapshot, session.kernel,
@@ -345,6 +356,7 @@ export async function advanceVerifiedBattle(session, submission, { account, ...c
 
 export function verifiedBattleView(session, { includeKernel = false } = {}) {
   const view = { battleId: session.battleId, rulesetVersion: session.rulesetVersion, kernelHash: session.kernelHash,
+    mathVersion: session.mathVersion,
     mode: session.mode, status: session.status, revision: session.revision, ownershipEpoch: session.ownershipEpoch,
     checkpoint: { sequence: session.checkpoint.sequence, tick: session.checkpoint.tick },
     summary: session.summary, expiresAt: session.expiresAt, verified: session.verificationStatus === 'server_replay' };

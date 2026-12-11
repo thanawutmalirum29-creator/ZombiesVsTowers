@@ -69,6 +69,11 @@ jobs:
         env:
           CONTENT_BROWSER: ${{ matrix.browser }}
         run: node --test tests/content-browser.test.js
+      - name: Verify exact battle math in ${{ matrix.browser }} and workerd
+        if: (matrix.project == 'desktop' || matrix.project == 'ipad') && matrix.shard == 1
+        env:
+          BATTLE_PARITY_BROWSER: ${{ matrix.browser }}
+        run: npm run test:battle-parity
       - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2 --reporter=line
       - uses: actions/upload-artifact@v4
         if: failure()

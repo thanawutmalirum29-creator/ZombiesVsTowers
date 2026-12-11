@@ -1,5 +1,5 @@
 import { online, registerBattleTransport, registerOnlineSynchronizer, OnlineError, isOnlineMode } from './onlineTransport.js';
-import { OnlineBattleClient } from './onlineBattleClient.js';
+import { OnlineBattleClient, isCurrentBattleVersion, createBattleVersionError } from './onlineBattleClient.js';
 import { registerBattleDriver } from './battleBridge.js';
 import { state } from '../core/state.js';
 import { Tower } from '../entities/Tower.js';
@@ -74,13 +74,24 @@ function recoveryDialog(error) {
   const buttons = document.createElement('div'); buttons.className = 'button-group';
   const resume = document.createElement('button'); resume.type = 'button'; resume.textContent = 'กู้คืนรอบล่าสุด';
   const leave = document.createElement('button'); leave.type = 'button'; leave.textContent = 'ถอนกำลังจากรอบนี้';
+  const explain = failure => {
+    description.textContent = failure.message;
+    const incompatible = ['BATTLE_RULESET_CHANGED', 'BATTLE_VERSION_MISMATCH', 'BATTLE_KERNEL_VERSION_MISMATCH'].includes(failure.code);
+    const unavailable = failure.code === 'BATTLE_VERIFICATION_UNAVAILABLE';
+    resume.hidden = incompatible || unavailable;
+    note.textContent = incompatible
+      ? 'รอบนี้ใช้กติกาคนละเวอร์ชัน จึงจำลองต่อไม่ได้ ถอนกำลังเพื่อเก็บผลที่ยืนยันแล้วและกลับไปจัดทีม โดยไม่เปลี่ยนเซฟในเครื่อง'
+      : unavailable ? 'การต่อสู้ออนไลน์ยังปิดอยู่ ถอนกำลังเพื่อเก็บผลที่ยืนยันแล้วและกลับไปจัดทีม โดยไม่เปลี่ยนเซฟในเครื่อง'
+      : 'การกู้คืนใช้จุดที่เซิร์ฟเวอร์ยืนยันล่าสุด ผลและรางวัลที่ยืนยันแล้วจะยังอยู่';
+  };
+  explain(error);
   const busy = value => { resume.disabled = leave.disabled = value; };
   resume.onclick = async () => {
     busy(true);
     try {
       await client.retry(); state.settlementError = null; menu.close();
       if (state.planning) await spawnWave(); else { syncView(); terminal(); updateUI(); }
-    } catch (failure) { description.textContent = failure.message; }
+    } catch (failure) { explain(failure); }
     finally { busy(false); }
   };
   leave.onclick = async () => {
@@ -92,7 +103,7 @@ function recoveryDialog(error) {
       await client.abandon(); state.waveOutcome = 'active'; state.planning = false; state.isGameOver = false;
       menu.close(); await failWave(undefined, { reason: 'retreated' }); updateUI();
     }
-    catch (failure) { description.textContent = failure.message; }
+    catch (failure) { explain(failure); }
     finally { busy(false); }
   };
   buttons.append(resume, leave); menu.body.append(description, note, buttons);
@@ -148,7 +159,19 @@ export function installOnlineBattleRuntime() {
         : { leaderboard: data.leaderboard, challengeId: args[0] };
     }
     if (command === 'startWave') {
-      if (!online.config?.features?.battles) throw new OnlineError('การต่อสู้ออนไลน์ยังไม่เปิดระหว่างการตรวจสอบ', 'BATTLE_VERIFICATION_UNAVAILABLE');
+      if (!online.config?.features?.battles) {
+        const unavailable = new OnlineError('การต่อสู้ออนไลน์ยังไม่เปิดระหว่างการตรวจสอบ', 'BATTLE_VERIFICATION_UNAVAILABLE', 503);
+        // A fresh client must still be able to abandon a server-owned old
+        // round while launch is closed. This is one read-only lookup, never a
+        // start/resume/checkpoint request or an automatic Legacy fallback.
+        const current = await online.request('/api/battles/active');
+        if (current.battle) {
+          client.battle = current.battle;
+          const failure = isCurrentBattleVersion(current.battle) ? unavailable : createBattleVersionError();
+          recoveryDialog(failure); throw failure;
+        }
+        throw unavailable;
+      }
       await globalThis.zvtContent?.ensureOnlineReady?.();
       let data;
       try { data = await client.start(args[0]); }
