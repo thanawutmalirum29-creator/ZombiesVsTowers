@@ -36,8 +36,18 @@
   "env": {
     "staging": {
       "name": "zombiesvstowers-staging",
+      "main": "worker/player-staging.mjs",
+      "durable_objects": {
+        "bindings": [{ "name": "PLAYER_REPLAY", "class_name": "PlayerReplayHelper" }]
+      },
+      "migrations": [{ "tag": "player-replay-v1", "new_sqlite_classes": ["PlayerReplayHelper"] }],
       "vars": {
         "ENVIRONMENT": "staging",
+        "PLAYER_REPLAY_MODE": "direct",
+        "PLAYER_BATTLE_CANARY_ENABLED": "false",
+        "PLAYER_BATTLE_CANARY_IDENTITIES": "",
+        "PLAYER_BATTLE_CANARY_START_AT": "",
+        "PLAYER_BATTLE_CANARY_END_AT": "",
         "ONLINE_ENABLED": "true",
         "REGISTRATION_OPEN": "false",
         "BETA_ONLY": "true",

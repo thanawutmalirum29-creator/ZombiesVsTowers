@@ -5,14 +5,16 @@ import { authenticate, createGoogleVerifier, createGitHubVerifier, createTurnsti
 import { cookie, createBurstLimiter, onlyKeys, readJson, requireOrigin } from './security.js';
 import { Repository } from './repository.js';
 import { initialState, publicState, executeCommand, executeQuery } from './commands.js';
-import { BATTLE_VERIFICATION, battleAvailability } from './battle.js';
+import { BATTLE_VERIFICATION, battleAvailability } from './battleMetadata.js';
 import { battleRoute } from './battleRoutes.js';
 import { CONTENT_VERSION, CONTENT_MANIFEST_URL } from './contentVersion.generated.js';
 import { advertisementConfig, createAdClaim, rejectAdCallback } from './advertisements.js';
 import { recordClientEvents } from './analytics.js';
 import { publicEvents } from './events.js';
+import { resolvePlayerBattleAccess, publicPlayerBattleAccess, PLAYER_CANARY_SCOPE } from './playerBattleAccess.js';
 
-export function createApp({ fetcher = fetch, now = () => Date.now(), observe = () => {} } = {}) {
+export function createApp({ fetcher = fetch, now = () => Date.now(), observe = () => {},
+  logCanary = record => console.log(JSON.stringify(record)) } = {}) {
   const verifyGoogle = createGoogleVerifier(fetcher), verifyGitHub = createGitHubVerifier(fetcher), verifyTurnstile = createTurnstileVerifier(fetcher);
   const limit = createBurstLimiter();
   async function handle(request, env, context, metric) {
@@ -103,8 +105,12 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
     }
     if (path === '/api/auth/session' && !write) {
       const auth = await authenticate(request, env, config, repository, timestamp, { optional: true });
+      const access = auth && config.playerBattleCanary.enabled ? resolvePlayerBattleAccess({ config, auth,
+        settings: await repository.settings(), now: timestamp, requestOrigin: new URL(request.url).origin,
+        replayBinding: env.PLAYER_REPLAY }) : null;
       return json(auth ? { authenticated: true, player: { id: auth.player_id, name: auth.display_name,
-        providers: auth.identities.map(item => item.provider) }, csrfToken: auth.csrfToken } : { authenticated: false });
+        providers: auth.identities.map(item => item.provider) }, csrfToken: auth.csrfToken,
+        battleAccess: publicPlayerBattleAccess(access) } : { authenticated: false });
     }
     const auth = await authenticate(request, env, config, repository, timestamp, { csrf: write });
     requireValue(request.headers.get('X-Player-ID') === auth.player_id, 'ACCOUNT_CHANGED', 'กรุณายืนยันบัญชีปัจจุบันก่อนทำรายการ', 409);
@@ -127,7 +133,12 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
     const settings = await repository.settings();
     if (path === '/api/commands' && write) return json(await executeCommand(body, { repository, auth, config, settings, now: timestamp }));
     if (path.startsWith('/api/battles') || path.startsWith('/api/leaderboard')) {
-      const response = await battleRoute(request, path, body, { repository, auth, config, settings, now: timestamp });
+      const battleAccess = resolvePlayerBattleAccess({ config, auth, settings, now: timestamp,
+        requestOrigin: new URL(request.url).origin, replayBinding: env.PLAYER_REPLAY });
+      if (battleAccess && write && ['/api/battles/start', '/api/battles/checkpoint', '/api/battles/resume', '/api/battles/abandon'].includes(path))
+        metric.canaryRoute = path;
+      const response = await battleRoute(request, path, body, { repository, auth, config, settings, now: timestamp,
+        clock: now, replayBinding: env.PLAYER_REPLAY, battleAccess });
       if (response) return response;
     }
     if (path.startsWith('/api/purchases')) throw new ApiError('PURCHASES_DISABLED', 'ยังไม่เปิดการซื้อด้วยเงินจริง', 503);
@@ -150,8 +161,17 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       catch (error) { response = errorResponse(error); }
       const path = new URL(request.url).pathname;
       const event = { route: path.startsWith('/api/') ? path.split('/').slice(0, 4).join('/') : 'assets',
-        status: response.status, latencyMs: performance.now() - started, ...metric };
+        status: response.status, latencyMs: performance.now() - started, rowsRead: metric.rowsRead, rowsWritten: metric.rowsWritten };
       observe(event);
+      if (metric.canaryRoute && [event.latencyMs, event.rowsRead, event.rowsWritten].every(value => Number.isFinite(value) && value >= 0)) {
+        const ray = request.headers.get('CF-Ray');
+        // Fixed private record only: no request/body/SQL/account/session data.
+        // This is wall time and full-request D1 metadata, never edge CPU.
+        try { logCanary({ kind: 'player_canary_d1_v1', environment: 'staging', scope: PLAYER_CANARY_SCOPE,
+          route: metric.canaryRoute, status: event.status, rowsRead: event.rowsRead, rowsWritten: event.rowsWritten,
+          latencyMs: event.latencyMs, ...(typeof ray === 'string' && /^[a-f0-9]{16}(?:-[A-Z]{3})?$/.test(ray) ? { cfRay: ray } : {}) }); }
+        catch { /* Observability failure must not change an already committed response. */ }
+      }
       if (env.ANALYTICS_ENABLED === 'true' && env.ANALYTICS && Math.random() < 0.02) {
         try { env.ANALYTICS.writeDataPoint({ indexes: [new Date(now()).toISOString().slice(0, 10)], blobs: [event.route, 'server_sample'], doubles: [event.status, event.latencyMs, event.rowsRead, event.rowsWritten] }); }
         catch { /* Optional telemetry cannot block committed player state. */ }

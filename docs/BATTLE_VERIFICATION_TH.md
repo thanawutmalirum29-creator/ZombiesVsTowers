@@ -1,14 +1,42 @@
 # สถานะการตรวจสอบการต่อสู้ออนไลน์
 
-ตรวจสอบวันที่ 11 ธันวาคม 2026 จากโค้ดแคมเปญ Survival S2 ปัจจุบัน
+ตรวจสอบวันที่ 12 ธันวาคม 2026 จากโค้ดแคมเปญ Survival S2 ปัจจุบัน
 
 ## ข้อสรุปของ Online Alpha ที่กำลังพัฒนา
 
-**ยังไม่เปิดการเริ่มเวฟและการจ่ายรางวัลต่อสู้ออนไลน์ให้ผู้เล่นจริง** ตัวแปร `BATTLE_VERIFICATION.available` ใน `server/battle.js` ยังเป็น `false` แม้ผู้ดูแลเปิด `BATTLES_ENABLED`, `LEADERBOARD_ENABLED` และสวิตช์ฐานข้อมูล ก็ไม่สามารถข้ามเงื่อนไขหลักฐานนี้ได้ Legacy ยังเล่นด้วยกติกาเดิมและเซฟเดิม
+**ยังไม่เปิดการเริ่มเวฟและการจ่ายรางวัลต่อสู้ออนไลน์ให้ผู้เล่นทั่วไป** ตัวแปร `BATTLE_VERIFICATION.available` ที่ export จาก `server/battle.js` ยังเป็น `false` แม้ผู้ดูแลเปิด `BATTLES_ENABLED`, `LEADERBOARD_ENABLED` และสวิตช์ฐานข้อมูล ก็ไม่สามารถข้ามเงื่อนไขการเปิดทั่วไปนี้ได้ Legacy ยังเล่นด้วยกติกาเดิมและเซฟเดิม ขอบเขตทดสอบผู้เล่นหนึ่งรายบนStagingที่อธิบายด้านล่างมีเงื่อนไขของตัวเองและยังปิดเป็นค่าเริ่มต้น
 
 รุ่น Alpha มีโค้ด replay ที่ใช้คลาสต่อสู้จริงแล้ว รวมคำสั่งผู้เล่น, checkpoint, การกู้คืนข้ามอุปกรณ์, reward transaction และ client prediction แต่ **การมีโค้ดไม่เท่ากับผ่านการเปิดใช้งาน** ผล Cloudflare Staging จริงชุดแรกวันที่ 11 ธันวาคม 2026 มี POST 14 รายการ ใช้ CPU 12–42 ms เกินกรอบ 10 ms ทุกตัวอย่าง ยังต้องปรับประสิทธิภาพ วัดเส้นทางเต็ม และทดสอบ parity เพิ่มเติมตามรายการท้ายหัวข้อนี้
 
 Battle ID, seed, hash และเวลาไม่ถูกใช้เป็นหลักฐานให้รางวัลด้วยตัวเอง Client ส่งได้เฉพาะคำสั่ง focus/ยกเลิก focus, โหมดเล็งป้อม, ความเร็วที่บัญชีปลดล็อก และถอนกำลัง Server กู้ checkpoint ของตัวเองแล้วเดินเครื่องต่อสู้จริง จึงได้ kill order, HP, ความเสียหาย, ผลแพ้ชนะ และ active play time โดยไม่รับค่าพวกนี้จากผู้เล่น
+
+### ชุดผู้เล่น Staging ที่ตรวจในเครื่อง — 12 ธันวาคม 2026
+
+Private `PlayerReplayHelper` ย้ายงาน replay ไป SQLite Durable Object ที่ไม่มีpublicrouteและไม่เก็บบัญชีผู้เล่นในstorage ส่วน front ยังตรวจผลและเป็นผู้ทำ D1 transaction ของบัญชีพร้อมreceipt/checkpoint/รางวัล การแยกนี้ยังไม่ใช่หลักฐานว่า CPU ของfrontผ่านFreebudget ดู [PLAYER_REPLAY_DO_TH.md](PLAYER_REPLAY_DO_TH.md)
+
+เพิ่ม scope `staging-canary-v1` สำหรับเก็บหลักฐานจากบัญชีStagingจริงหนึ่งราย ซึ่งต้องอยู่ในbetaallowlistที่ผู้ให้บริการยืนยันแล้ว ทั้งenv/D1ปิดregistration,originตรง,windowไม่เกิน72ชั่วโมงและใช้privateDO ไม่มีadmin UI/API/authเพิ่มเข้าเกม ผลscopeนี้ไม่เขียนleaderboardและไม่ย้ายเศรษฐกิจเข้าProduction Publicflagsและcompiledgateยังfalse Sourceเปิดไว้เป็นfalse,roster/windowว่าง,mode=direct ดู [STAGING_PLAYER_CANARY_TH.md](STAGING_PLAYER_CANARY_TH.md)
+
+ชุดรวมcontent5ผ่าน370Node testsในรอบเดียว (game155/online189/build26) และbuildผ่าน SourceUIที่SHAตรงกันผ่าน9/9desktop/mobile/iPadWebKitโดยใช้fixtures ส่วนการแข่งกันระหว่างcheckpointกับabandonทดสอบpublicHTTP+DO+D1จริงในเครื่องแล้ว: journalเก็บทั้งรหัสเดิม/รหัสabandonจนมีreceiptหรือauthenticatedownedclosurefence ผลclearจริงแสดงรางวัลที่serverตอบ ส่วนcompletedroundที่ไม่มีsettlementreceiptกลับplanningด้วยaccountล่าสุดโดยไม่สร้างผลแพ้ชนะ/รางวัลเอง
+
+Content5ลงนามด้วยกุญแจเดิม signedpayloadSHA256 `b3538533faf1321be219160c060a93a67e6f9b69cec18271525d14e19f581467` โค้ดcore/kernel/ruleset2/migrationsเดิมไม่เปลี่ยน หลักฐานเหล่านี้ยังไม่ใช่CI/deploy/liveplayerCPUหรือรางวัลจริงบนCloudflare ต้องบันทึกผลหลังเผยแพร่แยกกัน ข้อจำกัดSTARTที่ไม่ทราบผลยังเก็บpending; active=nullไม่ใช่cancellationproof
+
+### หลักฐานบริการก่อน content5 — 11 ธันวาคม 2026 เวลา23:48น.ประเทศไทย
+
+รายละเอียดด้านล่างที่กล่าวถึง kernel/ruleset1 เป็นประวัติ ห้ามใช้ผลนั้นแทนรุ่นที่เผยแพร่ปัจจุบัน ปัจจุบัน game main `9a3a5096c44956e46503cf51930eb0b54e80537b` ผ่าน [PR5 checks](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48824838173) และ [main checks](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48827026666) แล้วทั้งชุด ใช้ signedcontent4/ruleset `survival-s2-online-alpha-2` และkernel `a5de316045d638ea4b725aca61416f2fd0253ea7d72e68af7226ac525cfd7d18`
+
+| Release gate | หลักฐานปัจจุบัน | สถานะ |
+| --- | --- | --- |
+| คณิตศาสตร์/serializationข้ามengine | [BATTLE_MATH_TH.md](BATTLE_MATH_TH.md):75scenarios,4runtimes,2,580exactcomparisons รวมsignedzero; CIdesktop/iPadมี12scenarios/3runtimes/272comparisonsต่อชุด | ผ่านชุดที่ระบุ ไม่ใช่ทุกconfigurationที่เป็นไปได้ |
+| Buildและregressions | 326Node,327E2Edesktop/mobile/iPad,16signed-browserผ่านที่HEAD e42/main9a | ผ่านCI |
+| Deployedรุ่นตรงกัน | Staging version98226d84/sourcee42; Productionapi/statusรายงานcontent4/ruleset2; adminmainaeac8b5fต่อprotocol/validatorรุ่น2แล้ว | ตรวจบริการจริงแล้ว |
+| Serverreplayจนจบ | Ownerharnessจริง run33f17f9e-c0bc-4989-86b0-00b89358ba8e,start+6×120ticks,clear710 | ผ่านfixtureบนStaging ไม่ใช่บัญชีผู้เล่น |
+| งบWorkersFreeของเส้นทางเต็ม | ชุดruleset2front7POST CPU11,12,7,7,7,7,11ms;3/7เกิน10ms | ยังไม่ผ่าน |
+| Atomicreward/อันดับของผู้เล่นจริง | โค้ดและlocalD1testsมีแล้ว แต่ยังไม่มีหลักฐานLiveplayertransactionครบวงจร | ยังไม่ผ่าน |
+| หลายอุปกรณ์/AndroidTWAจริง | Browserเดิมใช้GitHubsessionซ้ำหลังcontentupdateผ่าน; physicaldeviceยังไม่มี | ยังไม่ผ่าน |
+
+ชุดruleset2ข้างต้นวัด23:45น.บนadminversion `a01d81fa-dfeb-43a0-beb6-c3ca78f0cfea` โดยpublicgatesยังfalse RouteD1รวม97reads/24writes ไม่รวมauth/session/settingsmiddlewareหรือplayerrewardtransaction; helperCPU18,11,13,9,8,9,9msมาจากprivateDurableObjectและมีงบแยก Frontwallที่Dashboardปัดเศษอยู่1.44–1.81วินาที ไม่ใช่CPU ไม่มีlive successful-receipt retryในชุดนี้ และไม่อ้างว่าตัวอย่างน้อยเจ็ดคำขอพิสูจน์capacityได้
+
+ก่อนหน้านี้การทดลองlazyinitializationบนruleset1มี14POSTCPU14–23msซึ่งยังไม่ผ่านเช่นกัน เป็นคนละเวลา/กติกากับชุดใหม่ จึงห้ามสรุปว่ารุ่น2ลดCPUอย่างเป็นเหตุเป็นผลจากสองชุดนี้ ห้ามเปิด `BATTLES_ENABLED` หรือ `LEADERBOARD_ENABLED` จนปิดช่องว่างของเส้นทางผู้เล่นและงบจริงครบ
 
 ### โค้ดที่เพิ่มใน Alpha
 

@@ -113,7 +113,8 @@ test('real D1 commits checkpoint rewards once; preserves accounts on forgery, ta
   let now = env.now, revision = 0;
   const action = async (name, body, key = crypto.randomUUID()) => {
     const payload = { expectedRevision: revision, idempotencyKey: key, ...body };
-    const result = await executeBattleAction(name, payload, { repository: base, auth, now });
+    // Internal ranking fixture opts in explicitly; public compiled availability stays false.
+    const result = await executeBattleAction(name, payload, { repository: base, auth, now, rankingsAllowed: true });
     revision = result.revision; return { result, payload };
   };
   const started = await action('start', { options: {} });
