@@ -30,7 +30,7 @@ jobs:
     # Keep browser dependency installation on a stable, supported Ubuntu release.
     # ubuntu-latest can roll to a new image with unavailable apt font packages.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       # Keep every result and failure trace, rather than cancelling other shards.
       fail-fast: false
@@ -61,7 +61,7 @@ jobs:
         env:
           CONTENT_BROWSER: ${{ matrix.browser }}
         run: node --test tests/content-browser.test.js
-      - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
+      - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2 --reporter=line
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

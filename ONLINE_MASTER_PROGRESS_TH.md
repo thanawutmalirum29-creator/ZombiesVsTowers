@@ -21,13 +21,23 @@
 | ย้าย GitHub | เกมและ admin แยก repository ในบัญชีใหม่ | Game PR #2 รวมแล้ว; admin PR #1 รวมแล้ว ประวัติเดิมครบ | ตรวจทั้งสองบัญชีและ branch heads ก่อนเผยแพร่ | repository และบริการเดิมยังเก็บไว้ |
 | เกม Legacy | เซฟเดิมแยกจากออนไลน์ | เว็บ production เปิดสำหรับทดสอบ | เคยเข้าฉาก วางป้อม เริ่มเวฟ และ reload รักษาเซฟจริง | เงิน/คะแนน Legacy ไม่เข้าสู่เศรษฐกิจหรืออันดับจริง |
 | Android TWA | Package `com.zombiesvstowers.game`, 2.0.0/code 1; app/upload keys เดิม | Signed APK/AAB ส่งมอบแล้ว; DAL deploy ทั้งสอง origin | compile/lint/unit/signature/AAB validation ผ่าน | ยังไม่มีการติดตั้ง/อัปเดตทับ/OAuth TWA บนอุปกรณ์ Android จริง |
-| GitHub Login ผู้เล่น | PKCE S256, one-use browser-bound state, numeric subject, player session แยก | Staging เปิดจำกัดเจ้าของ; Production ยังปิดออนไลน์ | บัญชีเจ้าของเข้าสู่ระบบจริง บันทึกชื่อ `วุฒิ` ใน D1 และ Logout สำเร็จ | ยังต้องตรวจ re-login/session reuse บน UI รุ่นรวมล่าสุด และหลายอุปกรณ์ |
+| GitHub Login ผู้เล่น | PKCE S256, one-use browser-bound state, numeric subject, player session แยก | Staging เปิดจำกัดเจ้าของ; Production ยังปิดออนไลน์ | บัญชีเจ้าของเข้าสู่ระบบจริง บันทึกชื่อ `วุฒิ` ใน D1 และ Logout สำเร็จ | UI รุ่นรวมล่าสุด reuse session จริงหลัง reload ผ่านแล้ว; หลายอุปกรณ์ยังรอ |
 | Google Login | เก็บโค้ดเดิมและซ่อนปุ่มเมื่อ environment ไม่พร้อม | Staging/Production `GOOGLE_CLIENT_ID` ว่าง; ไม่เปิดเพิ่มจากแพตช์ | ทดสอบด้วย controlled fixtures เท่านั้น | ยังไม่มี Google provider จริง; Console เคย HTTP 403 |
-| หน้า Login Outpost | รวม ZIP โดยพอร์ตเฉพาะส่วนจากฐานเก่า และรักษา GitHub/content/journal/security | อยู่ในสาขางานรอเผยแพร่; ไม่ push บัญชีเก่า | transport/component/full signed game ตรวจบน desktop/mobile/WebKit แล้ว; กรณีหมดเวลารันทวนผ่าน | ผลใน ZIP ไม่ใช่ผลรุ่นที่รวมใหม่ |
+| หน้า Login Outpost | รวม ZIP โดยพอร์ตเฉพาะส่วนจากฐานเก่า และรักษา GitHub/content/journal/security | Staging content 3 deploy จาก87fbfb9; ไม่ push บัญชีเก่า | transport/component/full signed game ตรวจบน desktop/mobile/WebKit แล้ว; กรณีหมดเวลารันทวนผ่าน | ผลใน ZIP ไม่ใช่ผลรุ่นที่รวมใหม่ |
 | D1 Cloud Save | player identity/state และ migration schema เดิมคงอยู่ | Staging 0001–0006 แล้ว; Production 0 ตาราง | ผู้เล่นจริง 1 บัญชี; encrypted populated backups ก่อน/หลัง migration restore-check ผ่าน | Production migration และ operations credential ยังรอ |
-| Admin แยก | UI/API/OAuth/session/owner/operations อยู่ `zbVStwpre`; extraction เกมรอเผยแพร่ | Admin Staging เปิด; admin Production ปิด; preview แยก ASSETS-only | GitHub admin login จริงและอ่าน dashboard ผ่าน; Actions `48807801230` success | settings + draft + audit + reload ผ่านจริง; backup Actions ไม่มี API token |
+| Admin แยก | UI/API/OAuth/session/owner/operations อยู่ `zbVStwpre`; เกม Staging87 ไม่มีเส้นทาง admin แล้ว | Admin Staging เปิดจาก51d56e7; admin Production ปิด; preview แยก ASSETS-only | GitHub admin login, settings, draft, audit และ reload ผ่านจริง | backup Actions ไม่มี API token; Production migration ยังรอ |
 | Server battle/อันดับ | deterministic kernel/checkpoint/reconnect/idempotency/atomic settlement มีชุดตรวจ | ทั้งสอง feature gates ยังปิด | Staging harness จริง 14 POST + 1 GET; CPU POST 12–42 ms, 15 success/0 errors | ไม่ผ่านเกณฑ์ CPU 10 ms; ยังไม่ใช่ผลครบทุก scenario/terminal reward/production capacity |
-| Content packs/update | ลงนาม content 3 ด้วยกุญแจเดิม; แก้ WebKit IndexedDB partial checkpoint | Live Staging ยัง content 1 จนเผยแพร่ชุดใหม่; preview pin ยัง content 1 | build/signature + Node loader 18/18, Chromium 8/8, WebKit 8/8 ผ่าน | ยังต้องตรวจ live content 3 และ session/device จริง; ระบบอาจลบ browser cache |
+| Content packs/update | ลงนาม content 3 ด้วยกุญแจเดิม; แก้ WebKit IndexedDB partial checkpoint | Live Staging และ isolated preview เป็น content3 แล้ว | build/signature + Node loader 18/18, Chromium 8/8, WebKit 8/8 ผ่าน | Live content update/session ผ่าน Browser แล้ว; อุปกรณ์จริงยังรอ และระบบอาจลบ browser cache |
+
+## CI และชุดทดลองที่กำลังตรวจล่าสุด
+
+- Game PR #3 ใช้ runtime commit `87fbfb9c8c5370f69f47bd601e904ae626895506` และ signed content3 เดิม; ยังไม่รวมจนกว่าชุดตรวจที่จำเป็นผ่าน
+- Run `48811972918` attempt1: unit/build/Cloudflare, desktop1–2, mobile1–2 และ iPad2 ผ่าน; iPad1 ถูกยกเลิกเมื่อครบ job limit15นาที และ strict fan-in จึงไม่ผ่านตามที่ควร ไม่มีการนับงานที่ถูกตัดว่า success
+- Logs แสดง WebKit dependencies ของ iPad1 ใช้7นาที59วินาที ขณะที่ iPad2 ใช้42วินาที; signed-content WebKit8/8 ผ่าน จากนั้น iPad1 เหลือ6นาที45วินาทีสำหรับ72กรณีเทียบกับ35กรณีใน iPad2 ที่ใช้3นาที44วินาที ยังไม่มีหลักฐานว่าทดสอบค้างเพียงเพราะ dot reporter ไม่แสดงความคืบหน้าระหว่างรัน
+- ปรับเฉพาะ browser job limitเป็น20นาทีและใช้ line reporter เพื่อเผื่อเวลาติดตั้ง dependency และเห็นกรณีที่กำลังรัน; unit limit15นาที, per-test default20วินาที, assertions, strict fan-in, runtime, content signature และ Google flags เดิมไม่เปลี่ยน ต้องตรวจผลของ HEAD ใหม่ก่อน merge
+- Admin Staging51d56e7 deploy จริง build `ac4920f5-4337-4b9f-8af9-c30849349bce`, Worker version `e73ab464-eab8-454e-9d91-fe2118ed0acd`, traffic100%; public preview51d56e7เป็น signed content3 ตามหัวข้อหลักฐานด้านล่าง
+- ชุดทดลอง CPU อยู่ admin PR #2, branch `perf/staging-replay-helper`, commit `a482dd2522384a5549b5987a3b5ab055a8427e3f` ใช้ private SQLite Durable Object เฉพาะ Staging และยังรักษา D1 CAS/session checks เป็นผู้ตัดสินการบันทึก ผ่าน97 local tests และ3 Worker dry-runs รวม independent review แล้ว แต่ยังไม่ deploy หรือมีค่า CPU หลังเปลี่ยนแปลง จึงไม่ใช้เป็นหลักฐานเปิด player battle/leaderboard
+- พบ native `Math.atan2` ต่างกันประมาณ2×10⁻¹⁶ระหว่าง Node/workerd ใน checkpoint ตัวอย่าง; exact direct-Worker↔DO parity ไม่ใช่ browser↔server proof และยังไม่ลดความเข้มงวดด้วย tolerance
 
 ## Android artifacts ที่ตรวจแล้ว
 
@@ -257,3 +267,24 @@ Production ยังไม่เปิดรับสมัครทั่วไ
 - รวมหลักฐานสองรอบครอบคลุมครบ 117 กรณีแล้ว รวม Speedrun บน iPad; GitHub Actions ของ commit ใหม่ยังต้องรอหลังเผยแพร่ ไม่อ้างว่ารอบเต็มแรกผ่านทั้งหมด
 - ตรวจภาพจริง desktop 1366×850/mobile 390×844 ทั้งออนไลน์ปิดและ GitHub-only fixture ครบ 4 ภาพ: ไม่ล้นจอ, ปุ่มอยู่ในจอ, เปิดจากโปรไฟล์ได้, Legacy เข้าได้ทันที, focus กลับปุ่มเดิม และไม่มี provider SDK/page error
 - Independent review ตรวจ player/admin separation ผ่าน: 394 signed files และ 408 built static source files ไม่มี admin/control/backup/private path; retired admin routes ตอบ 404 ก่อน auth/DB/assets; GitHub executable verifier และ canonical SW fix ตรง HEAD 94 เดิม; package/certificates/trust pin/migrations 0001–0003 ไม่เปลี่ยน
+
+
+## เผยแพร่ Login Outpost และ content 3 บน Staging จริงแล้ว
+
+- Repository `thanawutmalirum29-creator/ZombiesVsTowers`, branch `feature/github-online-alpha`, [PR #3](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/pull/3)
+- Commit [87fbfb9c8c5370f69f47bd601e904ae626895506](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/commit/87fbfb9c8c5370f69f47bd601e904ae626895506), tree `aa3b50ffe089fc98082a8d1149d929314239b956`, parent94; เขียนด้วย expected-head lease และตรวจ Git tree ที่สร้างตรง local review ไม่มี force push
+- Game Actions [48811972918](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48811972918) เริ่มตรวจจาก commit นี้; ยังรอผลครบทุก job ก่อน merge main
+- Cloudflare Staging build `0edc8aed-5d89-453a-9927-a343d2ab5607` Ready46s เชื่อม commit87จริง; active version `2aa8ba2d-64f2-41d1-ab3d-9d8d5f049ea8` traffic100%
+- `/api/status` จริงแสดง `contentVersion=online-alpha-content-3`, API/ruleset ตรง, online/configured true, GitHub true/Google false, registration/battle/leaderboard false
+- เปิดหน้าเกมจริงใน Browser เดิม: ใช้ไฟล์เดิม385/394 ดาวน์โหลดเฉพาะ9ไฟล์รวม285,767bytes (UI279.1KB) จากทั้งหมด37.5MB; ลงนาม/ตรวจเนื้อหาเสร็จแล้วเปิดบัญชีเดิมชื่อ `วุฒิ` GitHub Player ID `3d1b547d-2c72-4983-ae15-e24015d9a3ce`, เหรียญ100/เพชร3
+- Reload อีกครั้งแล้วกลับเข้าเกมออนไลน์และเปิดโปรไฟล์/บัญชีได้เอง โดยไม่แสดง Google, GitHub consent หรือ Turnstile ใหม่; Player ID และชื่อเดิมตรงกัน เป็นผล session reuse จริงบน Browser เดิม ไม่ใช่ mock และไม่ใช่หลักฐานหลายอุปกรณ์
+- Google ยังไม่ได้ตั้งค่าใน Staging/Production จึงไม่มีการทดสอบเข้าสู่ระบบ Google จริง และไม่ได้เปิด Google จากการรวมแพตช์นี้
+
+
+### Admin preview pin และการตรวจเส้นทางเกมหลัง deploy
+
+- เผยแพร่ admin main commit [51d56e7ecba20b643142ea3b5dff357cf82da0de](https://github.com/thanawutmalirum29-creator/zbVStwpre/commit/51d56e7ecba20b643142ea3b5dff357cf82da0de), tree `fdd60914f9bc0848dbf0139ec1cdc638966d7e21`, parent2d เปลี่ยนเฉพาะ `game-source.json` และ README เพื่อ pin content3/source87
+- ก่อนเผยแพร่ ตรวจ HTTPS manifest/signature/payload/shell/status จริง และ build ดาวน์โหลดตรวจ hash/ขนาดครบ394ไฟล์; focused tests57/57, guide browser รวม3challenge modesและsave isolation, artwork158samples/8sizes และ Worker dry-run ทั้ง3ชุดผ่าน; generated artifacts ไม่ commit
+- Cloudflare preview build `e1e88030-24d9-4901-8622-cede1ad3da30` Ready51s แล้ว; active version `b0fc0ab4-43d0-4377-90b5-98cb9e22a696` traffic100% เชื่อม commit51จริง และหน้า preview live แสดง signed digest `b702f625` หลัง reload
+- Browser จริงเปิด `/admin` และ `/api/admin` บน game Staging รุ่น87แล้วตอบ JSON `NOT_FOUND`; ไม่มีหน้าแอดมินหรือหน้าเข้าสู่ระบบแอดมินในเกม ขณะ owner console แยกยังใช้งานได้
+- การอ่าน retired paths ด้วย Python ที่ไม่ได้ใช้ Browser session ตอบ HTTP403 โดยยังไม่ได้ยืนยันสาเหตุ จึงไม่ใช้ผลนั้นอ้างว่า application ตอบ404; ใช้ Browserจริงและ local/CI route assertions แยกกัน
