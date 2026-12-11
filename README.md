@@ -2,7 +2,9 @@
 
 เกมป้องกันฐานสำหรับเบราว์เซอร์ เล่นด้วยเมาส์ สัมผัส หรือคีย์บอร์ด ใช้ภาษาไทยและเก็บความคืบหน้าในเบราว์เซอร์ของผู้เล่น
 
-สำเนาชุดนี้เตรียมสำหรับ repository [thanawutmalirum29-creator/ZombiesVsTowers](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers) และบัญชี Cloudflare แยก อ่าน [คู่มือย้ายไปบัญชีใหม่](ACCOUNT_MIGRATION_TH.md) ก่อนเชื่อมบริการ การคัดลอก repository ไม่ย้าย Secrets, ฐานข้อมูล D1 หรือเซฟในเครื่องไปด้วยโดยอัตโนมัติ
+**เล่นเกม:** [ZombiesVsTowers บนบัญชีใหม่](https://zombiesvstowers.thanawutmalirum29.workers.dev/)
+
+โครงการย้ายเข้า repository [thanawutmalirum29-creator/ZombiesVsTowers](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers) และเผยแพร่จาก Cloudflare บัญชีแยกแล้วเมื่อ 11 ธันวาคม 2026 ผ่าน Workers Builds จาก `main` เกมที่เปิดใช้งานตอนนี้เก็บเซฟในเบราว์เซอร์ อ่าน [คู่มือย้ายไปบัญชีใหม่](ACCOUNT_MIGRATION_TH.md) สำหรับรายละเอียดและงานบริการออนไลน์ที่ยังต้องเตรียม การย้าย repository ไม่ย้าย Secrets, ฐานข้อมูล D1 หรือเซฟในเครื่องไปด้วยโดยอัตโนมัติ
 
 ## สถานะ Online Foundation
 
@@ -11,6 +13,14 @@
 ยังไม่พร้อมเปิดเกมออนไลน์เต็มรูปแบบ: ตัวตรวจผลต่อสู้ยังไม่ผ่านเกณฑ์ความเหมือนกับ browser และ CPU ของ Workers Free จึงปิดการเล่นเวฟ/Challenge ออนไลน์ อันดับแข่งขัน และการชำระเงินจริงไว้ บัญชีบน staging ใช้ทดสอบการเข้าสู่ระบบและธุรกรรมในฐานก่อน อ่าน [สถาปัตยกรรม](SERVER_ARCHITECTURE.md), [คู่มือตั้งค่า](OWNER_SETUP_TH.md), [คู่มือดูแล/กู้คืน](OWNER_OPERATIONS_TH.md), [ผลตรวจ battle](docs/BATTLE_VERIFICATION_TH.md)
 
 กติกาเศรษฐกิจปัจจุบันยังใช้การสร้างป้อมจากพิมพ์เขียว ไม่เปิดกาชารุ่นเก่ากลับมา ดู [การเทียบกติกาเดิม](docs/ECONOMY_SHARED_RULES_TH.md)
+
+## แอป Android
+
+โครงการ Android อยู่ใน [android/](android/) และใช้ Trusted Web Activity เปิดเกมจาก HTTPS origin ใหม่ผ่านเบราว์เซอร์ของเครื่อง แพ็กเกจถาวรคือ `com.zombiesvstowers.game`, รุ่นแรก `versionCode=1` / `versionName=2.0.0`, รองรับ Android 6 ขึ้นไปและ target API 36 การอัปเดตเว็บเผยแพร่จาก `main` ส่วนการเปลี่ยน native shell ใช้ APK/AAB รุ่นใหม่ที่เพิ่ม versionCode และเซ็นด้วยกุญแจเดิม
+
+อ่าน [คู่มือสร้างแอปและรักษาลายเซ็นเดิม](android/README.md) ก่อนออกแต่ละรุ่น APK ใช้กุญแจ app-signing เดิม ส่วน AAB สำหรับ Play ใช้ upload key แยกกัน โครงการเก็บเพียง fingerprint สาธารณะและปฏิเสธการ build release เมื่อไม่มีหรือใช้กุญแจผิด ไฟล์กุญแจและรหัสผ่านเก็บในชุดสำรองส่วนตัวของเจ้าของ ไม่อยู่ใน repository หรือเว็บไซต์
+
+ตัวแอปไม่ได้เปิด Google Login/ระบบต่อสู้ออนไลน์เอง ความพร้อมของระบบเหล่านี้ขึ้นอยู่กับบริการของเว็บไซต์และ Feature Gates ข้างต้น การมี AAB ไม่ใช่การสมัครบัญชีหรือผ่านการตรวจ Google Play
 
 อ่าน [รายงานส่งมอบและข้อจำกัด 12 ข้อ](docs/ONLINE_RELEASE_STATUS_TH.md) และ [ผลทดสอบ API/โหลดในเครื่อง](docs/ONLINE_VALIDATION_TH.md) ก่อนเปิด staging; ตัวเลขบัญชีจำลองไม่ใช่จำนวนผู้เล่น Production ที่รับรองแล้ว
 

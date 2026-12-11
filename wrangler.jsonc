@@ -3,6 +3,8 @@
   "name": "zombiesvstowers",
   "main": "server/index.js",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -15,7 +17,7 @@
     "REGISTRATION_OPEN": "false",
     "BETA_ONLY": "true",
     "MAINTENANCE": "false",
-    "APP_ORIGIN": "",
+    "APP_ORIGIN": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
     "GOOGLE_CLIENT_ID": "",
     "TURNSTILE_SITE_KEY": "",
     "ADS_MODE": "OFF",

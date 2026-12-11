@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -15,12 +15,19 @@ const base = {
 
 // The CLI runs against a temporary copy, never the real deployment config.
 // Environment contains only synthetic public identifiers; no network is used.
-async function fixture(t) {
+async function fixture(t, { clearRemoteOrigins = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'zvt-config-guard-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'scripts'));
   await copyFile(new URL('../scripts/configure-online.mjs', import.meta.url), join(root, 'scripts/configure-online.mjs'));
   await copyFile(new URL('../wrangler.jsonc', import.meta.url), join(root, 'wrangler.jsonc'));
+  if (clearRemoteOrigins) {
+    // Reproduce a new, unconfigured account even after production is deployed.
+    const config = JSON.parse(await readFile(join(root, 'wrangler.jsonc'), 'utf8'));
+    config.vars.APP_ORIGIN = '';
+    config.env.staging.vars.APP_ORIGIN = '';
+    await writeFile(join(root, 'wrangler.jsonc'), JSON.stringify(config));
+  }
   return {
     async run(changes = {}) {
       const env = Object.fromEntries(Object.entries({ ...base, ...changes }).filter(([, value]) => value !== undefined));
@@ -102,7 +109,7 @@ test('generated origins reject credentials, paths, queries, fragments and noncan
 });
 
 test('a new account must supply its actual remote origin before generating online configuration', async t => {
-  const cli = await fixture(t);
+  const cli = await fixture(t, { clearRemoteOrigins: true });
   for (const environment of ['staging', 'production']) {
     const result = await cli.run({
       ONLINE_ENVIRONMENT: environment,

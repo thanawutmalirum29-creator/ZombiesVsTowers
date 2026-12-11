@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zombies vs Towers</string>
+    <string name="opening_game">กำลังเปิดฐานของคุณ…</string>
+    <string name="ready">ฐานของคุณพร้อมแล้ว</string>
+    <string name="open_game">เปิดเกม</string>
+    <string name="browser_required">ติดตั้งหรือเปิดใช้งานเว็บเบราว์เซอร์ แล้วลองอีกครั้ง</string>
+    <string name="game_unavailable">แอปตัวอย่างนี้ยังไม่ได้เชื่อมต่อกับเกม</string>
+    <string name="connection_note">ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อเล่นออนไลน์</string>
+</resources>
+

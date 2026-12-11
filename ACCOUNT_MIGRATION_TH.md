@@ -1,5 +1,16 @@
 # ย้าย ZombiesVsTowers ไปบัญชี GitHub และ Cloudflare แยก
 
+## สถานะที่ทำแล้ว — 11 ธันวาคม 2026
+
+- ย้ายโค้ดและประวัติ `main` เข้า repository ใหม่และรวม PR #1 แล้ว (`d4be34866c380993db125e0638d0ce3d7c97221e`)
+- เชื่อม Workers Builds กับ `thanawutmalirum29-creator/ZombiesVsTowers` ใน Cloudflare บัญชีใหม่แล้ว สาขา production คือ `main`
+- เผยแพร่เกมที่ [https://zombiesvstowers.thanawutmalirum29.workers.dev/](https://zombiesvstowers.thanawutmalirum29.workers.dev/) สำเร็จครั้งแรกด้วย Worker version `4197213b-ae6e-46e4-802d-5fdaf3e4450c`
+- ตั้ง production `APP_ORIGIN` เป็น URL จริงนี้แล้ว และปิด version preview URLs ใน config; staging ยังรอ origin ของ Worker staging จริง
+- เกม Legacy เปิดเล่นได้ ส่วน Google Login/D1/Turnstile ยังไม่ได้เปิดให้ผู้เล่น: Google Cloud Console ตอบ HTTP 403 ในเบราว์เซอร์ที่ใช้ตั้งค่าครั้งนี้ จึงยังสร้างและทดสอบ Google client จริงไม่ได้
+- เก็บ `ONLINE_ENABLED=false`, `ADS_MODE=OFF` และข้อจำกัดการต่อสู้ออนไลน์ตามเดิม การ Deploy เกมสำเร็จไม่ใช่การผ่าน gate ของระบบออนไลน์
+
+ขั้นตอนด้านล่างเป็นคู่มือสำหรับตรวจการตั้งค่าและดำเนินงานที่ยังเหลือ ไม่ต้องสร้าง Worker production ซ้ำ
+
 จัดทำวันที่ 11 ธันวาคม 2026 · เวลาอ้างอิง Asia/Bangkok
 
 ## ขอบเขตของชุดย้าย
@@ -56,7 +67,7 @@
 
 หลัง deploy ให้คัดลอก URL จากหน้า Worker รูปแบบคือ `https://<worker-name>.<account-subdomain>.workers.dev`
 
-**ชื่อ account subdomain ของ Cloudflare ไม่จำเป็นต้องตรงกับ username GitHub** ชุดย้ายจึงเว้น `APP_ORIGIN` ของ production และ staging ไว้ว่าง เพื่อไม่ให้ชี้การเข้าสู่ระบบไปบัญชีเก่าหรือโดเมนที่เดาเอง Development ยังคง `http://localhost:8787`
+**ชื่อ account subdomain ของ Cloudflare ไม่จำเป็นต้องตรงกับ username GitHub** หลัง Deploy จริง production ใช้ `https://zombiesvstowers.thanawutmalirum29.workers.dev` และบันทึกใน `APP_ORIGIN` แล้ว ส่วน staging ยังเว้นว่างจนกว่าจะสร้างและตรวจ Worker staging จริง Development ยังคง `http://localhost:8787` อย่าใช้ production origin แทน staging หรือเดาชื่อจากบัญชี GitHub
 
 - เปิดเกมจาก URL ใหม่ ต้องโหลดและเล่น Legacy ได้
 - เปิด `<URL ใหม่>/api/config` ต้องตอบ `environment: production`, `onlineEnabled: false` และโฆษณา OFF

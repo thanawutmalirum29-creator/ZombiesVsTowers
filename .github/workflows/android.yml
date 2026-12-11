@@ -1,0 +1,79 @@
+name: Android checks
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android*.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android*.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    name: Android compile, origin tests and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install exact SDK and build tools
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Validate scripts and public identity
+        run: |
+          node --check android/scripts/build-release.mjs
+          node --check android/scripts/verify-release.mjs
+          node android/scripts/assetlinks.mjs > "$RUNNER_TEMP/assetlinks.json"
+      - name: Compile debug and unsigned verification variants, run origin tests and lint
+        working-directory: android
+        run: ./gradlew --no-daemon --console=plain :app:assembleDebug :app:assembleVerification :app:bundleVerification :app:testDebugUnitTest :app:lintDebug
+      - name: Prove release cannot silently use a debug key
+        working-directory: android
+        run: |
+          if ./gradlew --no-daemon --console=plain :app:assembleRelease > "$RUNNER_TEMP/release-guard.log" 2>&1; then
+            echo 'ERROR: a release built without the owner signing identity.'
+            exit 1
+          fi
+          if ! rg -q 'Release signing inputs are missing' "$RUNNER_TEMP/release-guard.log"; then
+            cat "$RUNNER_TEMP/release-guard.log"
+            exit 1
+          fi
+      - name: Validate the unsigned AAB structure and distinct package
+        shell: bash
+        run: |
+          BUNDLETOOL_PATH="$(node android/scripts/download-bundletool.mjs)"
+          java -jar "$BUNDLETOOL_PATH" validate --bundle=android/app/build/outputs/bundle/verification/app-verification.aab
+          ACTUAL_PACKAGE="$(java -jar "$BUNDLETOOL_PATH" dump manifest --bundle=android/app/build/outputs/bundle/verification/app-verification.aab --xpath='/manifest/@package')"
+          test "$ACTUAL_PACKAGE" = 'com.zombiesvstowers.game.verification'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-verification-${{ github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/verification/app-verification-unsigned.apk
+            android/app/build/outputs/bundle/verification/app-verification.aab
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-check-reports-${{ github.sha }}
+          path: |
+            android/app/build/reports/tests/
+            android/app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+          retention-days: 14
+

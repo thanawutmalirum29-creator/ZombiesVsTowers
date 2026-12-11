@@ -1,0 +1,190 @@
+import groovy.json.JsonOutput
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.PrivateKey
+import java.security.cert.X509Certificate
+
+plugins {
+    id 'com.android.application'
+}
+
+def releaseIdentity = new Properties()
+rootProject.file('app-config.properties').withInputStream { releaseIdentity.load(it) }
+def appId = releaseIdentity.getProperty('applicationId', '').trim()
+if (!(appId ==~ /[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}/)) {
+    throw new GradleException('Set a valid, permanent applicationId in app-config.properties.')
+}
+def versionCodeText = releaseIdentity.getProperty('versionCode', '')
+if (!(versionCodeText ==~ /[1-9][0-9]{0,9}/) || versionCodeText.toLong() > 2100000000L) {
+    throw new GradleException('versionCode must be a positive integer at most 2100000000.')
+}
+def releaseVersionName = releaseIdentity.getProperty('versionName', '').trim()
+if (!(releaseVersionName ==~ /[A-Za-z0-9][A-Za-z0-9._+-]{0,49}/)) {
+    throw new GradleException('Set a valid versionName in app-config.properties.')
+}
+
+def canonicalOrigin = { String value ->
+    if (!value) return ''
+    URI uri
+    try { uri = new URI(value) } catch (URISyntaxException ignored) {
+        throw new GradleException('webOrigin must be a public HTTPS origin, without a path, credentials, query or fragment.')
+    }
+    def host = uri.host
+    if (uri.scheme != 'https' || !host || host != host.toLowerCase(Locale.ROOT)
+            || !(host ==~ /[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}/)
+            || host.contains('..') || host.split('\\.').any { it.startsWith('-') || it.endsWith('-') }
+            || ['localhost', 'local', 'internal', 'invalid', 'test', 'example'].any { host == it || host.endsWith('.' + it) }
+            || ['example.com', 'example.net', 'example.org'].any { host == it || host.endsWith('.' + it) }
+            || uri.rawUserInfo != null || (uri.port != -1 && uri.port != 443)
+            || !(uri.rawPath in ['', '/']) || uri.rawQuery != null || uri.rawFragment != null) {
+        throw new GradleException('webOrigin must be a public HTTPS origin, without a path, credentials, query or fragment.')
+    }
+    return 'https://' + host
+}
+def productionOrigin = canonicalOrigin(releaseIdentity.getProperty('webOrigin', '').trim())
+def debugOrigin = canonicalOrigin(providers.environmentVariable('ZVT_ANDROID_DEBUG_ORIGIN').orElse(productionOrigin).get().trim())
+def signingRole = providers.environmentVariable('ZVT_ANDROID_SIGNING_ROLE').orElse('app').get()
+if (!(signingRole in ['app', 'upload'])) {
+    throw new GradleException('ZVT_ANDROID_SIGNING_ROLE must be app or upload.')
+}
+
+def secretNames = ['ZVT_ANDROID_KEYSTORE_PATH', 'ZVT_ANDROID_KEYSTORE_PASSWORD',
+                   'ZVT_ANDROID_KEY_ALIAS', 'ZVT_ANDROID_KEY_PASSWORD']
+def signingInputs = secretNames.collectEntries { name ->
+    def value = providers.environmentVariable(name).orNull
+    if (name.endsWith('_PASSWORD') && !value) {
+        def passwordFile = providers.environmentVariable(name + '_FILE').orNull
+        if (passwordFile) {
+            try {
+                // Passwords stay out of shell arguments and can live outside the repository.
+                value = new File(passwordFile).getText('UTF-8').replaceFirst(/\r?\n$/, '')
+            } catch (Exception ignored) {
+                throw new GradleException('Cannot read the external ' + name + '_FILE.')
+            }
+        }
+    }
+    [(name): value]
+}
+def certificateProperty = signingRole == 'upload' ? 'uploadCertificateSha256' : 'appSigningCertificateSha256'
+def expectedCertificate = releaseIdentity.getProperty(certificateProperty, '').replace(':', '').toUpperCase(Locale.ROOT)
+def assetStatementsFor = { String origin ->
+    // Android string resources consume unescaped quotation marks; retain the JSON quotes.
+    JsonOutput.toJson(origin ? [[relation: ['delegate_permission/common.handle_all_urls'],
+                               target: [namespace: 'web', site: origin]]] : []).replace('"', '\\"')
+}
+
+android {
+    namespace 'com.zombiesvstowers.game'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId appId
+        minSdk 23
+        targetSdk 36
+        versionCode versionCodeText.toInteger()
+        versionName releaseVersionName
+        buildConfigField 'String', 'WEB_ORIGIN', JsonOutput.toJson(productionOrigin)
+        resValue 'string', 'asset_statements', assetStatementsFor(productionOrigin)
+    }
+
+    signingConfigs {
+        ownerRelease {
+            storeType 'PKCS12'
+            // No debug key, generated key, or unsigned release fallback is allowed.
+            if (signingInputs.values().every { it }) {
+                storeFile file(signingInputs.ZVT_ANDROID_KEYSTORE_PATH)
+                storePassword signingInputs.ZVT_ANDROID_KEYSTORE_PASSWORD
+                keyAlias signingInputs.ZVT_ANDROID_KEY_ALIAS
+                keyPassword signingInputs.ZVT_ANDROID_KEY_PASSWORD
+            }
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+            buildConfigField 'String', 'WEB_ORIGIN', JsonOutput.toJson(debugOrigin)
+            resValue 'string', 'asset_statements', assetStatementsFor(debugOrigin)
+        }
+        release {
+            debuggable false
+            minifyEnabled false
+            signingConfig signingConfigs.ownerRelease
+        }
+        verification {
+            // CI can compile the release code without possessing a release key.
+            // Its different package and unsigned output cannot update the real app.
+            initWith release
+            applicationIdSuffix '.verification'
+            versionNameSuffix '-verification'
+            signingConfig null
+            buildConfigField 'String', 'WEB_ORIGIN', JsonOutput.toJson(debugOrigin)
+            resValue 'string', 'asset_statements', assetStatementsFor(debugOrigin)
+        }
+    }
+
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}
+
+def validateReleaseIdentity = tasks.register('validateReleaseIdentity') {
+    group = 'verification'
+    description = 'Fail unless the controlled origin and original signing identity are explicitly configured.'
+    doLast {
+        def missing = secretNames.findAll { !signingInputs[it] }
+        if (missing) throw new GradleException('Release signing inputs are missing: ' + missing.join(', ') + '. No signing key is generated automatically.')
+        if (!productionOrigin) throw new GradleException('Set the final controlled HTTPS webOrigin in app-config.properties before releasing.')
+        if (!(expectedCertificate ==~ /[0-9A-F]{64}/)) {
+            throw new GradleException('Pin the public ' + certificateProperty + ' in app-config.properties before releasing.')
+        }
+        File keystoreFile = file(signingInputs.ZVT_ANDROID_KEYSTORE_PATH)
+        if (!keystoreFile.isFile()) throw new GradleException('The external release keystore does not exist.')
+        try {
+            KeyStore keystore = KeyStore.getInstance(keystoreFile, signingInputs.ZVT_ANDROID_KEYSTORE_PASSWORD.toCharArray())
+            def alias = signingInputs.ZVT_ANDROID_KEY_ALIAS
+            if (!keystore.isKeyEntry(alias) || !(keystore.getKey(alias, signingInputs.ZVT_ANDROID_KEY_PASSWORD.toCharArray()) instanceof PrivateKey)) {
+                throw new GradleException('The configured alias does not contain the required private signing key.')
+            }
+            X509Certificate certificate = (X509Certificate) keystore.getCertificate(alias)
+            certificate.checkValidity()
+            String actual = MessageDigest.getInstance('SHA-256').digest(certificate.encoded).encodeHex().toString().toUpperCase(Locale.ROOT)
+            if (actual != expectedCertificate) {
+                throw new GradleException('Release certificate does not match the pinned ' + certificateProperty + '. Refusing to change signing identity.')
+            }
+        } catch (GradleException exception) {
+            throw exception
+        } catch (Exception ignored) {
+            // Never include provider exceptions that could expose keystore details.
+            throw new GradleException('Cannot unlock or validate the configured release signing key. Check the external inputs without publishing them.')
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == 'preReleaseBuild' || task.name == 'validateSigningRelease') {
+        task.dependsOn(validateReleaseIdentity)
+    }
+    if (task.name == 'packageRelease' || task.name == 'assembleRelease') {
+        task.doFirst {
+            if (signingRole != 'app') throw new GradleException('A distributable APK must use the original app-signing key; the upload key is only for an AAB.')
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.browser:browser:1.10.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
