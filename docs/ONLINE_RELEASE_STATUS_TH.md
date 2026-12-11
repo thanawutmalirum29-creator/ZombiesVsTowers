@@ -186,9 +186,9 @@ Load harness ใช้ฐาน local แยกที่ระดับ 10, 50, 
 ทำตาม [OWNER_SETUP_TH.md](../OWNER_SETUP_TH.md) ซึ่งระบุเว็บไซต์ เมนู ช่องกรอก ปลายทางคัดลอก วิธีตรวจ และค่าใช้จ่ายแยกทีละขั้น ลำดับงานหลักคือ:
 
 1. ตรวจ Cloudflare Free และบัญชี GitHub ที่เชื่อม repository; สร้าง D1 staging กับ production แยกกันก่อน
-2. ตั้ง `D1_DATABASE_ID/NAME` ของแต่ละ environment และ `PRODUCTION_DATABASE_ID/NAME` จริงในทุก environment เครื่องมือจะปฏิเสธการขาด marker หรือชี้ staging ไป production
-3. Deploy foundation แบบ OFF เพื่อเปิดเครื่องมือ `/backup-tools.html`; กดสร้างกุญแจเอง ดาวน์โหลด Private PEM เก็บแยก แล้วใส่เฉพาะ Public PEM ใน GitHub Environment variable `BACKUP_PUBLIC_KEY`
-4. ตั้ง GitHub Environment secrets `CLOUDFLARE_ACCOUNT_ID` และ API token สิทธิ์ D1 ที่จำกัดตามคู่มือ; ไม่ส่ง token/private key ในแชท Issue หรือ PR
+2. สำหรับ repository บัญชีใหม่ ตั้ง Variables ที่ **Settings → Secrets and variables → Actions** ชื่อ `STAGING_D1_DATABASE_ID/NAME` กับ `PRODUCTION_D1_DATABASE_ID/NAME` และ marker กลาง `PRODUCTION_DATABASE_ID/NAME` จริงตาม [คู่มือย้ายบัญชี](../ACCOUNT_MIGRATION_TH.md) เครื่องมือจะปฏิเสธการขาด marker หรือชี้ staging ไป production
+3. Deploy foundation แบบ OFF เพื่อเปิดเครื่องมือ `/backup-tools.html`; กดสร้างกุญแจเอง ดาวน์โหลด Private PEM เก็บแยก แล้วใส่เฉพาะ Public PEM ใน repository Variables ชื่อ `STAGING_BACKUP_PUBLIC_KEY` และ `PRODUCTION_BACKUP_PUBLIC_KEY` ตามฐานเป้าหมาย
+4. ตั้ง repository Actions secrets ชื่อ `STAGING_CLOUDFLARE_ACCOUNT_ID`/`STAGING_CLOUDFLARE_API_TOKEN` กับ `PRODUCTION_CLOUDFLARE_ACCOUNT_ID`/`PRODUCTION_CLOUDFLARE_API_TOKEN` โดยใช้ token สิทธิ์ D1 ที่จำกัดตามคู่มือ; ไม่ส่ง token/private key ในแชท Issue หรือ PR
 5. รัน **Online database operations** บน staging พิมพ์ชื่อฐานให้ตรง งานต้อง export/encrypt/upload backup ก่อน migration
 6. สร้าง Google Auth Platform/Web Client ระบุ origins จริง และสร้าง Turnstile widget/hostname แยก environment
 7. ใส่ Client ID, site key, `APP_ORIGIN` และ secrets ใน Worker ที่ถูกตัว; เปิดออนไลน์เฉพาะ staging เมื่อ DB/การตั้งค่าครบ

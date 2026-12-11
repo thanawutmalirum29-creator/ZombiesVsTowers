@@ -9,7 +9,7 @@ const environment = process.env.ONLINE_ENVIRONMENT;
 const database = process.env.D1_DATABASE_NAME;
 if (!['migrate', 'export', 'restore-check'].includes(operation) || !['staging', 'production'].includes(environment)) throw Error('Unsupported operation/environment');
 if (process.env.CONFIRM_DATABASE !== database) throw Error('Type the exact database name to confirm this operation');
-if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) throw Error('Configure Cloudflare credentials in this GitHub Environment, never in workflow inputs');
+if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) throw Error('Configure matching STAGING_* or PRODUCTION_* repository Actions secrets, never credentials in workflow inputs');
 if (environment === 'production' && operation === 'restore-check') throw Error('Restore tests must use staging/local data, never production');
 validateBackupKey(process.env.BACKUP_PUBLIC_KEY);
 await import('./configure-online.mjs');

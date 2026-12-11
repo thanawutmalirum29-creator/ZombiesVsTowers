@@ -122,7 +122,7 @@ Time Travel ของ D1 production storage เปิดอัตโนมัต
 1. เปิด `/backup-tools.html` ของเกมรุ่น foundation ได้เลยโดยไม่ต้อง sign-in และไม่ต้องมี DB; เมื่อตั้งบัญชีครบแล้วใช้ `/admin` → ภาพรวม → **สำรองและกู้คืนข้อมูล → กุญแจสำรองข้อมูลของเจ้าของ** ได้เช่นกัน
 2. กด **สร้างคู่กุญแจใหม่** อ่านผลกระทบแล้วกดยืนยัน WebCrypto สร้าง RSA 3072 บิตใน browser นี้ ไม่ส่ง private key ไป server
 3. กด **ดาวน์โหลด Private PEM** ตรวจว่าไฟล์บันทึกจริง เก็บเป็นความลับแยกจาก backup และมีสำเนาที่ปลอดภัย การปิดหน้านี้ล้างกุญแจที่ยังไม่ได้ดาวน์โหลด
-4. กด **คัดลอก Public PEM** แล้วเปิด GitHub → repository → **Settings → Environments → staging/production → Environment variables → Add variable** ชื่อ `BACKUP_PUBLIC_KEY` วาง Public PEM ทั้งส่วน BEGIN/END
+4. กด **คัดลอก Public PEM** แล้วเปิด GitHub → repository → **Settings → Secrets and variables → Actions → Variables → New repository variable** ใช้ชื่อ `STAGING_BACKUP_PUBLIC_KEY` สำหรับ staging และ `PRODUCTION_BACKUP_PUBLIC_KEY` สำหรับ production วาง Public PEM ทั้งส่วน BEGIN/END ตามกุญแจของฐานนั้น ดูชื่อ settings ทั้งชุดใน [คู่มือย้ายบัญชี](ACCOUNT_MIGRATION_TH.md)
 5. อย่าใส่ Private PEM ลง repository, GitHub Secret, Issue หรือ chat งาน CI ต้องรู้เพียง public key
 6. หากเปลี่ยนกุญแจใหม่ ให้เก็บ private key เดิมไว้สำหรับ backup เก่า การเปลี่ยน public key ไม่เข้ารหัสไฟล์เก่าย้อนหลัง
 

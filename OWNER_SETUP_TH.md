@@ -17,11 +17,13 @@
 | ขั้นตอน | เว็บไซต์ / เมนู | กรอกหรือคัดลอกอะไร | ใส่ที่ไหน / วิธีตรวจ | ค่าใช้จ่าย |
 | --- | --- | --- | --- | --- |
 | ตรวจ Cloudflare | [Cloudflare Dashboard](https://dash.cloudflare.com/) → เลือกบัญชีใหม่ → Billing / Subscriptions | ดูว่า Workers เป็น Free | ไม่กด Upgrade หรือเพิ่ม paid subscription; จด Account ID ใหม่ที่ใช้กับสำเนานี้ | Free ภายในโควตา |
-| ตรวจ GitHub | [Repository ใหม่](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers) → Actions | ดูผล Game checks ของ commit ที่จะใช้ | ต้องผ่าน unit/build และ browser jobs; ใช้ runner มาตรฐานเดิม | ตรวจโควตา Actions ของบัญชี; ไม่เปิดบริการเพิ่ม |
+| ตรวจ GitHub | [Repository ใหม่](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers) → Actions; บัญชี GitHub → Billing → Budgets and alerts | ดูผล Game checks ของ commit ที่จะใช้ และงบ Actions | ต้องผ่าน unit/build และ browser jobs; ใช้ runner มาตรฐานเดิม; ตรวจตัวเลือก **Stop usage when budget limit is reached** | ตรวจโควตาและงบของบัญชี; ไม่เปิดบริการเพิ่ม |
 | เตรียม Google | [Google Cloud Console](https://console.cloud.google.com/) | บัญชีเจ้าของและชื่อโครงการ | ใช้เฉพาะ Identity ตามขั้นตอนด้านล่าง; ไม่เปิด VM หรือฐานข้อมูลแบบชำระเงิน | ไม่จำเป็นต้องซื้อเซิร์ฟเวอร์สำหรับ flow นี้ |
 | ข้อมูลติดต่อ | อีเมลที่เจ้าของตรวจจริง | อีเมลช่วยเหลือ, ชื่อผู้ดำเนินเกม, URL นโยบาย/เงื่อนไข | ต้องเป็นข้อมูลจริงก่อนเผยแพร่ให้ผู้เล่นหรือส่ง AdSense ตรวจ | ไม่มีค่าใช้จ่ายจากโค้ด |
 
 รหัสผ่าน Google/Cloudflare, Turnstile secret, API token และข้อมูลรับเงินไม่ใส่ใน PR, Issue, source code หรือแชท ให้กรอกในหน้าเจ้าของบัญชี/Secret ที่ระบุโดยตรง Client ID และ Turnstile site key เป็นค่าที่เปิดเผยต่อ browser ได้ ส่วน secret key เปิดเผยไม่ได้
+
+สำหรับ Actions ใน private repository ให้ตรวจงบที่ **Billing → Budgets and alerts** และตัวเลือก **Stop usage when budget limit is reached** ก่อนรันงาน การตั้งแจ้งเตือนอย่างเดียวไม่หยุดการใช้งานหรือค่าใช้จ่าย ตรวจ allowance และงบของบัญชีจริงโดยไม่สมมติจำนวนที่แผนให้มา ดู [GitHub budgets](https://docs.github.com/en/billing/how-tos/set-up-budgets)
 
 ## 2. สร้างฐานข้อมูลแยก environment
 
@@ -38,10 +40,10 @@
 
 1. กรอกชื่อ → เลือก location hint ที่เหมาะสมถ้าต้องการ → **Create**
 2. เปิดฐานที่สร้าง คัดลอก **Database ID** (UUID)
-3. ใน GitHub → **Settings → Environments** สร้าง `staging` และ `production` แล้วใส่ Environment variables `D1_DATABASE_ID` และ `D1_DATABASE_NAME` ของแต่ละฐาน
-4. สร้างทั้งฐาน staging และ production ก่อน แล้วใส่ `PRODUCTION_DATABASE_ID` และ `PRODUCTION_DATABASE_NAME` ของ production **ในทุก Environment** รวม production เองด้วย เครื่องมือจะไม่สร้าง remote config หากขาดค่าคู่นี้: staging/development ต้องใช้ ID และชื่อที่ต่างจาก production; production ต้องตรงกับค่าคู่นี้ทุกตัว ชื่อฐาน staging ต้องมีคำว่า `staging`
+3. ใน GitHub repository → **Settings → Secrets and variables → Actions → Variables → New repository variable** ใส่ `STAGING_D1_DATABASE_ID` และ `STAGING_D1_DATABASE_NAME` ของฐาน staging กับ `PRODUCTION_D1_DATABASE_ID` และ `PRODUCTION_D1_DATABASE_NAME` ของฐาน production ไม่ต้องสร้าง GitHub Environments
+4. สร้างทั้งฐาน staging และ production ก่อน แล้วเพิ่ม repository variables อีกคู่ชื่อ `PRODUCTION_DATABASE_ID` และ `PRODUCTION_DATABASE_NAME` เป็น UUID และชื่อ **production จริง** สำหรับตรวจความถูกต้องของปลายทางทุกครั้ง ทั้งงาน staging และ production ใช้ค่าคู่นี้ร่วมกัน โดยแยกจาก `PRODUCTION_D1_DATABASE_ID` / `PRODUCTION_D1_DATABASE_NAME` ที่เลือกฐานเป้าหมาย เครื่องมือจะไม่สร้าง remote config หากขาดค่าตรวจสอบ: staging/development ต้องใช้ ID และชื่อที่ต่างจาก production; production ต้องตรงกับค่าตรวจสอบทุกตัว ชื่อฐาน staging ต้องมีคำว่า `staging`
 5. Workflow ใช้ `scripts/configure-online.mjs` สร้าง `wrangler.online.json` ชั่วคราวจากค่าจริง โดย binding ชื่อ **`DB`**: staging อยู่ใน `env.staging`, production อยู่ระดับบนสุด ไม่ใช้ `--env production` และไม่ใส่ UUID จริงใน config ต้นฉบับเพื่อทำทีว่าตั้งค่าแล้ว
-6. สำหรับ Workers Builds ให้ใส่ตัวแปรฐานชุดเดียวกันใน Build variables ของ Worker นั้น แล้วใช้คำสั่ง deploy ในขั้นที่ 7 เปิดหน้า **Bindings** ตรวจว่า `DB` ชี้ฐานที่ตั้งใจหลัง deploy
+6. สำหรับ Workers Builds ให้ใส่ค่าฐานเป้าหมายใน Build variables ชื่อ `D1_DATABASE_ID` / `D1_DATABASE_NAME` และค่าตรวจสอบ production จริงใน `PRODUCTION_DATABASE_ID` / `PRODUCTION_DATABASE_NAME` ของ Worker นั้น ชื่อที่ขึ้นต้น `STAGING_` / `PRODUCTION_` สำหรับเลือกชุดค่าใช้เฉพาะ GitHub Actions ตามตารางขั้นที่ 6 แล้วใช้คำสั่ง deploy ในขั้นที่ 7 เปิดหน้า **Bindings** ตรวจว่า `DB` ชี้ฐานที่ตั้งใจหลัง deploy
 
 **ตรวจสำเร็จ:** หน้า Bindings แสดง `DB` ไปยังฐานที่ตั้งใจ และ UUID staging ไม่ซ้ำ production การสร้างฐานยังไม่สร้างตารางเกม ต้องทำ migration ในขั้นที่ 6
 
@@ -140,10 +142,12 @@
 
 โครงสร้างตารางอยู่ใน `migrations/` และต้องใช้ migration ledger ทุกครั้ง ไม่กดล้างฐานหรือ import เซฟผู้เล่นทับบัญชี
 
+Workflow **Online database operations** ใช้ Secrets และ Variables ระดับ repository จึงตั้งค่าตามคู่มือนี้กับ private repository บน GitHub Free ได้โดยไม่ต้องสร้าง GitHub Environments เปลี่ยน repo เป็น Public หรืออัปเกรดแผน ค่า input `environment` ยอมรับเฉพาะ `staging` หรือ `production` และเลือกชุดชื่อ `STAGING_` หรือ `PRODUCTION_` ตามตารางด้านล่าง ส่วนตัวแปรที่ส่งให้สคริปต์ยังใช้ชื่อเดิม เช่น `APP_ORIGIN` และ `D1_DATABASE_ID` การแยกฐาน การยืนยันชื่อฐาน และการสำรองก่อน migration ยังเป็นเงื่อนไขบังคับ
+
 แนวทางสำหรับเจ้าของที่ใช้หน้าเว็บ:
 
-1. เปิด [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) → **Create Token → Create Custom Token** ใส่ชื่อสำหรับ D1 operations, permission **Account → D1 → Edit**, จำกัด Account resources เป็น **บัญชี Cloudflare ใหม่** คัดลอก token ครั้งที่แสดงไปเก็บเป็น GitHub Environment secret `CLOUDFLARE_API_TOKEN` โดยตรง
-2. GitHub repository `thanawutmalirum29-creator/ZombiesVsTowers` → **Settings → Environments → staging/production** ใส่ secret `CLOUDFLARE_ACCOUNT_ID` จาก account overview ของบัญชี Cloudflare ใหม่และ token ข้างต้น แล้วใส่ public variables ตามตารางด้านล่าง รวม **`APP_ORIGIN` ของ Worker นั้นก่อนรัน workflow ครั้งแรก** โดยคัดลอก URL จริงจาก Dashboard หลัง deploy แบบ OFF Secret ของ repository เดิมไม่ได้ตามมากับประวัติ Git ให้ตั้งค่าของบัญชีใหม่โดยตรวจบัญชี/ฐานของแต่ละ environment
+1. เปิด [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) → **Create Token → Create Custom Token** ใส่ชื่อสำหรับ D1 operations, permission **Account → D1 → Edit**, จำกัด Account resources เป็น **บัญชี Cloudflare ใหม่** คัดลอก token ครั้งที่แสดงไปเก็บเป็น GitHub repository secret `STAGING_CLOUDFLARE_API_TOKEN` หรือ `PRODUCTION_CLOUDFLARE_API_TOKEN` ให้ตรงชุดที่จะใช้ โดยไม่วาง token ลง Variables
+2. GitHub repository `thanawutmalirum29-creator/ZombiesVsTowers` → **Settings → Secrets and variables → Actions** ใช้แท็บ **Secrets → New repository secret** สำหรับ Account ID จาก account overview ของบัญชี Cloudflare ใหม่และ token ตามตาราง Secrets ส่วนค่าที่ไม่ใช่ secret ใช้แท็บ **Variables → New repository variable** ตามตาราง Variables รวม **`STAGING_APP_ORIGIN` / `PRODUCTION_APP_ORIGIN` ของ Worker นั้นก่อนรัน workflow ครั้งแรก** โดยคัดลอก URL จริงจาก Dashboard หลัง deploy แบบ OFF Secrets และ Variables ของ repository เดิมไม่ได้ตามมากับประวัติ Git ให้ตั้งค่าของบัญชีใหม่โดยตรวจบัญชี/ฐานของแต่ละชุด
 3. **Actions → Online database operations → Run workflow** เลือก branch/commit ที่ผ่าน CI, input `environment` เป็น **staging**, `operation` เป็น **migrate**, และ `confirm_database` เป็นชื่อฐาน staging ตรงทุกตัว
 4. เปิด log ตรวจว่าสำเร็จและชื่อ/UUID เป็น staging ห้ามทดลองโดยเลือก production
 5. กลับ Cloudflare → D1 → ฐาน staging → **Tables** ต้องพบ `players`, `auth_identities`, `sessions`, `player_state`, `transactions`, `game_configuration` และตารางประกอบ
@@ -151,18 +155,36 @@
 
 production migration ต้องสำรองก่อนและยืนยันชื่อฐานตาม workflow ห้ามข้ามเงื่อนไขด้วยการแก้ workflow หรือใส่ชื่อฐานเท็จ หาก workflow/สิทธิ์ของบัญชียังไม่พร้อม ให้คงออนไลน์ OFF จนผู้ดูแลระบบทำขั้นนี้สำเร็จ
 
-**ก่อนรัน operations ทุกครั้ง รวม migration staging ครั้งแรก:** เปิด `/backup-tools.html` ของเกมรุ่นนี้เพื่อสร้างคู่กุญแจในเครื่องโดยไม่ต้อง sign-in หรือมีตารางฐานข้อมูล ดูรายละเอียดใน [OWNER_OPERATIONS_TH.md](OWNER_OPERATIONS_TH.md) ใส่เฉพาะ Public PEM ใน GitHub Environment variable `BACKUP_PUBLIC_KEY` เก็บ Private PEM ไว้กับเจ้าของ ห้ามใส่ใน GitHub แม้เป็น secret งานจะเก็บเฉพาะ artifact `.zvtbackup` ที่เข้ารหัส ไม่อัปโหลด SQL plaintext
+**ก่อนรัน operations ทุกครั้ง รวม migration staging ครั้งแรก:** เปิด `/backup-tools.html` ของเกมรุ่นนี้เพื่อสร้างคู่กุญแจในเครื่องโดยไม่ต้อง sign-in หรือมีตารางฐานข้อมูล ดูรายละเอียดใน [OWNER_OPERATIONS_TH.md](OWNER_OPERATIONS_TH.md) ใส่เฉพาะ Public PEM ใน GitHub repository variable `STAGING_BACKUP_PUBLIC_KEY` หรือ `PRODUCTION_BACKUP_PUBLIC_KEY` ให้ตรงชุดที่จะใช้ เก็บ Private PEM ไว้กับเจ้าของ ห้ามใส่ใน GitHub แม้เป็น secret งานจะเก็บเฉพาะ artifact `.zvtbackup` ที่เข้ารหัส ไม่อัปโหลด SQL plaintext และจะ apply migration ได้ต่อเมื่อ export/เข้ารหัสและอัปโหลด artifact สำเร็จแล้ว
 
 หากหน้าเครื่องมือยังไม่ถูก deploy ให้เชื่อม repository ใหม่กับ Worker ในบัญชี Cloudflare ใหม่ แล้วเผยแพร่โค้ดรุ่น foundation **แบบ OFF** ด้วย `npm run build` และ `npx wrangler deploy --env=""` ตาม config ต้นฉบับก่อน การเสิร์ฟหน้า static นี้ไม่ต้องมี DB และไม่เปิดบัญชีออนไลน์ คัดลอก URL จริงที่ Dashboard แสดง แล้วเปิด `/backup-tools.html` บน URL ใหม่นั้นเพื่อสร้างกุญแจและทำ migration ไม่มีข้อยกเว้นข้าม backup/encryption
 
-| GitHub Environment variable | ค่า |
+**Repository Variables — แท็บ Variables → New repository variable**
+
+| เมื่อเลือก staging | เมื่อเลือก production | ค่า |
+| --- | --- | --- |
+| `STAGING_APP_ORIGIN` | `PRODUCTION_APP_ORIGIN` | HTTPS origin จริงของ Worker ในชุดนั้น ไม่มี path/query/fragment หรือ `/` ท้าย; ต้องใส่ก่อน export, migrate หรือ restore-check และไม่ใช้ staging URL ใน production |
+| `STAGING_D1_DATABASE_ID` | `PRODUCTION_D1_DATABASE_ID` | UUID ของฐานเป้าหมายในชุดนั้น |
+| `STAGING_D1_DATABASE_NAME` | `PRODUCTION_D1_DATABASE_NAME` | ชื่อฐานเป้าหมายในชุดนั้น; ชื่อ staging ต้องมีคำว่า `staging` |
+| `STAGING_BACKUP_PUBLIC_KEY` | `PRODUCTION_BACKUP_PUBLIC_KEY` | Public SPKI PEM เต็มจากเครื่องมือของชุดนั้น รวม BEGIN/END; ไม่ใช่ Private PEM |
+
+**Repository Variables สำหรับตรวจฐาน production — ต้องมีอีกสองค่านี้ แม้จะรันเฉพาะ staging**
+
+| ชื่อที่ใช้ร่วมกันทั้งสองชุด | ค่า |
 | --- | --- |
-| `APP_ORIGIN` | HTTPS origin จริงของ Worker ใน environment นั้น ไม่มี path/query/fragment หรือ `/` ท้าย; ต้องใส่ก่อน export, migrate หรือ restore-check |
-| `D1_DATABASE_ID` | UUID ของฐาน environment นั้น |
-| `D1_DATABASE_NAME` | ชื่อฐาน environment นั้น |
-| `PRODUCTION_DATABASE_ID` | UUID production จริง; ต้องใส่ในทุก Environment เพื่อ guard การเลือกฐาน |
-| `PRODUCTION_DATABASE_NAME` | ชื่อ production จริง; ต้องใส่ในทุก Environment และต้องตรง target เมื่อรัน production |
-| `BACKUP_PUBLIC_KEY` | Public SPKI PEM เต็มจากเครื่องมือ; ไม่ใช่ Private PEM |
+| `PRODUCTION_DATABASE_ID` | UUID production จริงที่ใช้เป็นค่าตรวจสอบอิสระจากฐานเป้าหมาย |
+| `PRODUCTION_DATABASE_NAME` | ชื่อ production จริงที่ใช้เป็นค่าตรวจสอบอิสระจากฐานเป้าหมาย |
+
+อย่าสับสน `PRODUCTION_DATABASE_ID` / `PRODUCTION_DATABASE_NAME` กับ `PRODUCTION_D1_DATABASE_ID` / `PRODUCTION_D1_DATABASE_NAME`: คู่แรกระบุ production ที่ต้องป้องกันเสมอ ส่วนคู่หลังเลือกฐานที่จะดำเนินการเมื่อ input เป็น production ต้องกรอกทั้งสองคู่จากฐาน production จริงให้ตรงกัน ห้ามเปลี่ยนค่าตรวจสอบเป็น staging เพื่อให้ workflow ผ่าน
+
+**Repository Secrets — แท็บ Secrets → New repository secret**
+
+| เมื่อเลือก staging | เมื่อเลือก production | ค่า |
+| --- | --- | --- |
+| `STAGING_CLOUDFLARE_ACCOUNT_ID` | `PRODUCTION_CLOUDFLARE_ACCOUNT_ID` | Account ID จริงของบัญชี Cloudflare ที่มีฐานเป้าหมาย |
+| `STAGING_CLOUDFLARE_API_TOKEN` | `PRODUCTION_CLOUDFLARE_API_TOKEN` | API token สิทธิ์ D1 ที่จำกัดบัญชีไว้ตามขั้นตอนข้างต้น |
+
+ชื่อในตารางนี้ใช้สำหรับ GitHub Actions เท่านั้น Workers Builds และ Worker runtime ใช้ชื่อเดิมตามขั้นที่ 5 และ 7 ส่วนการรัน operations ในเครื่องใช้ `APP_ORIGIN`, `D1_DATABASE_ID`, `D1_DATABASE_NAME`, `BACKUP_PUBLIC_KEY`, `CLOUDFLARE_ACCOUNT_ID` และ `CLOUDFLARE_API_TOKEN` โดยไม่เติม `STAGING_` / `PRODUCTION_` เพื่อเลือกชุด ส่วน `PRODUCTION_DATABASE_ID` / `PRODUCTION_DATABASE_NAME` ยังคงเป็น production จริงเสมอ การตั้งค่า workflow ฐานข้อมูลไม่เปิดเกมออนไลน์หรือโฆษณา ให้คง `ONLINE_ENABLED=false` และ `ADS_MODE=OFF` ระหว่างเตรียมบัญชีใหม่
 
 คำสั่งอ้างอิงสำหรับนักพัฒนา (ไม่ใช่สิ่งที่เจ้าของต้องพิมพ์ในการใช้งานปกติ):
 
@@ -181,7 +203,7 @@ npx wrangler d1 migrations apply DB --config wrangler.online.json --env staging 
 2. เจ้าของอนุญาต GitHub เฉพาะ repository `thanawutmalirum29-creator/ZombiesVsTowers`
 3. Worker name ต้องตรง `name` ของ environment ใน Wrangler; staging ใช้ Worker แยก
 4. Root directory: repository root; Build command: `npm run build`
-5. ใส่ Build variables `ONLINE_ENVIRONMENT`, `D1_DATABASE_ID`, `D1_DATABASE_NAME`, `PRODUCTION_DATABASE_ID`, `PRODUCTION_DATABASE_NAME` และ public settings `APP_ORIGIN`, `GOOGLE_CLIENT_ID`, `TURNSTILE_SITE_KEY` ให้ตรง environment
+5. ใส่ Build variables `ONLINE_ENVIRONMENT`, `D1_DATABASE_ID`, `D1_DATABASE_NAME`, `PRODUCTION_DATABASE_ID`, `PRODUCTION_DATABASE_NAME` และ public settings `APP_ORIGIN`, `GOOGLE_CLIENT_ID`, `TURNSTILE_SITE_KEY` ให้ตรง environment ใช้ชื่อเดิมเหล่านี้โดยไม่มี prefix สำหรับเลือกชุดของ GitHub Actions โดย `PRODUCTION_DATABASE_ID` / `PRODUCTION_DATABASE_NAME` ต้องเป็น production จริงแม้กำลัง deploy Worker staging
 6. Deploy command สำหรับ staging: `node scripts/configure-online.mjs && npx wrangler deploy --config wrangler.online.json --env staging`; production ใช้ `node scripts/configure-online.mjs && npx wrangler deploy --config wrangler.online.json` โดยตั้ง `ONLINE_ENVIRONMENT=production` และคง OFF จนผ่าน gate ไม่ใช้ `--env production`
 7. ตั้ง branch ที่จะ deploy staging ตาม branch ทดสอบ และ production ตาม `main` เมื่อ PR ผ่าน CI แล้วเท่านั้น
 8. ตรวจ **Bindings** และ **Variables and Secrets** ของ Worker ที่ถูก deploy อีกครั้ง
@@ -225,7 +247,7 @@ Workflow เดิม **Deploy to Cloudflare Pages** เป็นเส้นท
 
 ก่อนส่งตรวจต้องมี Privacy Policy ที่ตรงพฤติกรรมเก็บข้อมูลจริง ข้อมูลติดต่อที่ใช้ได้ เงื่อนไขเกม และช่องทางลบบัญชี ระบุ Google sign-in, cookie session, ข้อมูลเกม/สถิติที่เก็บ, ระยะเวลาเก็บ/ลบและ backup รวมทั้งโฆษณาหากเปิดจริง ห้ามเผยแพร่ข้อความนโยบายที่กล่าวว่าไม่เก็บข้อมูลทั้งที่ backend เก็บแล้ว
 
-โครงการเตรียม `/privacy.html` และ `/terms.html` เป็น **ฉบับร่าง staging** ซึ่งระบุสิ่งที่ยังขาดไว้ตรงหน้า เจ้าของต้องเติมชื่อผู้ดำเนินการและช่องทางติดต่อส่วนตัว ระยะเวลาเก็บ backup แยก และขอบเขตบริการให้จริงก่อนเปิดทั่วไป ลิงก์ GitHub Issues ใช้ถามทั่วไปเท่านั้น ห้ามใช้รับ token/ข้อมูลบัญชีส่วนตัวสาธารณะ ช่องทางลบบัญชีหลักคือเมนูบัญชีที่เข้าสู่ระบบแล้ว
+โครงการเตรียม `/privacy.html` และ `/terms.html` เป็น **ฉบับร่าง staging** ซึ่งระบุสิ่งที่ยังขาดไว้ตรงหน้า เจ้าของต้องเติมชื่อผู้ดำเนินการและช่องทางติดต่อผู้เล่นที่ใช้งานได้จริง ระยะเวลาเก็บ backup แยก และขอบเขตบริการให้จริงก่อนเปิดทั่วไป สำหรับ repository แบบ private นั้น GitHub Issues เข้าถึงได้เฉพาะผู้ร่วมงานที่ได้รับสิทธิ์ จึงยังใช้เป็นช่องทางติดต่อสาธารณะสำหรับผู้เล่นไม่ได้ ช่องทางติดต่อผู้เล่นยังรอเจ้าของระบุและต้องพร้อมก่อนเปิดออนไลน์ทั่วไป ห้ามรับ token หรือข้อมูลบัญชีส่วนตัวผ่าน Issue ช่องทางลบบัญชีหลักคือเมนูบัญชีที่เข้าสู่ระบบแล้ว
 
 **workers.dev ยังไม่ยืนยันว่าได้รับรอง:** ใช้ URL จริงของ Worker บัญชีใหม่ที่คัดลอกจาก Dashboard เพื่อตรวจข้อกำหนดของ AdSense การตรวจไซต์และ ads.txt ระดับ root อาจเป็น blocker ต้องดูผลจากบัญชี AdSense จริง ห้ามกล่าวว่าอนุมัติอัตโนมัติ หากระบบไม่รับ ให้คง OFF และประเมิน free hosting/partner หรือโดเมนที่มีอยู่ก่อน การซื้อโดเมนต้องขออนุญาตค่าใช้จ่ายแยก
 

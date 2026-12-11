@@ -11,7 +11,7 @@
 - ค่าเริ่มต้นยังเป็น `ONLINE_ENABLED=false`, `REGISTRATION_OPEN=false`, `ADS_MODE=OFF`
 - การต่อสู้ออนไลน์ อันดับแข่งขัน การชำระเงินจริง และรางวัลโฆษณาที่เพิ่มทรัพยากรยังปิดตามรายงานเดิม
 
-การคัดลอก source ไม่ย้าย Cloudflare account, Worker, D1, Turnstile, Google OAuth, GitHub Secrets, Environment settings, PR หรือประวัติ Actions ตามไปด้วย รายงาน PR/CI ของต้นทางเก็บ URL เดิมไว้เป็นหลักฐาน ไม่เปลี่ยนเลข PR ให้ดูเหมือนเกิดใน repository ใหม่
+การคัดลอก source ไม่ย้าย Cloudflare account, Worker, D1, Turnstile, Google OAuth, GitHub Actions Secrets/Variables, PR หรือประวัติ Actions ตามไปด้วย รายงาน PR/CI ของต้นทางเก็บ URL เดิมไว้เป็นหลักฐาน ไม่เปลี่ยนเลข PR ให้ดูเหมือนเกิดใน repository ใหม่
 
 ## 1. ให้ GitHub เข้าถึง repository ใหม่
 
@@ -19,9 +19,9 @@
 
 หากการเชื่อมต่อใน ChatGPT ตอบ 404 ทั้งที่เจ้าของเปิด repo ได้ ให้เปิด GitHub → **Settings → Applications → Installed GitHub Apps → Configure** ของแอปที่เชื่อมกับ ChatGPT แล้วเลือกให้เข้าถึง `ZombiesVsTowers` โดยเฉพาะ การตอบ 404 อาจหมายถึงไม่มีสิทธิ์ ไม่ได้ยืนยันว่า repo ไม่มีอยู่ ไม่ต้องเปลี่ยน visibility เป็น Public เพื่อแก้ปัญหานี้
 
-เมื่อ source อยู่ใน repo ใหม่ ให้เปิด **Actions → Game checks** ตรวจ commit ที่จะนำขึ้นเว็บ ต้องผ่าน unit/build และ browser jobs หากเป็น private repository ให้ตรวจ allowance และ spending settings ของ Actions ในบัญชีใหม่ ไม่เปิดการใช้จ่ายเพิ่มเพื่อให้รัน CI
+เมื่อ source อยู่ใน repo ใหม่ ให้เปิด **Actions → Game checks** ตรวจ commit ที่จะนำขึ้นเว็บ ต้องผ่าน unit/build และ browser jobs หากเป็น private repository ให้ตรวจ allowance และงบ Actions ของบัญชีใหม่ที่ **Billing → Budgets and alerts** รวมตัวเลือก **Stop usage when budget limit is reached** การตั้งแจ้งเตือนอย่างเดียวไม่หยุดการใช้งานหรือค่าใช้จ่าย ไม่เปิดการใช้จ่ายเพิ่มเพื่อให้รัน CI และไม่สมมติจำนวน allowance ก่อนตรวจแผนจริง
 
-อ้างอิง: [GitHub REST troubleshooting](https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api)
+อ้างอิง: [GitHub REST troubleshooting](https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api), [GitHub budgets](https://docs.github.com/en/billing/how-tos/set-up-budgets)
 
 ## 2. เปิดเกมเดิมบน Cloudflare ใหม่ก่อน
 
@@ -83,15 +83,19 @@
 
 ทำตาม [OWNER_SETUP_TH.md](OWNER_SETUP_TH.md) โดยเริ่ม staging ก่อน เมื่อจะใช้ส่วนบัญชี/ธุรกรรมออนไลน์:
 
+Workflow ฐานข้อมูลใช้ Secrets และ Variables ระดับ repository จึงไม่ต้องสร้าง GitHub Environments สำหรับ private repository บน GitHub Free และไม่ต้องเปลี่ยน repo เป็น Public หรืออัปเกรดแผนเพื่อทำตามขั้นตอนนี้ การเลือก staging/production อยู่ที่ input ของ workflow ซึ่งเลือกเฉพาะชุด `STAGING_` / `PRODUCTION_` ที่กำหนดไว้
+
 1. สร้าง D1 staging และ production ใน Cloudflare ใหม่แยกกัน ใช้ Database ID และชื่อจริงของบัญชีนี้
-2. สร้าง GitHub Environments `staging` และ `production` ใน repo ใหม่ แล้วใส่ `D1_DATABASE_ID`, `D1_DATABASE_NAME`, `PRODUCTION_DATABASE_ID`, `PRODUCTION_DATABASE_NAME` ตามคู่มือ พร้อม Environment variable **`APP_ORIGIN` ก่อนรัน workflow ฐานข้อมูล** ใช้ HTTPS origin จริงของ Worker นั้นที่คัดลอกจาก Dashboard หลัง deploy แบบ OFF ไม่มี path/query/fragment หรือ `/` ท้าย และไม่ใช้ staging URL ใน production
-3. ตั้ง `CLOUDFLARE_ACCOUNT_ID` และ API token สำหรับบัญชีใหม่ อย่าใช้ token ของบัญชีเก่าแทนโดยไม่ตรวจปลายทาง
-4. สร้างคู่กุญแจสำรองผ่าน `/backup-tools.html` เก็บ Private PEM กับเจ้าของ ใส่เฉพาะ Public PEM ใน `BACKUP_PUBLIC_KEY`
-5. รัน **Online database operations** ที่ staging เพื่อ export แบบเข้ารหัสและ migrate ตามลำดับ
+2. ใน repo ใหม่เปิด **Settings → Secrets and variables → Actions → Variables → New repository variable** ใส่ `STAGING_D1_DATABASE_ID`, `STAGING_D1_DATABASE_NAME`, `PRODUCTION_D1_DATABASE_ID`, `PRODUCTION_D1_DATABASE_NAME` พร้อม `STAGING_APP_ORIGIN` และ `PRODUCTION_APP_ORIGIN` ตามตารางในคู่มือ **ก่อนรัน workflow ฐานข้อมูล** ใช้ HTTPS origin จริงของ Worker นั้นที่คัดลอกจาก Dashboard หลัง deploy แบบ OFF ไม่มี path/query/fragment หรือ `/` ท้าย และไม่ใช้ staging URL ใน production เพิ่มค่าตรวจสอบอิสระอีกคู่ชื่อ `PRODUCTION_DATABASE_ID` และ `PRODUCTION_DATABASE_NAME` เป็นฐาน production จริงเสมอ ทั้ง staging และ production อ่านค่าคู่นี้ร่วมกัน: staging ต้องต่างจากคู่นี้ ส่วน production ต้องตรงทุกตัว
+3. ในหน้า Actions settings เดิม ใช้แท็บ **Secrets → New repository secret** ใส่ `STAGING_CLOUDFLARE_ACCOUNT_ID` / `STAGING_CLOUDFLARE_API_TOKEN` และ `PRODUCTION_CLOUDFLARE_ACCOUNT_ID` / `PRODUCTION_CLOUDFLARE_API_TOKEN` สำหรับบัญชีใหม่ให้ตรงฐานของแต่ละชุด อย่าใช้ token ของบัญชีเก่าแทนโดยไม่ตรวจปลายทาง
+4. สร้างคู่กุญแจสำรองผ่าน `/backup-tools.html` เก็บ Private PEM กับเจ้าของ ใส่เฉพาะ Public PEM เต็มใน repository Variables `STAGING_BACKUP_PUBLIC_KEY` / `PRODUCTION_BACKUP_PUBLIC_KEY` ให้ตรงชุดที่จะใช้ ห้ามใส่ Private PEM ใน GitHub แม้เป็น secret
+5. รัน **Actions → Online database operations** โดยเลือก `environment=staging`, `operation=migrate` และยืนยันชื่อฐาน staging ตรงทุกตัว งานต้อง export เข้ารหัสและอัปโหลด artifact `.zvtbackup` สำเร็จก่อนจึง apply migration ได้ ไม่มีข้อยกเว้นข้าม backup สำหรับฐานใหม่
 6. สร้าง Google Web Client หรือใช้ client เดิมที่เจ้าของยังมีสิทธิ์ เพิ่ม **Authorized JavaScript origin** ของ Worker ใหม่ใน Google Auth Platform → Clients แล้วตั้ง `GOOGLE_CLIENT_ID` ให้ตรงกัน Flow ปัจจุบันเป็น JavaScript callback จึงไม่ต้องใช้ OAuth client secret ใน browser
 7. สร้าง Turnstile widget ใน Cloudflare ใหม่ เลือก Managed และ hostname จริง ตั้ง `TURNSTILE_SITE_KEY` และ Secret `TURNSTILE_SECRET_KEY` เป็นคู่เดียวกัน
-8. ตั้ง `APP_ORIGIN` ใน Build variables และ runtime configuration ของ Worker แต่ละ environment ให้ตรงกับค่าจริงที่เตรียมไว้ใน GitHub Environment ขั้นที่ 2 และตรงกับ Google origin / Turnstile hostname
+8. ตั้ง `APP_ORIGIN` ใน Build variables และ runtime configuration ของ Worker แต่ละ environment ให้ตรงกับ repository Variable `STAGING_APP_ORIGIN` หรือ `PRODUCTION_APP_ORIGIN` ในขั้นที่ 2 และตรงกับ Google origin / Turnstile hostname ชื่อที่เติม prefix ใช้เฉพาะ GitHub Actions; Workers Builds และ Worker runtime ใช้ชื่อเดิมตามคู่มือตั้งค่า
 9. ตั้งผู้ดูแลและ beta allowlist ตาม subject ที่ server ตรวจแล้ว ทดสอบ Google/Turnstile จริง สองอุปกรณ์ การหมดอายุ และ recovery
+
+ระหว่างเตรียมและย้ายบัญชีให้คง `ONLINE_ENABLED=false` และ `ADS_MODE=OFF` เปิด staging เพื่อทดสอบได้ต่อเมื่อเตรียมครบตามคู่มือตั้งค่า การรัน migration สำเร็จยังไม่ใช่เงื่อนไขให้เปิด production ออนไลน์
 
 หากมีฐานออนไลน์จริงในบัญชีเก่า ต้องสำรองและย้าย SQL ไป D1 ของบัญชีใหม่พร้อมตรวจ Player ID, identities, state และ migration history การสร้างฐานว่างไม่ใช่การย้ายบัญชี และ cookie ของ hostname เดิมไม่ใช่ session บน hostname ใหม่
 
@@ -104,8 +108,8 @@
 - เว็บใหม่และ commit ที่ deploy ตรงกับ repo ใหม่ และ CI ผ่าน
 - มีวิธีย้ายหรือรักษาเซฟเดิมที่ผู้เล่นเข้าถึงได้จริง
 - ข้อมูลออนไลน์จริง (ถ้ามี) ถูกสำรอง ย้าย และทดลอง restore โดยยังรักษา Player ID
-- Runtime secrets, GitHub Environments, Google origins และ Turnstile ของใหม่ตรวจแล้ว
-- ตั้งช่องทางติดต่อ/นโยบายให้ตรงผู้ดำเนินการและ URL จริง
+- Runtime secrets, repository-level Actions Secrets/Variables, Google origins และ Turnstile ของใหม่ตรวจแล้ว
+- ตั้งช่องทางติดต่อผู้เล่น/นโยบายให้ตรงผู้ดำเนินการและ URL จริง; Issues ของ repo private ใช้ได้เฉพาะผู้ร่วมงานที่ได้รับสิทธิ์ ช่องทางติดต่อสาธารณะยังรอเจ้าของระบุและต้องพร้อมก่อนเปิดออนไลน์ทั่วไป
 - ยังไม่เปิดเวฟออนไลน์ อันดับเงินจริง หรือ rewarded economy จนผ่าน gate ใน [BATTLE_VERIFICATION_TH.md](docs/BATTLE_VERIFICATION_TH.md)
 
 เมื่อครบจึงพิจารณาหยุด deploy จากบัญชีเก่า การลบ Worker/ฐาน/บัญชีเดิมเป็นการตัดสินใจอีกขั้นที่ต้องตรวจข้อมูลและทางย้อนกลับก่อน
