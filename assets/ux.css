@@ -1,0 +1,235 @@
+/* UX/UI overhaul v1 — ลดภาระการอ่าน, เพิ่มความชัดของ action และ touch target */
+#gameStage { position: relative; }
+
+.game-help-btn {
+  position: absolute;
+  z-index: 8;
+  top: 14px;
+  right: 16px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(18,21,25,.92);
+  color: var(--ink-0);
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0,0,0,.45);
+}
+.game-help-btn:active { transform: scale(.92); }
+
+.context-hint {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: min(92%, 390px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(8,9,10,.84);
+  backdrop-filter: blur(8px);
+  color: var(--ink-1);
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+.context-hint-icon { font-size: 12px; }
+
+.help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal-top);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0,0,0,.68);
+  backdrop-filter: blur(5px);
+}
+.help-panel {
+  width: min(100%, 460px);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: linear-gradient(180deg,var(--steel-2),var(--steel-0));
+  box-shadow: var(--shadow-2);
+}
+.help-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+.help-kicker { font: 10px var(--font-mono); color:var(--phosphor); letter-spacing:1.5px; }
+.help-head h2 { margin:2px 0 0; font-size:22px; }
+.help-close {
+  width:42px; height:42px; border:1px solid var(--line);
+  border-radius:10px; background:var(--void-2); color:var(--ink-0); font-size:28px; line-height:1;
+}
+.help-steps { display:grid; gap:8px; }
+.help-step {
+  display:grid; grid-template-columns:30px 1fr; gap:10px; align-items:center;
+  padding:11px; border:1px solid var(--line-soft); border-radius:11px; background:rgba(255,255,255,.025);
+}
+.help-step>b {
+  display:grid; place-items:center; width:30px; height:30px; border-radius:50%;
+  background:var(--phosphor); color:#0c1400; font:800 14px var(--font-mono);
+}
+.help-step strong,.help-step span { display:block; }
+.help-step strong { font-size:14px; color:var(--ink-0); }
+.help-step span { margin-top:2px; font-size:11.5px; color:var(--ink-1); line-height:1.4; }
+.help-tip {
+  margin-top:10px; padding:10px 12px; border-left:3px solid var(--hazard);
+  background:var(--hazard-dim); color:var(--ink-1); font-size:11.5px; line-height:1.4;
+}
+
+#towerPopup .tower-popup-panel {
+  width: min(94vw, 460px);
+  max-height: min(78dvh, 620px);
+  padding: 16px;
+}
+#towerPopup .tower-popup-panel h3 {
+  margin: 0;
+  font-size: 20px;
+}
+#towerPopup .tower-popup-panel h3::after {
+  content: "แตะการ์ดเพื่อวางทันที";
+  display:block; margin-top:3px; color:var(--ink-1); font-size:11px; font-weight:500;
+}
+.tower-card {
+  min-height: 92px;
+  margin-bottom: 8px;
+  border-radius: 12px !important;
+  transition: transform .1s ease, border-color .12s ease, background .12s ease;
+}
+.tower-card:active { transform: scale(.985); }
+.tower-card-inner { min-height: 90px; gap: 8px; }
+.tower-title { font-size: 14px !important; }
+.tower-stats { font-size: 11px !important; line-height: 1.45 !important; color:var(--ink-1); }
+.tower-preview { width:74px !important; height:74px !important; flex:none; }
+
+@media (max-width: 380px) {
+  .context-hint { font-size:9.5px; padding:6px 8px; }
+  .game-help-btn { width:34px; height:34px; top:10px; right:11px; font-size:18px; }
+  #towerPopup .tower-popup-panel { width:96vw; padding:12px; }
+  .tower-preview { width:56px !important; height:56px !important; }
+}
+
+
+/* UX v2 — gameplay-first controls */
+.game-action-hint {
+  position:absolute; z-index:9; left:50%; top:10px; transform:translateX(-50%);
+  display:none; align-items:center; gap:8px; max-width:92%;
+  padding:8px 12px; border:1px solid var(--line-strong); border-radius:12px;
+  background:rgba(8,9,10,.9); color:var(--ink-0); box-shadow:0 6px 18px rgba(0,0,0,.35);
+  font-size:11px; pointer-events:none; white-space:nowrap;
+}
+.game-action-hint strong{color:var(--phosphor)}
+body.ux-placement .game-action-hint{display:flex}
+body.ux-placement #contextHint{display:none}
+
+#towerInspectPopup .tower-inspect-panel { max-height:calc(100dvh - 90px); overflow:auto; }
+#towerInspectPopup .mode-btn, #towerInspectPopup .action-btn { min-height:44px; }
+#towerInspectPopup .close-btn { margin-bottom:2px; }
+#towerInspectPopup .stat-grid > div:nth-child(odd) { font-weight:700; }
+
+@media (max-width: 600px) {
+  #towerInspectPopup { display:flex; align-items:flex-end; }
+  #towerInspectPopup .tower-inspect-panel {
+    width:100%; max-width:none; margin:0; border-radius:20px 20px 0 0;
+    padding:16px 14px calc(14px + var(--safe-bottom));
+    animation:uxSheetIn .18s ease-out;
+  }
+  #towerInspectPopup .stat-grid { grid-template-columns:92px 1fr; }
+  #towerInspectPopup .inspect-section { padding:10px; }
+}
+@keyframes uxSheetIn { from{transform:translateY(20px);opacity:.7} to{transform:translateY(0);opacity:1} }
+
+
+/* UX v3 — one-glance battle advisor: tells the player what matters now without opening menus */
+.battle-advisor {
+  position:absolute; z-index:8; left:50%; bottom:46px; transform:translateX(-50%);
+  width:min(92%,390px); min-height:46px; display:grid; grid-template-columns:32px 1fr;
+  align-items:center; gap:8px; padding:7px 10px 9px; box-sizing:border-box;
+  border:1px solid var(--line); border-radius:13px; background:rgba(8,9,10,.88);
+  backdrop-filter:blur(8px); box-shadow:0 5px 18px rgba(0,0,0,.28); pointer-events:none;
+}
+.battle-advisor-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:var(--steel-2); font-size:16px; }
+.battle-advisor-body { min-width:0; display:flex; flex-direction:column; gap:1px; }
+.battle-advisor-body strong { color:var(--ink-0); font-size:11.5px; line-height:1.15; }
+.battle-advisor-body span { color:var(--ink-1); font-size:10px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.battle-advisor-progress { position:absolute; left:10px; right:10px; bottom:4px; height:2px; overflow:hidden; border-radius:3px; background:rgba(255,255,255,.08); }
+.battle-advisor-progress i { display:block; height:100%; width:0; background:var(--phosphor); transition:width .2s ease; }
+@media (max-width:600px) { .battle-advisor { bottom:44px; } }
+@media (max-width:380px) { .battle-advisor { width:94%; padding-left:8px; padding-right:8px; } .battle-advisor-body span{font-size:9.5px;} }
+body.ux-placement .battle-advisor { opacity:.55; }
+
+
+/* UX v4 — action hierarchy: ทำสิ่งสำคัญที่สุดให้กดง่ายที่สุด */
+#bottomDock { gap: 6px; padding-left: 7px; padding-right: 7px; }
+#bottomDock .dock-btn { min-height: 54px; }
+#bottomDock .dock-btn-primary {
+  flex: 1.25; border:1px solid var(--phosphor); border-top-width:2px;
+  background:linear-gradient(180deg, rgba(160,210,35,.16), rgba(160,210,35,.04));
+  color:var(--ink-0); box-shadow:0 0 14px rgba(170,220,40,.10);
+}
+#bottomDock .dock-btn-primary .dock-icon { font-size:22px; }
+#bottomDock .dock-btn-primary .dock-label { font-weight:800; }
+@media (max-width:380px) {
+  #bottomDock .dock-label { font-size:9px; }
+  #bottomDock .dock-btn { padding-left:2px; padding-right:2px; }
+}
+
+
+/* UX v5 — decision-first tower cards and upgrade preview */
+.tower-role { display:flex; flex-direction:column; gap:2px; margin:4px 0 5px; }
+.tower-role b { color:var(--phosphor); font-size:11px; }
+.tower-role span { color:var(--ink-1); font-size:10px; }
+.upgrade-preview { margin:9px 0; padding:9px 10px; border:1px solid var(--line-soft); border-radius:10px; background:rgba(255,255,255,.035); color:var(--ink-1); font-size:10.5px; line-height:1.4; }
+.upgrade-preview-title { color:var(--ink-0); font-weight:800; margin-bottom:3px; }
+.upgrade-preview b { color:var(--phosphor); }
+.upgrade-preview.max { color:var(--ink-0); font-weight:700; }
+#popupUpgradeBtn { font-weight:800; }
+@media (max-width:380px) { .tower-role span { font-size:9px; } .upgrade-preview { font-size:9.5px; } }
+
+
+/* UX v6 — advisor เป็น action ได้: จากคำแนะนำไปยังการกระทำใน 1 แตะ */
+.battle-advisor { grid-template-columns:32px 1fr auto; padding-right:8px; pointer-events:auto; }
+.battle-advisor-actions { align-self:center; }
+.advisor-action-btn {
+  min-width:58px; min-height:34px; padding:0 9px; border:1px solid var(--phosphor); border-radius:9px;
+  background:rgba(160,210,35,.10); color:var(--ink-0); font-size:10px; font-weight:800;
+}
+.advisor-action-btn:active { transform:scale(.96); }
+.advisor-action-btn:disabled { opacity:.45; }
+@media (max-width:380px) { .advisor-action-btn { min-width:52px; padding:0 7px; font-size:9px; } }
+body.ux-placement .battle-advisor-actions { display:none; }
+
+/* UX v8 — target feedback: แตะศัตรูแล้วรู้ทันทีว่ากำลังโฟกัสตัวไหน */
+.target-quick-card {
+  position:absolute; z-index:10; left:10px; top:50%; transform:translateY(-50%);
+  width:min(205px,46%); min-height:54px; box-sizing:border-box;
+  display:grid; grid-template-columns:34px 1fr 26px; gap:7px; align-items:center;
+  padding:7px 7px 7px 8px; border:1px solid var(--line-strong); border-radius:13px;
+  background:rgba(8,9,10,.93); backdrop-filter:blur(8px); box-shadow:0 7px 20px rgba(0,0,0,.35);
+  pointer-events:auto;
+}
+.target-quick-icon { width:32px; height:32px; display:grid; place-items:center; border-radius:9px; background:var(--steel-2); font-size:16px; }
+.target-quick-body { min-width:0; }
+.target-quick-body strong { display:block; color:var(--ink-0); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.target-quick-body span { display:block; color:var(--ink-1); font-size:9.5px; margin-top:1px; }
+.target-quick-hp { height:4px; margin-top:4px; overflow:hidden; border-radius:5px; background:rgba(255,255,255,.10); }
+.target-quick-hp i { display:block; height:100%; width:100%; background:var(--phosphor); transition:width .12s linear; }
+#targetQuickClear { width:28px; height:28px; border:1px solid var(--line); border-radius:8px; background:var(--void-2); color:var(--ink-0); font-size:19px; line-height:1; }
+#targetQuickClear:active { transform:scale(.94); }
+body.ux-placement .target-quick-card { display:none !important; }
+@media (max-width:380px) {
+  .target-quick-card { left:7px; width:48%; grid-template-columns:30px 1fr 24px; padding:6px; }
+  .target-quick-icon { width:29px; height:29px; font-size:14px; }
+  .target-quick-body strong { font-size:10px; }
+  .target-quick-body span { font-size:9px; }
+}

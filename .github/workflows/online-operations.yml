@@ -1,0 +1,82 @@
+name: Online database operations
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment (configure STAGING_* and PRODUCTION_* repository Actions settings first)
+        type: choice
+        options: [staging, production]
+        required: true
+        default: staging
+      operation:
+        description: Export always runs first; restore-check restores only to ephemeral local SQLite
+        type: choice
+        options: [export, migrate, restore-check]
+        required: true
+        default: export
+      confirm_database:
+        description: Type the exact D1 database name to confirm
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: online-database-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  operate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CONFIG_PREFIX: ${{ inputs.environment == 'staging' && 'STAGING' || 'PRODUCTION' }}
+    steps:
+      - name: Validate operation and target
+        env:
+          SELECTED_ENVIRONMENT: ${{ inputs.environment }}
+          SELECTED_OPERATION: ${{ inputs.operation }}
+        run: |
+          case "$SELECTED_ENVIRONMENT" in staging|production) ;; *) echo 'Unsupported environment' >&2; exit 1 ;; esac
+          case "$SELECTED_OPERATION" in export|migrate|restore-check) ;; *) echo 'Unsupported operation' >&2; exit 1 ;; esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Export before migration or restore check
+        run: node scripts/online-operations.mjs
+        env:
+          ONLINE_ENVIRONMENT: ${{ inputs.environment }}
+          APP_ORIGIN: ${{ vars[format('{0}_APP_ORIGIN', env.CONFIG_PREFIX)] }}
+          OPERATION: ${{ inputs.operation == 'restore-check' && 'restore-check' || 'export' }}
+          CONFIRM_DATABASE: ${{ inputs.confirm_database }}
+          D1_DATABASE_ID: ${{ vars[format('{0}_D1_DATABASE_ID', env.CONFIG_PREFIX)] }}
+          D1_DATABASE_NAME: ${{ vars[format('{0}_D1_DATABASE_NAME', env.CONFIG_PREFIX)] }}
+          PRODUCTION_DATABASE_ID: ${{ vars.PRODUCTION_DATABASE_ID }}
+          PRODUCTION_DATABASE_NAME: ${{ vars.PRODUCTION_DATABASE_NAME }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets[format('{0}_CLOUDFLARE_ACCOUNT_ID', env.CONFIG_PREFIX)] }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets[format('{0}_CLOUDFLARE_API_TOKEN', env.CONFIG_PREFIX)] }}
+          BACKUP_PUBLIC_KEY: ${{ vars[format('{0}_BACKUP_PUBLIC_KEY', env.CONFIG_PREFIX)] }}
+      - name: Retain encrypted backup before modifying schema
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-database-${{ inputs.environment }}-${{ github.run_id }}
+          path: operation-output/*.zvtbackup
+          if-no-files-found: error
+          retention-days: 7
+      - name: Apply migration after encrypted backup upload succeeds
+        if: inputs.operation == 'migrate'
+        run: node scripts/online-operations.mjs
+        env:
+          ONLINE_ENVIRONMENT: ${{ inputs.environment }}
+          APP_ORIGIN: ${{ vars[format('{0}_APP_ORIGIN', env.CONFIG_PREFIX)] }}
+          OPERATION: migrate
+          BACKUP_PREPARED: 'true'
+          CONFIRM_DATABASE: ${{ inputs.confirm_database }}
+          D1_DATABASE_ID: ${{ vars[format('{0}_D1_DATABASE_ID', env.CONFIG_PREFIX)] }}
+          D1_DATABASE_NAME: ${{ vars[format('{0}_D1_DATABASE_NAME', env.CONFIG_PREFIX)] }}
+          PRODUCTION_DATABASE_ID: ${{ vars.PRODUCTION_DATABASE_ID }}
+          PRODUCTION_DATABASE_NAME: ${{ vars.PRODUCTION_DATABASE_NAME }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets[format('{0}_CLOUDFLARE_ACCOUNT_ID', env.CONFIG_PREFIX)] }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets[format('{0}_CLOUDFLARE_API_TOKEN', env.CONFIG_PREFIX)] }}
+          BACKUP_PUBLIC_KEY: ${{ vars[format('{0}_BACKUP_PUBLIC_KEY', env.CONFIG_PREFIX)] }}

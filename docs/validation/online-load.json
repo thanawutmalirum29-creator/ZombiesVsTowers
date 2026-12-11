@@ -1,0 +1,270 @@
+{
+  "complete": true,
+  "measuredAt": "2026-12-11T11:05:07.585Z",
+  "node": "v24.24.0",
+  "sourceSha256": {
+    "server/index.js": "9e0d70c8d5adb14485fb043096011af8d9d8b92e157ad55b3b38eb56fccf8276",
+    "server/repository.js": "3f7da27c09979a8154a25d4f4dd1a1f0dc67549459f0656a5e26f17899d20da5",
+    "server/commands.js": "9d254e5e2e4e28e19e19fef07db73b9b575f82b858e6e13b5d3a1a71ded7157a",
+    "server/auth.js": "4fa2d85d84986b5a4f93d450129d27f8f8c390a29362d17b321f8a016292fea7",
+    "server/config.js": "c1bd3a22f00c971bd52618063336da2dbfcdb66738994b831146d87bfe027603",
+    "server/security.js": "eee7bb92219ccc56866562773ebded55614d97920ff09cbe0be8f48a8a51cff8",
+    "migrations/0001_online_foundation.sql": "b3cfc45d28878dc8692a7eb35b0b8a2ecd54a09a54f16ed0623962cdfbba4df6",
+    "tests/helpers/online-env.mjs": "c7451ddc4699824526a95ae231caedd564de299c7fa99e42a4aab219d05ad2c8",
+    "devtools/online-load.mjs": "abc47d2a0be07d5011a28040b0dd58e95076badf4dd13773c5be39aae36633d1"
+  },
+  "scope": "Local Node API handler + real local Miniflare/workerd D1; no production/provider requests",
+  "scenario": {
+    "sessionsPerAccountPerDay": 1,
+    "requestsPerAccount": 7,
+    "economyMutations": 4,
+    "battleRequests": 0,
+    "steps": [
+      "existing authenticated session",
+      "read state",
+      "daily reward",
+      "place tower",
+      "upgrade tower",
+      "rename team",
+      "read state"
+    ],
+    "providerLogin": "Synthetic pre-created sessions. Google RSA login is separately integration-tested; provider CPU/latency and registration writes excluded.",
+    "timeModel": "Short visits are compressed into a local burst; does not simulate all-day arrivals or an entire gameplay session."
+  },
+  "loads": [
+    {
+      "simulatedPlayers": 10,
+      "concurrency": 10,
+      "requests": 70,
+      "errors": 0,
+      "durationMs": 3036.184396,
+      "throughputRequestsPerSecond": 23.055253196156666,
+      "latencyMs": {
+        "samples": 70,
+        "p50": 540.722436,
+        "p95": 784.2556849999999,
+        "p99": 784.9796739999999,
+        "max": 784.9796739999999
+      },
+      "nodeProcessCpuMs": {
+        "total": 2236.704,
+        "meanPerRequest": 31.95291428571429,
+        "scope": "Node API process only; excludes separate workerd/D1 process. Concurrent request CPU percentiles are unavailable."
+      },
+      "cloudflareCpuMs": {
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "d1Emulator": {
+        "rowsRead": 877,
+        "rowsWritten": 420,
+        "perPlayer": {
+          "requests": 7,
+          "rowsRead": 87.7,
+          "rowsWritten": 42
+        },
+        "stateBytes": {
+          "average": 1902,
+          "maximum": 1902
+        },
+        "databaseBytes": 286720,
+        "averageDatabaseBytesPerAccountIncludingHistoryAndIndexes": 28672
+      },
+      "accountIntegrity": "All accounts revision 4; one daily reward; one placed/upgraded tower; 4 receipts per account"
+    },
+    {
+      "simulatedPlayers": 50,
+      "concurrency": 10,
+      "requests": 350,
+      "errors": 0,
+      "durationMs": 13707.87123,
+      "throughputRequestsPerSecond": 25.53277559494553,
+      "latencyMs": {
+        "samples": 350,
+        "p50": 529.467666999999,
+        "p95": 631.8766429999996,
+        "p99": 781.3602500000015,
+        "max": 802.8160800000005
+      },
+      "nodeProcessCpuMs": {
+        "total": 7580.857,
+        "meanPerRequest": 21.659591428571428,
+        "scope": "Node API process only; excludes separate workerd/D1 process. Concurrent request CPU percentiles are unavailable."
+      },
+      "cloudflareCpuMs": {
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "d1Emulator": {
+        "rowsRead": 4397,
+        "rowsWritten": 2100,
+        "perPlayer": {
+          "requests": 7,
+          "rowsRead": 87.94,
+          "rowsWritten": 42
+        },
+        "stateBytes": {
+          "average": 1902,
+          "maximum": 1902
+        },
+        "databaseBytes": 491520,
+        "averageDatabaseBytesPerAccountIncludingHistoryAndIndexes": 9830.4
+      },
+      "accountIntegrity": "All accounts revision 4; one daily reward; one placed/upgraded tower; 4 receipts per account"
+    },
+    {
+      "simulatedPlayers": 100,
+      "concurrency": 10,
+      "requests": 700,
+      "errors": 0,
+      "durationMs": 26052.159595000005,
+      "throughputRequestsPerSecond": 26.869173645563947,
+      "latencyMs": {
+        "samples": 700,
+        "p50": 430.41381999999794,
+        "p95": 744.6070949999994,
+        "p99": 823.8990950000007,
+        "max": 835.1358870000004
+      },
+      "nodeProcessCpuMs": {
+        "total": 13339.972,
+        "meanPerRequest": 19.05710285714286,
+        "scope": "Node API process only; excludes separate workerd/D1 process. Concurrent request CPU percentiles are unavailable."
+      },
+      "cloudflareCpuMs": {
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "d1Emulator": {
+        "rowsRead": 8794,
+        "rowsWritten": 4200,
+        "perPlayer": {
+          "requests": 7,
+          "rowsRead": 87.94,
+          "rowsWritten": 42
+        },
+        "stateBytes": {
+          "average": 1902,
+          "maximum": 1902
+        },
+        "databaseBytes": 806912,
+        "averageDatabaseBytesPerAccountIncludingHistoryAndIndexes": 8069.12
+      },
+      "accountIntegrity": "All accounts revision 4; one daily reward; one placed/upgraded tower; 4 receipts per account"
+    },
+    {
+      "simulatedPlayers": 500,
+      "concurrency": 10,
+      "requests": 3500,
+      "errors": 0,
+      "durationMs": 123336.166509,
+      "throughputRequestsPerSecond": 28.37772649391207,
+      "latencyMs": {
+        "samples": 3500,
+        "p50": 421.17379699999583,
+        "p95": 636.7883369999909,
+        "p99": 737.5464380000049,
+        "max": 866.2843779999967
+      },
+      "nodeProcessCpuMs": {
+        "total": 56266.79,
+        "meanPerRequest": 16.076225714285716,
+        "scope": "Node API process only; excludes separate workerd/D1 process. Concurrent request CPU percentiles are unavailable."
+      },
+      "cloudflareCpuMs": {
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "d1Emulator": {
+        "rowsRead": 43982,
+        "rowsWritten": 21000,
+        "perPlayer": {
+          "requests": 7,
+          "rowsRead": 87.964,
+          "rowsWritten": 42
+        },
+        "stateBytes": {
+          "average": 1902,
+          "maximum": 1902
+        },
+        "databaseBytes": 2863104,
+        "averageDatabaseBytesPerAccountIncludingHistoryAndIndexes": 5726.208
+      },
+      "accountIntegrity": "All accounts revision 4; one daily reward; one placed/upgraded tower; 4 receipts per account"
+    },
+    {
+      "simulatedPlayers": 1000,
+      "concurrency": 10,
+      "requests": 7000,
+      "errors": 0,
+      "durationMs": 225521.75294200002,
+      "throughputRequestsPerSecond": 31.039134401373108,
+      "latencyMs": {
+        "samples": 7000,
+        "p50": 398.03196400002344,
+        "p95": 567.8894410000066,
+        "p99": 646.9150139999692,
+        "max": 870.7435260000057
+      },
+      "nodeProcessCpuMs": {
+        "total": 97479.646,
+        "meanPerRequest": 13.925663714285713,
+        "scope": "Node API process only; excludes separate workerd/D1 process. Concurrent request CPU percentiles are unavailable."
+      },
+      "cloudflareCpuMs": {
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "d1Emulator": {
+        "rowsRead": 87982,
+        "rowsWritten": 42000,
+        "perPlayer": {
+          "requests": 7,
+          "rowsRead": 87.982,
+          "rowsWritten": 42
+        },
+        "stateBytes": {
+          "average": 1902,
+          "maximum": 1902
+        },
+        "databaseBytes": 5459968,
+        "averageDatabaseBytesPerAccountIncludingHistoryAndIndexes": 5459.968
+      },
+      "accountIntegrity": "All accounts revision 4; one daily reward; one placed/upgraded tower; 4 receipts per account"
+    }
+  ],
+  "serialCpuCalibration": {
+    "nodeProcessCpuMs": {
+      "samples": 70,
+      "p50": 26.09,
+      "p95": 65.018,
+      "p99": 177.034,
+      "max": 177.034
+    },
+    "concurrency": 1,
+    "scope": "Local Node request intervals with no other API request in flight. Includes Node request/response work, excludes separate workerd/D1 CPU; NOT Workers CPU time."
+  },
+  "quotaArithmeticOnly": {
+    "requestsCeiling": 14285,
+    "readsCeiling": 56829,
+    "writesCeiling": 2380,
+    "at60PercentBudget": 1428,
+    "statement": "Ceilings apply only to this 7-request account/economy scenario. Not an estimate or guarantee of complete-game DAU; battles, provider auth, cleanup, admin, analytics, abuse and actual edge CPU are excluded."
+  },
+  "productionCapacity": {
+    "supportedPlayers": null,
+    "reason": "Battle verification and actual Staging CPU measurements are required before estimating online gameplay DAU."
+  },
+  "remainingRisks": [
+    "No real Cloudflare CPU P50/P95/P99 or end-user network latency measurements",
+    "No browser combat verifier; battle start/rewards remain disabled",
+    "No production database or provider account has been configured by this test",
+    "Daily quota exhaustion is tested by errors/policy injection, not by consuming service quota",
+    "Cleanup and retained transaction history add writes/storage outside the measured short visit"
+  ]
+}

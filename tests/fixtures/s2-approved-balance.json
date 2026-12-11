@@ -1,0 +1,1942 @@
+{
+  "sourceRef": "a88895902bf0f34bfa9b5c9e4f43bdbda7e0c4d8",
+  "description": "Approved S2 research output. Late campaign values include boss-wave HP/damage/count multipliers. Max tower stats have no equipment envelope; Sentinel/Healer are max-level equivalents, not Lv1 bases.",
+  "waves": {
+    "100": [
+      {
+        "key": "ground_melee",
+        "count": 8,
+        "hp": 348.12414569328405,
+        "damage": 12.650452303309823,
+        "speed": 199.6997075145081,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 10,
+        "hp": 77.54829469524904,
+        "damage": 5.68010904178521,
+        "speed": 313.6096197688605,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 4,
+        "hp": 581.3636174209031,
+        "damage": 18.975678454964736,
+        "speed": 214.6997075145081,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 3,
+        "hp": 1575.8738463072027,
+        "damage": 24.229172921217337,
+        "speed": 127.1431480925218,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 3,
+        "hp": 2052.959572482023,
+        "damage": 22.923719489040934,
+        "speed": 117.81982450870485,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 3,
+        "hp": 898.3187378312444,
+        "damage": 16.287767762005025,
+        "speed": 172.40641317924036,
+        "armor": 11,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 2,
+        "hp": 769.9874895696381,
+        "damage": 23.26823966000718,
+        "speed": 215.37638393069116,
+        "armor": 11,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 5,
+        "hp": 96.20520421615751,
+        "damage": 7.838714858977568,
+        "speed": 322.93294335267746,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 1,
+        "hp": 2120.7335184495637,
+        "damage": 25.67616147130047,
+        "speed": 149.43644242778953,
+        "armor": 16,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 1,
+        "hp": 1543.974695163916,
+        "damage": 33.99662789163594,
+        "speed": 190.37638393069116,
+        "armor": 12,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 1,
+        "hp": 1458.198323210365,
+        "damage": 39.66273254024193,
+        "speed": 206.45906619658405,
+        "armor": 12,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 1,
+        "hp": 2024.6964322918939,
+        "damage": 28.243777618430517,
+        "speed": 154.43644242778953,
+        "armor": 17,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "boss_ground",
+        "count": 1,
+        "hp": 9939.418849432932,
+        "damage": 68.01363626836778,
+        "speed": 180.37638393069116,
+        "armor": 16,
+        "regenPercent": 0,
+        "isBoss": true
+      }
+    ],
+    "101": [
+      {
+        "key": "ground_melee",
+        "count": 12,
+        "hp": 355.0866286071497,
+        "damage": 12.827558635556162,
+        "speed": 200.10168023798175,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 14,
+        "hp": 79.09926058915404,
+        "damage": 5.736910132203062,
+        "speed": 314.13218430937627,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 5,
+        "hp": 592.9908897693213,
+        "damage": 19.24133795333425,
+        "speed": 215.10168023798175,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 4,
+        "hp": 1607.3913232333468,
+        "damage": 24.51992299627195,
+        "speed": 127.39773081738844,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 4,
+        "hp": 2094.018763931663,
+        "damage": 23.22172784239846,
+        "speed": 118.06100814278905,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 4,
+        "hp": 916.2851125878694,
+        "damage": 16.5320842784351,
+        "speed": 172.75478953958418,
+        "armor": 11,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 2,
+        "hp": 785.3872393610309,
+        "damage": 23.617263254907286,
+        "speed": 215.76495756338235,
+        "armor": 11,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 7,
+        "hp": 98.12930830048066,
+        "damage": 7.924940722426319,
+        "speed": 323.46890698397567,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 2,
+        "hp": 2163.1481888185554,
+        "damage": 26.086980054841273,
+        "speed": 149.744621515786,
+        "armor": 16,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 1,
+        "hp": 1574.8541890671943,
+        "damage": 34.57457056579375,
+        "speed": 190.76495756338235,
+        "armor": 12,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 1,
+        "hp": 1487.3622896745724,
+        "damage": 40.33699899342604,
+        "speed": 206.82620128402334,
+        "armor": 12,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 1,
+        "hp": 2065.1903609377323,
+        "damage": 28.695678060325402,
+        "speed": 154.744621515786,
+        "armor": 17,
+        "regenPercent": 0,
+        "isBoss": false
+      }
+    ],
+    "120": [
+      {
+        "key": "ground_melee",
+        "count": 10,
+        "hp": 517.2941677701252,
+        "damage": 16.705718285468755,
+        "speed": 206.3923070065881,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 11,
+        "hp": 115.23268656496728,
+        "damage": 6.930812478604704,
+        "speed": 322.30999910856457,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 5,
+        "hp": 863.8757534231478,
+        "damage": 25.058577428203133,
+        "speed": 221.3923070065881,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 3,
+        "hp": 2341.66563831058,
+        "damage": 30.7573446782595,
+        "speed": 131.38179443750582,
+        "armor": 20,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 3,
+        "hp": 3050.589930778497,
+        "damage": 29.680689981468802,
+        "speed": 121.83538420395287,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 4,
+        "hp": 1334.8543892389,
+        "damage": 21.937261555781028,
+        "speed": 178.20666607237638,
+        "armor": 13,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 2,
+        "hp": 1144.160905061914,
+        "damage": 31.338945079687186,
+        "speed": 221.84589677303518,
+        "armor": 13,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 7,
+        "hp": 142.95587268456512,
+        "damage": 9.755914345525492,
+        "speed": 331.8564093421175,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 2,
+        "hp": 3151.2984493041454,
+        "damage": 35.2699023413987,
+        "speed": 154.56743537171755,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 1,
+        "hp": 2294.265177735293,
+        "damage": 47.62718355731009,
+        "speed": 196.84589677303518,
+        "armor": 14,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 1,
+        "hp": 2166.806001194443,
+        "damage": 55.565047483528446,
+        "speed": 212.57164039935049,
+        "armor": 14,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 1,
+        "hp": 3008.592391210808,
+        "damage": 38.79689257553857,
+        "speed": 159.56743537171755,
+        "armor": 19,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "boss_ground",
+        "count": 1,
+        "hp": 14769.453556853054,
+        "damage": 97.17432990864602,
+        "speed": 186.84589677303518,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": true
+      }
+    ],
+    "139": [
+      {
+        "key": "ground_melee",
+        "count": 11,
+        "hp": 753.5999230909886,
+        "damage": 21.756363105593014,
+        "speed": 210.69422389339627,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 13,
+        "hp": 167.87226522823815,
+        "damage": 8.373176589248061,
+        "speed": 327.90249106141516,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 1258.5038492627118,
+        "damage": 32.634544658389515,
+        "speed": 225.69422389339627,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 4,
+        "hp": 3411.364664215289,
+        "damage": 38.58145279661327,
+        "speed": 134.10634179915095,
+        "armor": 21,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 4,
+        "hp": 4444.133493958917,
+        "damage": 37.93616753046376,
+        "speed": 124.41653433603776,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 5,
+        "hp": 1944.6307879410003,
+        "damage": 29.109665572809558,
+        "speed": 181.93499404094342,
+        "armor": 14,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 3,
+        "hp": 1666.8263896637145,
+        "damage": 41.58523653258507,
+        "speed": 226.00441643028304,
+        "armor": 14,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 10,
+        "hp": 208.25971250533607,
+        "damage": 12.009915032915252,
+        "speed": 337.59229852452836,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 4590.84678891581,
+        "damage": 47.68532074455064,
+        "speed": 157.8655716516038,
+        "armor": 19,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 2,
+        "hp": 3342.3111436662484,
+        "damage": 65.60742697541683,
+        "speed": 201.00441643028304,
+        "armor": 15,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 1,
+        "hp": 3156.6271912403454,
+        "damage": 76.54199813798628,
+        "speed": 216.50072448930192,
+        "armor": 15,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 2,
+        "hp": 4382.951009098034,
+        "damage": 52.45385281900571,
+        "speed": 162.8655716516038,
+        "armor": 20,
+        "regenPercent": 0,
+        "isBoss": false
+      }
+    ],
+    "140": [
+      {
+        "key": "ground_melee",
+        "count": 10,
+        "hp": 768.6719215528083,
+        "damage": 22.060952189071312,
+        "speed": 210.8784906062173,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 12,
+        "hp": 171.2297105328029,
+        "damage": 8.456908355140541,
+        "speed": 328.1420377880825,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 1283.673926247966,
+        "damage": 33.09142828360697,
+        "speed": 225.8784906062173,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 3,
+        "hp": 3479.591957499596,
+        "damage": 39.04443023017262,
+        "speed": 134.2230440506043,
+        "armor": 22,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 3,
+        "hp": 4533.016163838097,
+        "damage": 38.42933770835979,
+        "speed": 124.52709436373038,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 5,
+        "hp": 1983.5234036998208,
+        "damage": 29.546310556401686,
+        "speed": 182.09469185872166,
+        "armor": 15,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 3,
+        "hp": 1700.162917456989,
+        "damage": 42.209015080573835,
+        "speed": 226.1825409193434,
+        "armor": 15,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 9,
+        "hp": 212.4249067554428,
+        "damage": 12.142024098277318,
+        "speed": 337.83798747495644,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 4682.663724694125,
+        "damage": 48.44828587646345,
+        "speed": 158.00684279809994,
+        "armor": 20,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 2,
+        "hp": 3409.1573665395736,
+        "damage": 66.7227532339989,
+        "speed": 201.1825409193434,
+        "armor": 16,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 1,
+        "hp": 3219.7597350651527,
+        "damage": 77.84321210633206,
+        "speed": 216.66902142034513,
+        "armor": 16,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 2,
+        "hp": 4470.610029279996,
+        "damage": 53.293114464109806,
+        "speed": 163.00684279809994,
+        "armor": 21,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "boss_ground",
+        "count": 1,
+        "hp": 21946.63105282906,
+        "damage": 138.83760538746725,
+        "speed": 191.1825409193434,
+        "armor": 20,
+        "regenPercent": 0,
+        "isBoss": true
+      }
+    ],
+    "159": [
+      {
+        "key": "ground_melee",
+        "count": 11,
+        "hp": 1119.8098433265434,
+        "damage": 28.730646481573586,
+        "speed": 213.76215173182402,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 13,
+        "hp": 249.4493553728879,
+        "damage": 10.216866676925974,
+        "speed": 331.8907972513712,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 1870.0705176406625,
+        "damage": 43.09596972236038,
+        "speed": 228.76215173182402,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 4,
+        "hp": 5069.108439523278,
+        "damage": 48.976621930593424,
+        "speed": 136.04936276348855,
+        "armor": 23,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 4,
+        "hp": 6603.748592728439,
+        "damage": 49.118190793385324,
+        "speed": 126.25729103909441,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 6,
+        "hp": 2889.6190554802647,
+        "damage": 39.206498815736275,
+        "speed": 184.59386483424748,
+        "armor": 16,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 4,
+        "hp": 2476.8163332687977,
+        "damage": 56.00928402248039,
+        "speed": 228.97008000742989,
+        "armor": 16,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 11,
+        "hp": 309.46297748450496,
+        "damage": 14.947310173423352,
+        "speed": 341.68286897576536,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 6821.756831325041,
+        "damage": 65.50264951630213,
+        "speed": 160.21764966106508,
+        "armor": 21,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 2,
+        "hp": 4966.498540480295,
+        "damage": 91.91196777636151,
+        "speed": 203.97008000742989,
+        "armor": 17,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 2,
+        "hp": 4690.581954898055,
+        "damage": 107.23062907242176,
+        "speed": 219.30276524839928,
+        "armor": 17,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 3,
+        "hp": 6512.834638669932,
+        "damage": 72.05291446793234,
+        "speed": 165.21764966106508,
+        "armor": 22,
+        "regenPercent": 0,
+        "isBoss": false
+      }
+    ],
+    "160": [
+      {
+        "key": "ground_melee",
+        "count": 10,
+        "hp": 1142.2060401930746,
+        "damage": 29.132875532315616,
+        "speed": 213.88566940324506,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 12,
+        "hp": 254.43834248034563,
+        "damage": 10.319035343695234,
+        "speed": 332.0513702242186,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 1907.4719279934764,
+        "damage": 43.699313298473434,
+        "speed": 228.88566940324506,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 3,
+        "hp": 5170.490608313745,
+        "damage": 49.56434139376054,
+        "speed": 136.1275906220552,
+        "armor": 24,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 3,
+        "hp": 6735.823564583008,
+        "damage": 49.756727273699326,
+        "speed": 126.33140164194704,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 6,
+        "hp": 2947.4114365898704,
+        "damage": 39.79459629797231,
+        "speed": 184.70091348281238,
+        "armor": 17,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 3,
+        "hp": 2526.352659934175,
+        "damage": 56.84942328281759,
+        "speed": 229.0894804231369,
+        "armor": 17,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 10,
+        "hp": 315.6522370341951,
+        "damage": 15.111730585331003,
+        "speed": 341.8475592043268,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 6958.191967951543,
+        "damage": 66.55069190856295,
+        "speed": 160.3123465424879,
+        "armor": 22,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 3,
+        "hp": 5065.828511289899,
+        "damage": 93.47447122855965,
+        "speed": 204.0894804231369,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 2,
+        "hp": 4784.3935939960165,
+        "damage": 109.0535497666529,
+        "speed": 219.41557805496382,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 3,
+        "hp": 6643.091331443332,
+        "damage": 73.20576109941925,
+        "speed": 165.3123465424879,
+        "armor": 23,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "boss_ground",
+        "count": 1,
+        "hp": 32611.539263449085,
+        "damage": 198.36391655952153,
+        "speed": 194.0894804231369,
+        "armor": 22,
+        "regenPercent": 0,
+        "isBoss": true
+      }
+    ],
+    "169": [
+      {
+        "key": "ground_melee",
+        "count": 11,
+        "hp": 1365.0419504702604,
+        "damage": 33.01603743840921,
+        "speed": 214.8928817898101,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 13,
+        "hp": 304.0773722708394,
+        "damage": 11.285776983708882,
+        "speed": 333.36074632675314,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 2279.605526000676,
+        "damage": 49.524056157613806,
+        "speed": 229.8928817898101,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 4,
+        "hp": 6179.214902127205,
+        "damage": 55.18155723837146,
+        "speed": 136.76549180021306,
+        "armor": 24,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 4,
+        "hp": 8049.932685584197,
+        "damage": 55.89034820484965,
+        "speed": 126.93572907388607,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 6,
+        "hp": 3522.4295045409635,
+        "damage": 45.5007424819621,
+        "speed": 185.5738308845021,
+        "armor": 17,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 4,
+        "hp": 3019.22528960654,
+        "damage": 65.00106068851728,
+        "speed": 230.0631190634831,
+        "armor": 17,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 11,
+        "hp": 377.2336427485748,
+        "damage": 16.675336350154705,
+        "speed": 343.1905090530801,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 8315.683511946345,
+        "damage": 76.77077884917084,
+        "speed": 161.08454270552107,
+        "armor": 22,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 3,
+        "hp": 6054.1340077575815,
+        "damage": 108.78815049759619,
+        "speed": 205.0631190634831,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 2,
+        "hp": 5717.793229548827,
+        "damage": 126.91950891386223,
+        "speed": 220.33549870135988,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 3,
+        "hp": 7939.109082887223,
+        "damage": 84.44785673408794,
+        "speed": 166.08454270552107,
+        "armor": 23,
+        "regenPercent": 0,
+        "isBoss": false
+      }
+    ],
+    "170": [
+      {
+        "key": "ground_melee",
+        "count": 10,
+        "hp": 1392.3427894796662,
+        "damage": 33.478261962546945,
+        "speed": 214.99400950595108,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 12,
+        "hp": 310.15891971625615,
+        "damage": 11.39863475354597,
+        "speed": 333.49221235773643,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 2325.1976365206892,
+        "damage": 50.2173929438204,
+        "speed": 229.99400950595108,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 3,
+        "hp": 6302.799200169749,
+        "damage": 55.84373592523192,
+        "speed": 136.82953935376904,
+        "armor": 25,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 3,
+        "hp": 8210.931339295881,
+        "damage": 56.616922731512695,
+        "speed": 126.99640570357066,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 6,
+        "hp": 3592.878094631783,
+        "damage": 46.183253619191525,
+        "speed": 185.6614749051576,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 4,
+        "hp": 3079.609795398671,
+        "damage": 65.97607659884505,
+        "speed": 230.16087585575272,
+        "armor": 18,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 10,
+        "hp": 384.7783156035464,
+        "damage": 16.858765050006408,
+        "speed": 343.3253460079348,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 8481.997182185272,
+        "damage": 77.99911131075758,
+        "speed": 161.1620739545625,
+        "armor": 23,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 3,
+        "hp": 6175.2166879127335,
+        "damage": 110.63754905605532,
+        "speed": 205.16087585575272,
+        "armor": 19,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 2,
+        "hp": 5832.149094139803,
+        "damage": 129.07714056539785,
+        "speed": 220.42786201543532,
+        "armor": 19,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 3,
+        "hp": 8097.891264544969,
+        "damage": 85.79902244183334,
+        "speed": 166.1620739545625,
+        "armor": 24,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "boss_air",
+        "count": 1,
+        "hp": 29152.40855236188,
+        "damage": 296.38107407289397,
+        "speed": 205.16087585575272,
+        "armor": 20,
+        "regenPercent": 0,
+        "isBoss": true
+      }
+    ],
+    "180": [
+      {
+        "key": "ground_melee",
+        "count": 10,
+        "hp": 1697.2580910956485,
+        "damage": 38.471795301829275,
+        "speed": 215.9014416329061,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 12,
+        "hp": 378.081992445718,
+        "damage": 12.591184148247972,
+        "speed": 334.671874122778,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 2834.4029443037184,
+        "damage": 57.70769295274392,
+        "speed": 230.9014416329061,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 3,
+        "hp": 7683.07705535434,
+        "damage": 62.91867811401236,
+        "speed": 137.4042463675072,
+        "armor": 26,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 3,
+        "hp": 10009.079485561755,
+        "damage": 64.4229658022634,
+        "speed": 127.54086497974367,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 6,
+        "hp": 4379.698349077538,
+        "damage": 53.59755125756224,
+        "speed": 186.44791608185196,
+        "armor": 19,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 4,
+        "hp": 3754.0271563521756,
+        "damage": 76.56793036794606,
+        "speed": 231.0380602451426,
+        "armor": 19,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 10,
+        "hp": 469.0426196557048,
+        "damage": 18.80777038780778,
+        "speed": 344.5352555105415,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 10339.507235495104,
+        "damage": 91.41695136132991,
+        "speed": 161.85777191856135,
+        "armor": 24,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 3,
+        "hp": 7527.554684824125,
+        "damage": 130.95198186466024,
+        "speed": 206.0380602451426,
+        "armor": 20,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 3,
+        "hp": 7109.357202333896,
+        "damage": 152.77731217543692,
+        "speed": 221.25665002472093,
+        "armor": 20,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 3,
+        "hp": 9871.284265204611,
+        "damage": 100.55864649746292,
+        "speed": 166.85777191856135,
+        "armor": 25,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "boss_ground",
+        "count": 1,
+        "hp": 48459.03184736808,
+        "damage": 283.4119998182045,
+        "speed": 196.0380602451426,
+        "armor": 24,
+        "regenPercent": 0,
+        "isBoss": true
+      }
+    ],
+    "200": [
+      {
+        "key": "ground_melee",
+        "count": 10,
+        "hp": 2522.0362407667735,
+        "damage": 50.80442650105297,
+        "speed": 217.25265416668987,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 12,
+        "hp": 561.8099521410222,
+        "damage": 15.363637488842901,
+        "speed": 336.4284504166968,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 4211.773674241494,
+        "damage": 76.20663975157946,
+        "speed": 232.25265416668987,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 3,
+        "hp": 11416.648343504818,
+        "damage": 79.87113203350361,
+        "speed": 138.26001430557025,
+        "armor": 28,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 3,
+        "hp": 14872.965597710858,
+        "damage": 83.41220876384685,
+        "speed": 128.35159250001394,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 6,
+        "hp": 6508.001356982466,
+        "damage": 72.1881302500708,
+        "speed": 187.61896694446455,
+        "armor": 21,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 4,
+        "hp": 5578.286877413542,
+        "damage": 103.125900357244,
+        "speed": 232.34423236113355,
+        "armor": 21,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 10,
+        "hp": 696.9726592802606,
+        "damage": 23.407790720135512,
+        "speed": 346.3368722222532,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 15363.963852283314,
+        "damage": 125.5743367429133,
+        "speed": 162.89370152779557,
+        "armor": 26,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 3,
+        "hp": 11185.550281999063,
+        "damage": 183.45566793688235,
+        "speed": 207.34423236113355,
+        "armor": 22,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 3,
+        "hp": 10564.130821888006,
+        "damage": 214.03161259302942,
+        "speed": 222.49075747224342,
+        "armor": 22,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 3,
+        "hp": 14668.209148842909,
+        "damage": 138.13177041720462,
+        "speed": 167.89370152779557,
+        "armor": 27,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "boss_ground",
+        "count": 1,
+        "hp": 72007.57218522884,
+        "damage": 404.92425756703716,
+        "speed": 197.34423236113355,
+        "armor": 26,
+        "regenPercent": 0,
+        "isBoss": true
+      }
+    ],
+    "300": [
+      {
+        "key": "ground_melee",
+        "count": 10,
+        "hp": 18271.26006176282,
+        "damage": 204.03142039637467,
+        "speed": 219.62818717350004,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "swarm_fast",
+        "count": 12,
+        "hp": 4070.1142889739717,
+        "damage": 41.555779150041324,
+        "speed": 339.51664332555004,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_melee",
+        "count": 6,
+        "hp": 30512.80980005111,
+        "damage": 306.0471305945621,
+        "speed": 234.62818717350004,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "armored_ground",
+        "count": 3,
+        "hp": 82709.57710522386,
+        "damage": 263.2940774766178,
+        "speed": 139.7645185432167,
+        "armor": 38,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "brute_ground",
+        "count": 3,
+        "hp": 107749.3724843565,
+        "damage": 303.5108056609123,
+        "speed": 129.77691230410002,
+        "armor": 2,
+        "regenPercent": 0.02,
+        "isBoss": false
+      },
+      {
+        "key": "ground_ranged",
+        "count": 6,
+        "hp": 47148.166768443996,
+        "damage": 319.94108862218314,
+        "speed": 189.67776221703338,
+        "armor": 31,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_ranged",
+        "count": 4,
+        "hp": 40412.714372951996,
+        "damage": 457.0586980316902,
+        "speed": 234.64058093438337,
+        "armor": 31,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_swarm",
+        "count": 10,
+        "hp": 5049.32027058276,
+        "damage": 69.89980835571941,
+        "speed": 349.50424956466674,
+        "armor": 0,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "siege_ground",
+        "count": 3,
+        "hp": 111306.48108341401,
+        "damage": 614.146085116667,
+        "speed": 164.71494349968336,
+        "armor": 36,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "ground_lightning",
+        "count": 3,
+        "hp": 81035.3534310006,
+        "damage": 989.9800122955105,
+        "speed": 209.64058093438337,
+        "armor": 32,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_lightning",
+        "count": 3,
+        "hp": 76533.38935150056,
+        "damage": 1154.976681011429,
+        "speed": 224.6604109517967,
+        "armor": 32,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "air_gunship",
+        "count": 3,
+        "hp": 106265.98447187882,
+        "damage": 675.5606936283338,
+        "speed": 169.71494349968336,
+        "armor": 37,
+        "regenPercent": 0,
+        "isBoss": false
+      },
+      {
+        "key": "boss_ground",
+        "count": 1,
+        "hp": 521669.3783164961,
+        "damage": 2410.74677612074,
+        "speed": 199.64058093438337,
+        "armor": 36,
+        "regenPercent": 0,
+        "isBoss": true
+      }
+    ]
+  },
+  "maxTowers": {
+    "normal": {
+      "type": "normal",
+      "level": 15,
+      "damage": 10.516396534157385,
+      "hp": 134.29435451301123,
+      "cd": 0.8099714769732745,
+      "range": 200.3749999999998,
+      "singleDps": 13.632845939375713,
+      "fullChainDps": 13.632845939375713,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "normal_evo1": {
+      "type": "normal_evo1",
+      "level": 30,
+      "damage": 24.120548954305523,
+      "hp": 258.7383732814877,
+      "cd": 0.7234815445099343,
+      "range": 224.75,
+      "singleDps": 35.006527248979516,
+      "fullChainDps": 35.006527248979516,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "rapid": {
+      "type": "rapid",
+      "level": 15,
+      "damage": 5.258198267078693,
+      "hp": 104.45116462123096,
+      "cd": 0.19799302770457824,
+      "range": 169.12499999999994,
+      "singleDps": 29.107011330303468,
+      "fullChainDps": 29.107011330303468,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "rapid_evo1": {
+      "type": "rapid_evo1",
+      "level": 30,
+      "damage": 12.045292769727721,
+      "hp": 201.2409569967127,
+      "cd": 0.17685104421353956,
+      "range": 193.50000000000017,
+      "singleDps": 74.64836260554506,
+      "fullChainDps": 74.64836260554506,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "diamond_cannon": {
+      "type": "diamond_cannon",
+      "level": 5,
+      "damage": 168.11092379647997,
+      "hp": 1348.6383369719997,
+      "cd": 1.5804251578367998,
+      "range": 227.5,
+      "singleDps": 111.68923065481324,
+      "fullChainDps": 111.68923065481324,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "diamond_cannon_evo1": {
+      "type": "diamond_cannon_evo1",
+      "level": 10,
+      "damage": 322.11611279331913,
+      "hp": 2584.116063721037,
+      "cd": 1.3925058002468147,
+      "range": 256.87499999999994,
+      "singleDps": 242.887260055245,
+      "fullChainDps": 242.887260055245,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "soldier": {
+      "type": "soldier",
+      "level": 15,
+      "damage": 30.04684724044968,
+      "hp": 328.2750888095829,
+      "cd": 1.5299461231717408,
+      "range": 156.62500000000006,
+      "singleDps": 20.621111504938057,
+      "fullChainDps": 20.621111504938057,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "soldier_evo1": {
+      "type": "soldier_evo1",
+      "level": 30,
+      "damage": 68.91585415515861,
+      "hp": 632.4715791325256,
+      "cd": 1.3665762507409869,
+      "range": 181.00000000000023,
+      "singleDps": 52.951049620305135,
+      "fullChainDps": 52.951049620305135,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "sharpshooter1": {
+      "type": "sharpshooter1",
+      "level": 15,
+      "damage": 75.11711810112419,
+      "hp": 164.13754440479144,
+      "cd": 0.7649730615858704,
+      "range": 312.8749999999998,
+      "singleDps": 103.10555752469028,
+      "fullChainDps": 103.10555752469028,
+      "target": "air",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "sharpshooter1_evo1": {
+      "type": "sharpshooter1_evo1",
+      "level": 30,
+      "damage": 172.2896353878966,
+      "hp": 316.2357895662628,
+      "cd": 0.6832881253704934,
+      "range": 337.25,
+      "singleDps": 264.75524810152575,
+      "fullChainDps": 264.75524810152575,
+      "target": "air",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "gunner": {
+      "type": "gunner",
+      "level": 15,
+      "damage": 36.056216688539614,
+      "hp": 387.96146859314354,
+      "cd": 0.5399809846488498,
+      "range": 194.1249999999998,
+      "singleDps": 70.11177911678939,
+      "fullChainDps": 70.11177911678939,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "gunner_evo1": {
+      "type": "gunner_evo1",
+      "level": 30,
+      "damage": 82.69902498619032,
+      "hp": 747.4664117020752,
+      "cd": 0.48232102967328977,
+      "range": 218.5,
+      "singleDps": 180.03356870903733,
+      "fullChainDps": 180.03356870903733,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "lightning": {
+      "type": "lightning",
+      "level": 15,
+      "damage": 24.037477792359734,
+      "hp": 447.6478483767041,
+      "cd": 0.9899651385228915,
+      "range": 225.3749999999998,
+      "singleDps": 24.28113562486211,
+      "fullChainDps": 66.39373022423233,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "lightning_evo1": {
+      "type": "lightning_evo1",
+      "level": 30,
+      "damage": 55.132683324126894,
+      "hp": 862.4612442716259,
+      "cd": 0.8842552210676977,
+      "range": 249.75,
+      "singleDps": 62.34928786460169,
+      "fullChainDps": 170.48633400477024,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "healer": {
+      "type": "healer",
+      "level": 5,
+      "damage": 0,
+      "hp": 700,
+      "cd": 1.6000000000000005,
+      "range": 220,
+      "singleDps": 0,
+      "fullChainDps": 0,
+      "target": "tower",
+      "healPercent": 0.09499999999999999,
+      "healCount": 2
+    },
+    "sharpshooter2": {
+      "type": "sharpshooter2",
+      "level": 15,
+      "damage": 132.20612785797854,
+      "hp": 447.6478483767041,
+      "cd": 0.6479771815786198,
+      "range": 337.8749999999998,
+      "singleDps": 214.2304361901897,
+      "fullChainDps": 214.2304361901897,
+      "target": "air",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "sharpshooter2_evo1": {
+      "type": "sharpshooter2_evo1",
+      "level": 30,
+      "damage": 303.229758282698,
+      "hp": 862.4612442716259,
+      "cd": 0.5787852356079476,
+      "range": 362.25,
+      "singleDps": 550.1025710553922,
+      "fullChainDps": 550.1025710553922,
+      "target": "air",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "crusher": {
+      "type": "crusher",
+      "level": 15,
+      "damage": 270.4216251640471,
+      "hp": 1342.9435451301122,
+      "cd": 0.9899651385228915,
+      "range": 237.8749999999998,
+      "singleDps": 286.8209145686838,
+      "fullChainDps": 286.8209145686838,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "storm": {
+      "type": "storm",
+      "level": 15,
+      "damage": 105.1639653415739,
+      "hp": 1342.9435451301122,
+      "cd": 0.7199746461984664,
+      "range": 287.8749999999998,
+      "singleDps": 146.06620649331126,
+      "fullChainDps": 405.05619722660145,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "executioner": {
+      "type": "executioner",
+      "level": 15,
+      "damage": 330.51531964494643,
+      "hp": 1342.9435451301122,
+      "cd": 0.7199746461984664,
+      "range": 362.8749999999998,
+      "singleDps": 482.018481427927,
+      "fullChainDps": 482.018481427927,
+      "target": "air",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "vanguard": {
+      "type": "vanguard",
+      "level": 15,
+      "damage": 33.051531964494636,
+      "hp": 1492.1594945890135,
+      "cd": 0.1259955630847316,
+      "range": 231.6249999999998,
+      "singleDps": 275.43913224452973,
+      "fullChainDps": 275.43913224452973,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "pomegranate_storm": {
+      "type": "pomegranate_storm",
+      "level": 10,
+      "damage": 315.11358860216006,
+      "hp": 1498.0382978092966,
+      "cd": 1.856674400329086,
+      "range": 281.87499999999994,
+      "singleDps": 169.71935873425508,
+      "fullChainDps": 464.0763715389787,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "sentinel": {
+      "type": "sentinel",
+      "level": 15,
+      "damage": 13.521081258202358,
+      "hp": 3879.6146859314345,
+      "cd": 0.9899651385228915,
+      "range": 162.875,
+      "singleDps": 14.341045728434192,
+      "fullChainDps": 14.341045728434192,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "coil": {
+      "type": "coil",
+      "level": 15,
+      "damage": 19.530450706292292,
+      "hp": 358.11827870136335,
+      "cd": 1.1699588000725074,
+      "range": 187.8749999999998,
+      "singleDps": 16.693280742092718,
+      "fullChainDps": 38.60321171608941,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "flak": {
+      "type": "flak",
+      "level": 15,
+      "damage": 24.037477792359734,
+      "hp": 298.43189891780276,
+      "cd": 0.2159923938595399,
+      "range": 244.1249999999998,
+      "singleDps": 116.85296519464895,
+      "fullChainDps": 116.85296519464895,
+      "target": "air",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "cryo": {
+      "type": "cryo",
+      "level": 15,
+      "damage": 13.521081258202358,
+      "hp": 477.49103826848426,
+      "cd": 0.899968307748083,
+      "range": 212.8749999999998,
+      "singleDps": 15.775150301277614,
+      "fullChainDps": 15.775150301277614,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "artillery": {
+      "type": "artillery",
+      "level": 15,
+      "damage": 195.3045070629229,
+      "hp": 567.0206079438251,
+      "cd": 1.4399492923969328,
+      "range": 275.3749999999998,
+      "singleDps": 142.41455133097844,
+      "fullChainDps": 142.41455133097844,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "seismic": {
+      "type": "seismic",
+      "level": 15,
+      "damage": 630.9837920494433,
+      "hp": 820.6877220239576,
+      "cd": 2.8798985847938656,
+      "range": 212.8749999999998,
+      "singleDps": 230.0542752269652,
+      "fullChainDps": 230.0542752269652,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "breacher": {
+      "type": "breacher",
+      "level": 15,
+      "damage": 300.46847240449677,
+      "hp": 1268.3355704006617,
+      "cd": 0.8099714769732745,
+      "range": 350.3749999999998,
+      "singleDps": 389.5098839821633,
+      "fullChainDps": 389.5098839821633,
+      "target": "ground",
+      "healPercent": 0,
+      "healCount": 0
+    },
+    "prism_cannon": {
+      "type": "prism_cannon",
+      "level": 6,
+      "damage": 418.9114082353535,
+      "hp": 1294.4680304369576,
+      "cd": 1.7977336170393596,
+      "range": 270.875,
+      "singleDps": 244.67305638502222,
+      "fullChainDps": 244.67305638502222,
+      "target": "both",
+      "healPercent": 0,
+      "healCount": 0
+    }
+  }
+}

@@ -1,0 +1,523 @@
+{
+  "name": "zombie-attacks",
+  "version": 1,
+  "skins": [
+    "default",
+    "Songkran"
+  ],
+  "layout": {
+    "frameWidth": 192,
+    "frameHeight": 192,
+    "columns": 5,
+    "rows": 4,
+    "frameCount": 20,
+    "order": "row-major",
+    "firstFrame": 0,
+    "pivot": {
+      "x": 96,
+      "y": 96
+    },
+    "referenceTile": 96
+  },
+  "playback": "once",
+  "coordinates": "Canvas pixels from the upper left of a frame, before any facing mirror. Pivot coincides with the movement sprite centre. Draw at fieldSize / referenceTile.",
+  "eventSemantics": "One gameplay event per attack. Sockets are visual alternatives or simultaneous emitters for that same event. Ranged damage is resolved by the existing projectile on impact.",
+  "clips": {
+    "ground_melee": {
+      "nameTh": "ซอมบี้เดินเท้า",
+      "movement": "ground",
+      "attackMode": "melee",
+      "action": "Hooking claw",
+      "actionTh": "ฟาดกรงเล็บ",
+      "fps": 44,
+      "event": {
+        "frame": 9,
+        "type": "hit"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/ground_melee.png",
+          "sockets": [
+            {
+              "x": 148.02,
+              "y": 91.39,
+              "angleDeg": 14
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/ground_melee.png",
+          "sockets": [
+            {
+              "x": 135.99,
+              "y": 95.77,
+              "angleDeg": 14
+            }
+          ]
+        }
+      }
+    },
+    "swarm_fast": {
+      "nameTh": "ฝูงวิ่งเร็ว",
+      "movement": "ground",
+      "attackMode": "melee",
+      "action": "Low raking lunge",
+      "actionTh": "ย่อตัวแล้วตวัดกรงเล็บ",
+      "fps": 52,
+      "event": {
+        "frame": 7,
+        "type": "hit"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/swarm_fast.png",
+          "sockets": [
+            {
+              "x": 178.71,
+              "y": 104.23,
+              "angleDeg": 17
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/swarm_fast.png",
+          "sockets": [
+            {
+              "x": 177.5,
+              "y": 100.31,
+              "angleDeg": 17
+            }
+          ]
+        }
+      }
+    },
+    "armored_ground": {
+      "nameTh": "ซอมบี้หุ้มเกราะ",
+      "movement": "ground",
+      "attackMode": "melee",
+      "action": "Armoured cross",
+      "actionTh": "บิดไหล่ชกด้วยสนับเกราะ",
+      "fps": 42,
+      "event": {
+        "frame": 10,
+        "type": "hit"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/armored_ground.png",
+          "sockets": [
+            {
+              "x": 157.01,
+              "y": 99.06,
+              "angleDeg": 14
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/armored_ground.png",
+          "sockets": [
+            {
+              "x": 157.01,
+              "y": 99.06,
+              "angleDeg": 14
+            }
+          ]
+        }
+      }
+    },
+    "brute_ground": {
+      "nameTh": "ยักษ์ฟื้นพลัง",
+      "movement": "ground",
+      "attackMode": "melee",
+      "action": "Overhead hammer fist",
+      "actionTh": "ยกกำปั้นแล้วทุบลง",
+      "fps": 42,
+      "event": {
+        "frame": 11,
+        "type": "hit"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/brute_ground.png",
+          "sockets": [
+            {
+              "x": 86.33,
+              "y": 137.98,
+              "angleDeg": 11
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/brute_ground.png",
+          "sockets": [
+            {
+              "x": 67.89,
+              "y": 140.2,
+              "angleDeg": 11
+            }
+          ]
+        }
+      }
+    },
+    "ground_ranged": {
+      "nameTh": "พลยิงภาคพื้น",
+      "movement": "ground",
+      "attackMode": "ranged",
+      "action": "Pistol snap",
+      "actionTh": "ยื่นแขนยิงแล้วรับแรงถอย",
+      "fps": 33,
+      "event": {
+        "frame": 8,
+        "type": "release"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/ground_ranged.png",
+          "sockets": [
+            {
+              "x": 113.66,
+              "y": 87.3,
+              "angleDeg": -8.99
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/ground_ranged.png",
+          "sockets": [
+            {
+              "x": 124.97,
+              "y": 81.85,
+              "angleDeg": -15.99
+            }
+          ]
+        }
+      }
+    },
+    "siege_ground": {
+      "nameTh": "หน่วยล้อมฐาน",
+      "movement": "ground",
+      "attackMode": "ranged",
+      "action": "Shoulder cannon brace",
+      "actionTh": "ยันพื้นแล้วยิงปืนไหล่",
+      "fps": 27,
+      "event": {
+        "frame": 10,
+        "type": "release"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/siege_ground.png",
+          "sockets": [
+            {
+              "x": 103.1,
+              "y": 50.36,
+              "angleDeg": -28.98
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/siege_ground.png",
+          "sockets": [
+            {
+              "x": 99.06,
+              "y": 52.19,
+              "angleDeg": -28.98
+            }
+          ]
+        }
+      }
+    },
+    "ground_lightning": {
+      "nameTh": "สายฟ้าภาคพื้น",
+      "movement": "ground",
+      "attackMode": "lightning",
+      "action": "Tesla discharge",
+      "actionTh": "ชาร์จขั้วคู่แล้วปล่อยสายฟ้า",
+      "fps": 25,
+      "event": {
+        "frame": 12,
+        "type": "discharge"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/ground_lightning.png",
+          "sockets": [
+            {
+              "x": 131.2,
+              "y": 68.85,
+              "angleDeg": -2
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/ground_lightning.png",
+          "sockets": [
+            {
+              "x": 130.94,
+              "y": 69.81,
+              "angleDeg": -2
+            }
+          ]
+        }
+      }
+    },
+    "boss_ground": {
+      "nameTh": "บอสภาคพื้น",
+      "movement": "ground",
+      "attackMode": "melee",
+      "action": "Warlord sweeping hook",
+      "actionTh": "กวาดหมัดหนักข้ามลำตัว",
+      "fps": 42,
+      "event": {
+        "frame": 11,
+        "type": "hit"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/boss_ground.png",
+          "sockets": [
+            {
+              "x": 111.5,
+              "y": 101.91,
+              "angleDeg": 17
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/boss_ground.png",
+          "sockets": [
+            {
+              "x": 111.29,
+              "y": 102.08,
+              "angleDeg": 17
+            }
+          ]
+        }
+      }
+    },
+    "air_melee": {
+      "nameTh": "ซอมบี้บิน",
+      "movement": "air",
+      "attackMode": "melee",
+      "action": "Wing-tuck bite",
+      "actionTh": "หุบปีกโฉบกัด",
+      "fps": 46,
+      "event": {
+        "frame": 9,
+        "type": "hit"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/air_melee.png",
+          "sockets": [
+            {
+              "x": 112.97,
+              "y": 113.05,
+              "angleDeg": 18
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/air_melee.png",
+          "sockets": [
+            {
+              "x": 112.97,
+              "y": 113.05,
+              "angleDeg": 18
+            }
+          ]
+        }
+      }
+    },
+    "air_swarm": {
+      "nameTh": "ฝูงบินเร็ว",
+      "movement": "air",
+      "attackMode": "melee",
+      "action": "Banking dart",
+      "actionTh": "เอียงปีกพุ่งจิก",
+      "fps": 54,
+      "event": {
+        "frame": 7,
+        "type": "hit"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/air_swarm.png",
+          "sockets": [
+            {
+              "x": 114.53,
+              "y": 103.91,
+              "angleDeg": 28
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/air_swarm.png",
+          "sockets": [
+            {
+              "x": 114.53,
+              "y": 103.91,
+              "angleDeg": 28
+            }
+          ]
+        }
+      }
+    },
+    "air_ranged": {
+      "nameTh": "พลยิงเวหา",
+      "movement": "air",
+      "attackMode": "ranged",
+      "action": "Hovering gun burst",
+      "actionTh": "ประคองใบพัดแล้วยิงปืนใต้ลำตัว",
+      "fps": 34,
+      "event": {
+        "frame": 8,
+        "type": "release"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/air_ranged.png",
+          "sockets": [
+            {
+              "x": 65.06,
+              "y": 107.51,
+              "angleDeg": 110
+            },
+            {
+              "x": 123.74,
+              "y": 101.32,
+              "angleDeg": 56
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/air_ranged.png",
+          "sockets": [
+            {
+              "x": 67.55,
+              "y": 103.18,
+              "angleDeg": 110
+            },
+            {
+              "x": 120.16,
+              "y": 96.72,
+              "angleDeg": 56
+            }
+          ]
+        }
+      }
+    },
+    "air_gunship": {
+      "nameTh": "เรือปืนบิน",
+      "movement": "air",
+      "attackMode": "ranged",
+      "action": "Banked broadside",
+      "actionTh": "เอียงลำเปิดปืนคู่",
+      "fps": 28,
+      "event": {
+        "frame": 10,
+        "type": "release"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/air_gunship.png",
+          "sockets": [
+            {
+              "x": 70.24,
+              "y": 107.28,
+              "angleDeg": 121
+            },
+            {
+              "x": 125.7,
+              "y": 115.07,
+              "angleDeg": 75
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/air_gunship.png",
+          "sockets": [
+            {
+              "x": 76.17,
+              "y": 101.04,
+              "angleDeg": 121
+            },
+            {
+              "x": 118.75,
+              "y": 107.02,
+              "angleDeg": 75
+            }
+          ]
+        }
+      }
+    },
+    "air_lightning": {
+      "nameTh": "สายฟ้าเวหา",
+      "movement": "air",
+      "attackMode": "lightning",
+      "action": "Wing capacitor",
+      "actionTh": "กางปีกสะสมประจุแล้วปล่อยสายฟ้า",
+      "fps": 27,
+      "event": {
+        "frame": 11,
+        "type": "discharge"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/air_lightning.png",
+          "sockets": [
+            {
+              "x": 122.22,
+              "y": 97.82,
+              "angleDeg": 3
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/air_lightning.png",
+          "sockets": [
+            {
+              "x": 120.33,
+              "y": 93.53,
+              "angleDeg": 3
+            }
+          ]
+        }
+      }
+    },
+    "boss_air": {
+      "nameTh": "บอสเวหา",
+      "movement": "air",
+      "attackMode": "melee",
+      "action": "Diving talon crush",
+      "actionTh": "ทิ้งตัวตะปบด้วยกรงเล็บคู่",
+      "fps": 42,
+      "event": {
+        "frame": 10,
+        "type": "hit"
+      },
+      "skins": {
+        "default": {
+          "sheet": "default/boss_air.png",
+          "sockets": [
+            {
+              "x": 126.34,
+              "y": 141.31,
+              "angleDeg": 17
+            }
+          ]
+        },
+        "Songkran": {
+          "sheet": "Songkran/boss_air.png",
+          "sockets": [
+            {
+              "x": 121.68,
+              "y": 141.7,
+              "angleDeg": 17
+            }
+          ]
+        }
+      }
+    }
+  }
+}

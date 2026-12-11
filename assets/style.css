@@ -1,0 +1,540 @@
+/* =========================================================
+   STYLE.CSS — ป๊อปอัพเลือกป้อม / ตรวจสอบป้อม / สกินป้อม
+   ใช้ token จาก theme.css ทั้งหมด (สี/รูปทรง/เงา/ฟอนต์เดียวกันทั้งเกม)
+   ========================================================= */
+
+/* ===== POPUP OVERLAY ===== */
+#towerPopup {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 3, 4, 0.78);
+  z-index: 10;
+  backdrop-filter: blur(4px);
+}
+
+/* ===== POPUP PANEL ===== */
+.tower-popup-panel {
+  background: linear-gradient(180deg, var(--steel-2), var(--steel-0));
+  margin: 40px auto;
+  padding: 18px;
+  width: 360px;
+  max-width: 92%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-2);
+  position: relative;
+  overflow: hidden;
+}
+
+.tower-popup-panel::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: repeating-linear-gradient(-45deg, var(--phosphor) 0 6px, transparent 6px 12px);
+  opacity: 0.7;
+}
+
+.tower-list {
+  overflow-y: auto;
+  flex: 1;
+  padding-right: 6px;
+}
+
+.tower-list::-webkit-scrollbar { width: 6px; }
+.tower-list::-webkit-scrollbar-thumb { background: var(--steel-2); border-radius: 4px; }
+
+.tower-popup-panel h3 {
+  margin: 6px 0 14px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: var(--ink-0);
+  text-transform: uppercase;
+}
+
+/* ===== TOWER CARD ===== */
+.tower-card {
+  background: linear-gradient(150deg, var(--steel-2), var(--steel-1));
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--r-md);
+  padding: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.tower-card:hover {
+  border-left-color: var(--phosphor);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), var(--shadow-glow-phosphor);
+}
+
+.tower-card.disabled {
+  opacity: 0.35;
+  filter: grayscale(60%);
+  cursor: not-allowed;
+}
+
+.tower-card.disabled:hover {
+  border-left-color: var(--line-strong);
+  box-shadow: none;
+}
+
+.tower-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  letter-spacing: 0.3px;
+  color: var(--ink-0);
+}
+
+.tower-title span {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  padding: 2px 7px;
+  border-radius: var(--r-xs);
+  background: var(--steel-0);
+  border: 1px solid var(--line);
+  color: var(--ink-1);
+  vertical-align: middle;
+}
+
+.tower-card-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.tower-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tower-stats {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-1);
+  line-height: 1.6;
+}
+
+.tower-preview {
+  width: 150px;
+  height: 150px;
+  flex-shrink: 0;
+}
+
+/* ปุ่มปิด */
+.popup-close {
+  margin-top: 12px;
+  padding: 11px;
+  border-radius: var(--r-sm);
+  background: var(--steel-2);
+  color: var(--ink-0);
+  border: 1px solid var(--line);
+  position: sticky;
+  bottom: 0;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.popup-close:hover { background: #2b3038; }
+
+/* ===== OVERLAY (ตรวจสอบ/อัปเกรดป้อม) ===== */
+#towerInspectPopup {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popup, 20);
+  background: rgba(2, 3, 4, 0.8);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+}
+
+.tower-inspect-panel {
+  margin: 60px auto 24px;
+  padding: 18px;
+  width: 340px;
+  max-width: 90%;
+}
+
+.popup-hp-bar {
+  position: relative;
+  width: 100%;
+  height: 16px;
+  background: var(--void-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  overflow: hidden;
+}
+
+.popup-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--blood-deep), var(--blood));
+  transition: width 0.15s linear;
+}
+
+.popup-hp-text {
+  position: absolute;
+  inset: 0;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  line-height: 16px;
+  text-align: center;
+  color: white;
+  font-weight: 700;
+  text-shadow: 0 0 3px black;
+  pointer-events: none;
+}
+
+.popup-lv-bar {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  background: var(--void-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  overflow: hidden;
+}
+
+.popup-lv-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.25s ease;
+  background: linear-gradient(90deg, var(--phosphor-deep), var(--phosphor));
+}
+
+.popup-lv-text {
+  position: absolute;
+  inset: 0;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  line-height: 14px;
+  text-align: center;
+  color: #0c1400;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* ===== MAIN PANEL ===== */
+.tower-inspect-panel {
+  background: linear-gradient(180deg, var(--steel-2), var(--steel-0));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.4) inset, var(--shadow-2);
+  animation: popupIn 0.18s ease-out;
+  position: relative;
+  overflow: hidden;
+}
+
+.tower-inspect-panel::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: repeating-linear-gradient(-45deg, var(--phosphor) 0 6px, transparent 6px 12px);
+  opacity: 0.7;
+}
+
+/* ===== TITLE ===== */
+#inspectTitle {
+  margin: 8px 0 10px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--phosphor);
+  text-shadow: 0 0 10px rgba(186, 255, 61, 0.3);
+}
+
+/* ===== STATS ===== */
+#inspectStats {
+  font-size: 13.5px;
+}
+
+/* grid layout */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 10px;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.stat-grid div:nth-child(odd) {
+  color: var(--ink-1);
+  font-family: var(--font-game);
+}
+
+/* ===== SECTION BOX ===== */
+.inspect-section {
+  margin-top: 12px;
+  padding: 10px 11px;
+  background: var(--steel-0);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--line-strong);
+  border-radius: var(--r-sm);
+}
+
+.section-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--phosphor);
+  margin-bottom: 8px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+/* ===== BUTTON LAYOUT ===== */
+.btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ===== MODE BUTTON ===== */
+.mode-btn {
+  padding: 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--steel-1);
+  color: var(--ink-1);
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mode-btn:hover {
+  background: var(--steel-2);
+  color: var(--ink-0);
+}
+
+.mode-btn.active {
+  background: linear-gradient(180deg, var(--ice), var(--ice-deep));
+  border-color: var(--ice);
+  color: #001824;
+  box-shadow: 0 0 12px rgba(79, 216, 255, 0.5);
+}
+
+.mode-btn.active:hover {
+  filter: brightness(1.06);
+}
+
+/* ===== ACTION BUTTONS ===== */
+#towerInspectPopup button.action-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px;
+  font-size: 14.5px;
+  font-weight: 800;
+  border-radius: var(--r-sm);
+  border: none;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
+}
+
+#towerInspectPopup button.action-btn:active {
+  transform: scale(0.97);
+}
+
+/* Upgrade */
+#towerInspectPopup button.upgrade-btn {
+  background: linear-gradient(180deg, var(--phosphor), var(--phosphor-deep));
+  color: #0c1400;
+}
+
+#towerInspectPopup button.upgrade-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: var(--shadow-glow-phosphor);
+}
+
+/* Sell */
+#towerInspectPopup button.sell-btn {
+  background: linear-gradient(180deg, #ffb95a, var(--hazard-deep));
+  color: #201400;
+}
+
+#towerInspectPopup button.sell-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: var(--shadow-glow-hazard);
+}
+
+/* Close */
+#towerInspectPopup button.close-btn {
+  background: var(--steel-2);
+  color: var(--ink-1);
+}
+
+#towerInspectPopup button.close-btn:hover {
+  background: #2b3038;
+  color: var(--ink-0);
+}
+
+/* เปลี่ยนสกินป้อม (ปุ่มในหน้าตรวจสอบป้อม) */
+#towerInspectPopup button.skin-btn {
+  background: linear-gradient(180deg, var(--violet), var(--violet-deep));
+  color: #fff;
+}
+
+#towerInspectPopup button.skin-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 12px rgba(176, 123, 255, 0.5);
+}
+
+/* ===== DEV PANEL ===== */
+#dev-wrapper {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  width: 100%;
+  z-index: 55;
+  pointer-events: auto;
+}
+
+#dev-toggle {
+  width: 100%;
+  background: linear-gradient(180deg, var(--blood), var(--blood-deep));
+  color: #fff;
+  border: none;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+/* ===== TOWER SKIN UI ===== */
+
+.tower-skin-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 3, 4, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+}
+
+.tower-skin-panel {
+  width: 340px;
+  max-width: 92%;
+  max-height: 80vh;
+  background: linear-gradient(180deg, var(--steel-2), var(--steel-0));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  color: var(--ink-0);
+  box-shadow: var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+}
+
+.tower-skin-title {
+  margin: 0 0 12px 0;
+  font-size: 17px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.tower-skin-list {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.tower-skin-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tower-skin-name {
+  font-size: 13.5px;
+  color: var(--ink-0);
+}
+
+.tower-skin-btn {
+  padding: 7px 13px;
+  border: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--ice), var(--ice-deep));
+  color: #001824;
+  font-weight: 700;
+  font-size: 12.5px;
+  transition: filter 0.15s ease;
+}
+
+.tower-skin-btn:hover { filter: brightness(1.08); }
+
+.tower-skin-btn:disabled {
+  background: var(--steel-2);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+.tower-skin-close,
+.tower-skin-footer {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--steel-2);
+  color: var(--ink-0);
+  cursor: pointer;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+
+.tower-skin-close:hover,
+.tower-skin-footer:hover { background: #2b3038; }
+
+/* ========================================================= */
+/* จอกว้างพอที่จะมีพื้นที่ว่างสองข้างเหลือจริงๆ (ไม่ใช่แค่กว้างกว่ามือถือ
+   นิดหน่อย — ต้องเหลือพอให้แผงป๊อปอัพวางได้โดยไม่ทับกรอบเกมตรงกลาง):
+   ป๊อปอัพเลือกป้อม/ตรวจสอบป้อม ย้ายไปแสดงเป็นแผงด้านข้างในพื้นที่ว่างนั้นแทน
+   ไม่ทับแมพ ไม่มีพื้นหลังมืดบัง ผู้เล่นยังมองเกมและกดต่อได้ระหว่างเปิดแผง
+   (ปิดด้วยปุ่ม "ปิด" ในแผงเหมือนเดิม ไม่ได้อาศัยกดฉากหลังปิดอยู่แล้ว จึงตัด
+   pointer-events ของฉากหลังออกได้อย่างปลอดภัย) ========================================================= */
+@media (min-width: 1180px) {
+  #towerPopup,
+  #towerInspectPopup {
+    background: transparent;
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+
+  #towerPopup .tower-popup-panel,
+  #towerInspectPopup .tower-inspect-panel {
+    position: fixed;
+    top: calc(78px + var(--safe-top));
+    bottom: calc(78px + var(--safe-bottom));
+    right: max(24px, calc(50vw - (var(--app-max-width) / 2) - 324px));
+    left: auto;
+    margin: 0;
+    width: 300px;
+    max-width: 300px;
+    max-height: none;
+    pointer-events: auto;
+    box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-2), 0 12px 40px rgba(0, 0, 0, 0.55);
+  }
+}

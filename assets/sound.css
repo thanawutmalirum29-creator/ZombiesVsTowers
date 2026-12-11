@@ -1,0 +1,2 @@
+#settingsPage label { margin: 8px 0; }
+#settingsPage input[type="range"] { width: 100%; accent-color: var(--phosphor); }

@@ -1,0 +1,288 @@
+/* =========================================================
+   EVOLVE.CSS — หน้าอีโวป้อม
+   ========================================================= */
+
+/* ===== EVOLVE OVERLAY ===== */
+.evolve-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(4,3,8,0.88), rgba(2,2,3,0.96));
+  backdrop-filter: blur(4px);
+  z-index: 50;
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.2s ease;
+}
+
+/* ===== BOX ===== */
+.evolve-box {
+  width: 400px;
+  max-width: 94%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--steel-2), var(--steel-0));
+  border-radius: var(--r-lg);
+  padding: 20px;
+  box-shadow:
+    0 0 25px rgba(176,123,255,0.25),
+    0 10px 40px rgba(0,0,0,0.8);
+  border: 1px solid var(--line-strong);
+  position: relative;
+  overflow: hidden;
+}
+
+.evolve-box::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: repeating-linear-gradient(-45deg, var(--violet) 0 6px, transparent 6px 12px);
+  opacity: 0.8;
+}
+
+/* ===== TITLE ===== */
+.evolve-title {
+  text-align: center;
+  margin-bottom: 14px;
+  margin-top: 4px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--violet);
+  text-shadow: 0 0 14px rgba(176,123,255,0.3);
+}
+
+/* ===== LIST AREA ===== */
+.evolve-list {
+  min-height: 80px;
+  margin-bottom: 16px;
+  padding: 10px;
+  background: var(--void-2);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.evolve-list::-webkit-scrollbar { width: 6px; }
+.evolve-list::-webkit-scrollbar-thumb { background: var(--steel-2); border-radius: 4px; }
+
+.evolve-empty {
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 13px;
+  padding: 24px 0;
+}
+
+/* ===== CARD (การ์ดแต่ละชนิดป้อมที่อีโวได้) ===== */
+.evolve-card {
+  background: linear-gradient(145deg, var(--steel-1), var(--steel-0));
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 12px;
+  margin-bottom: 12px;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.evolve-card:last-child { margin-bottom: 0; }
+
+.evolve-card.ready {
+  border-color: rgba(176,123,255,0.55);
+  box-shadow: 0 0 18px rgba(176,123,255,0.25), inset 0 0 20px rgba(176,123,255,0.05);
+  animation: evolveReadyPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes evolveReadyPulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(176,123,255,0.2), inset 0 0 16px rgba(176,123,255,0.04); }
+  50% { box-shadow: 0 0 26px rgba(176,123,255,0.4), inset 0 0 22px rgba(176,123,255,0.08); }
+}
+
+/* ===== แถวบน: พรีวิวก่อน → หลัง ===== */
+.evolve-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.evolve-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.evolve-preview {
+  background: radial-gradient(circle at 50% 40%, var(--steel-2), var(--void-2));
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+
+.evolve-preview-wrap.locked .evolve-preview {
+  filter: grayscale(0.85) brightness(0.55);
+}
+
+.evolve-preview-stars {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--hazard);
+}
+
+.evolve-arrow {
+  font-size: 20px;
+  color: var(--ink-2);
+  transform: none;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.evolve-arrow.ready {
+  color: var(--violet);
+  text-shadow: 0 0 10px rgba(176,123,255,0.6);
+  animation: evolveArrowNudge 1.4s ease-in-out infinite;
+}
+
+@keyframes evolveArrowNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+
+.evolve-card-title {
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--ink-0);
+  text-align: center;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.evolve-card-arrow-inline { color: var(--violet); }
+
+/* ===== PROGRESS BAR (มีกี่ตัว / ต้องใช้กี่ตัว) ===== */
+.evolve-progress {
+  margin-bottom: 10px;
+}
+
+.evolve-progress-track {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--void-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.evolve-progress-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--violet-deep), var(--violet));
+  transition: width 0.3s ease;
+}
+
+.evolve-progress-fill.ready {
+  background: linear-gradient(90deg, var(--violet), var(--hazard));
+  box-shadow: 0 0 8px rgba(255,178,56,0.5);
+}
+
+.evolve-progress-text {
+  text-align: center;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--ink-2);
+}
+
+/* ===== STAT COMPARISON (ก่อน → หลัง) ===== */
+.evolve-stats {
+  background: var(--void-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.evo-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.evo-stat-row:last-child { border-bottom: none; }
+
+.evo-stat-label { color: var(--ink-2); }
+
+.evo-stat-values {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.evo-stat-before { color: var(--ink-2); }
+.evo-stat-arrow { color: var(--ink-2); font-size: 11px; }
+.evo-stat-same { color: var(--ink-0); }
+.evo-stat-up { color: var(--phosphor); }
+.evo-stat-down { color: var(--blood); }
+
+/* ===== BUTTON ROW ===== */
+.evolve-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ===== BUTTON BASE ===== */
+.evolve-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  border: none;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.evolve-card .evolve-btn {
+  width: 100%;
+}
+
+.evolve-btn-main {
+  background: linear-gradient(180deg, var(--violet), var(--violet-deep));
+  color: white;
+  box-shadow: 0 4px 12px rgba(140,60,255,0.4);
+}
+
+.evolve-btn-main:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+
+.evolve-btn-main:disabled {
+  background: var(--steel-2);
+  color: var(--ink-2);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.evolve-btn-close {
+  background: var(--steel-2);
+  color: var(--ink-1);
+}
+
+.evolve-btn-close:hover {
+  background: #2b3038;
+}
+
+.evolve-source {
+  max-width: 100%;
+  padding: .3rem .5rem;
+  color: var(--ink-0);
+  background: var(--steel-1);
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+}

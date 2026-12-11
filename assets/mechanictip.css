@@ -1,0 +1,23 @@
+/* =========================================================
+   MECHANICTIP.CSS — popup สอนกลไกอากาศ/เกราะตอนเจอครั้งแรก (ดู scr/ui/mechanicTipUI.js)
+   ROADMAP.md หัวข้อ 4 เฟซ 2 — ใช้โครง .overlay/.panel เดิมจาก player.css
+   ========================================================= */
+
+.mechanic-tip-panel {
+  width: 340px;
+  text-align: center;
+}
+
+.mechanic-tip-icon {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 0 10px var(--hazard-dim));
+}
+
+.mechanic-tip-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-1);
+  margin: 0 0 4px 0;
+}

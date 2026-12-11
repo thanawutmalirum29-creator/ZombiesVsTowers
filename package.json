@@ -1,0 +1,27 @@
+{
+  "name": "zombies-vs-towers",
+  "version": "2.0.0",
+  "description": "Thai tower defense with isolated legacy saves and a gated Cloudflare online foundation.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "npm run test:game && npm run test:online",
+    "test:e2e": "playwright test",
+    "deploy": "npm run build && node scripts/deploy.mjs",
+    "test:game": "node devtools/consistency_check.js && node --test --test-isolation=none tests/game.test.js tests/zombie-attacks.test.js tests/survival.test.js tests/controller-survival.test.js tests/elemental-towers.test.js && node --experimental-vm-modules devtools/survival_regression.mjs",
+    "test:online": "node --test tests/game-service.test.js tests/online-transport.test.js tests/advertisements.test.js tests/online-battle.test.js tests/online-server.test.js tests/online-command-validation.test.js tests/backup-crypto.test.js tests/client-analytics.test.js tests/online-config.test.js",
+    "dev:online": "npm run build && wrangler dev --env development --local",
+    "db:migrate:local": "wrangler d1 migrations apply zombiesvstowers-local --env development --local",
+    "configure:online": "node scripts/configure-online.mjs",
+    "test:load": "node devtools/online-load.mjs",
+    "test:battle-budget": "node devtools/online-battle-benchmark.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "wrangler": "4.171.1",
+    "miniflare": "5.20261203.0-beta",
+    "esbuild": "0.28.2"
+  }
+}

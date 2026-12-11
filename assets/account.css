@@ -1,0 +1,25 @@
+.account-overlay {
+  position: fixed; inset: 0; z-index: 400; box-sizing: border-box;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  background: #0b120de8; overflow-y: auto; align-items: center; justify-items: center;
+}
+.account-panel {
+  width: min(100%, 390px); box-sizing: border-box; max-height: none;
+  padding: 22px 18px; display: flex; flex-direction: column; gap: 12px;
+  border: 1px solid #596948; border-radius: 18px; background: #192119; color: #eff5e6;
+  box-shadow: 0 20px 60px #0008; text-align: left; margin: auto;
+}
+.account-panel h2 { margin: 0; font-size: 22px; }
+.account-panel p { margin: 0; font-size: 14px; line-height: 1.6; }
+.account-panel button { min-height: 44px; white-space: normal; padding: 10px 12px; }
+.account-panel button:disabled { opacity: .55; }
+.account-note { color: #c4cbb9; }
+.account-status { display: flex; flex-direction: column; gap: 8px; color: #ffda97; overflow-wrap: anywhere; }
+.account-status:empty { display: none; }
+.account-player-id { display: block; overflow-wrap: anywhere; padding: 8px; background: #080e09; border-radius: 6px; user-select: text; }
+.account-providers, .account-google { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.account-google[hidden] { display: none; }
+.account-text-button { background: transparent; color: #dae8c6; border: 1px solid #526345; border-radius: 8px; }
+.account-legal { text-align: center; }
+.account-legal a { color: #c8e9a2; }
+@media (max-height: 520px) { .account-overlay { align-items: start; } .account-panel { padding: 16px; } }

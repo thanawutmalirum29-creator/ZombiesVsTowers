@@ -1,0 +1,80 @@
+name: Game checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: game-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Unit, build and Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Validate Cloudflare Workers deployment without uploading
+        run: npx wrangler deploy --dry-run
+
+  browser:
+    name: Playwright (${{ matrix.project }} ${{ matrix.shard }}/2)
+    # Keep browser dependency installation on a stable, supported Ubuntu release.
+    # ubuntu-latest can roll to a new image with unavailable apt font packages.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      # Keep every result and failure trace, rather than cancelling other shards.
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile, ipad]
+        shard: [1, 2]
+        include:
+          - project: desktop
+            browser: chromium
+          - project: mobile
+            browser: chromium
+          - project: ipad
+            browser: webkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Each shard builds and serves the actual game via Playwright's webServer.
+      # Only install the browser required by this project.
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failure-${{ matrix.project }}-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+
+  # Keep the existing "game" check name for branch protection. This is a
+  # strict fan-in gate: failures, skipped jobs and cancellation cannot pass.
+  game:
+    name: game
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    needs: [checks, browser]
+    if: always()
+    steps:
+      - name: Require every check and browser shard to pass
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          printf 'Unit, build and Cloudflare: %s\nPlaywright matrix: %s\n' "$CHECKS_RESULT" "$BROWSER_RESULT"
+          test "$CHECKS_RESULT" = success && test "$BROWSER_RESULT" = success

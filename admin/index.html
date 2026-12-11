@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>ดูแลเกม · ZombiesVsTowers</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div><p class="eyebrow">ZOMBIES VS TOWERS</p><h1>ดูแลเกม</h1></div>
+      <a class="subtle-link" href="/">กลับเข้าเกม ↗</a>
+    </header>
+    <div id="notice" class="notice" role="status" aria-live="polite">กำลังตรวจสิทธิ์ผู้ดูแล…</div>
+    <main id="dashboard" hidden>
+      <section class="account-strip" aria-label="บัญชีผู้ดูแล">
+        <div><span id="environment" class="tag">—</span><strong id="admin-name"></strong><p id="version" class="muted"></p></div>
+        <button id="refresh" class="primary" type="button">อัปเดตข้อมูล</button>
+      </section>
+      <p id="updated-at" class="timestamp">ยังไม่มี snapshot</p>
+      <nav class="tabs" aria-label="เมนูผู้ดูแล">
+        <button type="button" data-tab="overview" aria-pressed="true">ภาพรวม</button>
+        <button type="button" data-tab="players" aria-pressed="false">ผู้เล่น</button>
+        <button type="button" data-tab="settings" aria-pressed="false">ตั้งค่า</button>
+      </nav>
+
+      <section id="panel-overview" class="tab-panel">
+        <div class="section-heading"><h2>กิจกรรมผู้เล่น</h2><span class="muted">จากฐานข้อมูลเซิร์ฟเวอร์</span></div>
+        <div id="activity-grid" class="metric-grid"></div>
+        <div class="card"><h2>ผู้เล่นที่กลับมา</h2><p class="muted">Retention ของกลุ่มผู้สมัครตามวันที่ server กำหนด</p><div id="retention" class="table-wrap"></div></div>
+        <div class="card"><h2>เศรษฐกิจวันนี้</h2><div id="economy" class="detail-grid"></div></div>
+        <div class="card"><div class="section-heading"><h2>โควตาและเซิร์ฟเวอร์</h2><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare ↗</a></div><div id="platform" class="detail-grid"></div><p id="platform-note" class="muted"></p></div>
+        <div class="card"><h2>โฆษณา</h2><div id="ad-summary" class="detail-grid"></div><div id="ad-claims" class="table-wrap"></div><p id="ad-note" class="muted"></p></div>
+        <div class="card"><h2>สำรองและกู้คืนข้อมูล</h2><p id="backup-state"></p><p id="backup-note" class="muted"></p><p class="muted">ผลทดสอบในเครื่องไม่ใช่หลักฐานว่ากู้คืนบน Cloudflare จริงแล้ว</p>
+          <details><summary>กุญแจสำรองข้อมูลของเจ้าของ</summary>
+            <p class="muted">สร้างเมื่อคุณกดเท่านั้น กุญแจส่วนตัวอยู่ในหน้านี้และไฟล์ที่ดาวน์โหลด ไม่มีการส่งขึ้นเซิร์ฟเวอร์ เก็บแยกจาก backup และอย่าใส่ใน GitHub</p>
+            <button id="generate-backup-key" type="button" class="secondary">สร้างคู่กุญแจใหม่</button>
+            <div id="backup-key-output" hidden>
+              <label class="block-field" for="backup-public-key">Public PEM สำหรับ GitHub Environment variable ชื่อ BACKUP_PUBLIC_KEY<textarea id="backup-public-key" readonly rows="8" spellcheck="false"></textarea></label>
+              <div class="confirmation-actions"><button id="copy-backup-public" type="button" class="secondary">คัดลอก Public PEM</button><button id="download-backup-private" type="button" class="primary">ดาวน์โหลด Private PEM</button></div>
+              <p class="locked-note">Private key หาย = ถอดรหัส backup ชุดนี้ไม่ได้ · การปิดหน้านี้จะล้างกุญแจที่ยังไม่ได้ดาวน์โหลด</p>
+            </div>
+          </details>
+          <details><summary>ถอดรหัสไฟล์สำรองในเครื่อง</summary>
+            <p class="muted">ไฟล์ถูกอ่านใน browser นี้เท่านั้น ไม่อัปโหลด ไม่เขียนทับฐานข้อมูล รองรับไฟล์ไม่เกิน 64 MiB เพื่อรักษาหน่วยความจำบนมือถือ</p>
+            <label class="block-field" for="encrypted-backup-file">ไฟล์ .zvtbackup<input id="encrypted-backup-file" type="file" accept=".zvtbackup,application/json"></label>
+            <label class="block-field" for="backup-private-file">Private PEM ที่คู่กับไฟล์นี้<input id="backup-private-file" type="file" accept=".pem,text/plain"></label>
+            <button id="decrypt-backup" type="button" class="secondary full-width">ถอดรหัสและดาวน์โหลด SQL ส่วนตัว</button>
+            <p id="backup-tool-message" class="muted" role="status" aria-live="polite"></p>
+          </details>
+        </div>
+        <button id="export-stats" type="button" class="secondary full-width">ส่งออกสถิติ 7 วัน (CSV)</button>
+        <p class="muted footer-note">สถิติจาก browser ไม่ใช้รับรองผลต่อสู้หรือรายได้ · ไม่มีการอัปเดตอัตโนมัติ</p>
+      </section>
+
+      <section id="panel-players" class="tab-panel" hidden>
+        <h2>ค้นหาบัญชีผู้เล่น</h2>
+        <form id="player-search" class="search-row">
+          <label class="sr-only" for="player-query">ชื่อเริ่มต้นหรือ Player ID</label>
+          <input id="player-query" type="search" maxlength="64" autocomplete="off" placeholder="ชื่อเริ่มต้น หรือ Player ID เต็ม">
+          <button class="primary" type="submit">ค้นหา</button>
+        </form>
+        <p id="player-list-note" class="muted">กดค้นหาเพื่ออ่านรายชื่อครั้งละไม่เกิน 25 บัญชี</p>
+        <div id="player-list" class="player-list"></div>
+        <div class="pagination"><button id="previous-page" type="button" class="secondary" disabled>หน้าก่อน</button><button id="next-page" type="button" class="secondary" disabled>หน้าถัดไป</button></div>
+        <section id="player-detail" class="card" hidden>
+          <h2 id="detail-name"></h2><p id="detail-id" class="mono"></p><div id="detail-values" class="detail-grid"></div>
+          <p id="detail-flags" class="muted"></p>
+          <button id="change-player-status" type="button" class="danger"></button>
+          <details><summary>คลัง ทีม และโมดูล</summary><pre id="detail-inventory"></pre></details>
+          <h3>ธุรกรรมล่าสุด</h3><div id="transactions" class="table-wrap"></div>
+        </section>
+      </section>
+
+      <section id="panel-settings" class="tab-panel" hidden>
+        <form id="settings-form">
+          <div class="card"><h2>การให้บริการ</h2>
+            <label class="toggle"><span><strong>Maintenance</strong><small>หยุดรายการใหม่ เหลือเส้นทางกู้คืนที่อนุญาต</small></span><input id="setting-maintenance" type="checkbox"></label>
+            <label class="toggle"><span><strong>รับบัญชีใหม่</strong><small>ยังต้องผ่าน master switch และรายชื่อ beta ฝั่งเซิร์ฟเวอร์</small></span><input id="setting-registration" type="checkbox"></label>
+          </div>
+          <div class="card"><h2>ป้องกันโควตา</h2><p class="muted">เลือกจากข้อมูลจริงที่ตรวจใน Cloudflare ข้อมูลอาจล่าช้าและไม่ใช่ตัวหยุดโควตาแบบทันที</p>
+            <fieldset id="budget-options" class="choices"><legend class="sr-only">ระดับโควตา</legend>
+              <label><input type="radio" name="budget" value="normal"><span>ปกติ</span></label>
+              <label><input type="radio" name="budget" value="warn"><span>เตือน 60%</span></label>
+              <label><input type="radio" name="budget" value="degraded"><span>ลดงาน 80%</span></label>
+              <label><input type="radio" name="budget" value="reserve"><span>สำรอง 90%</span></label>
+              <label><input type="radio" name="budget" value="maintenance"><span>หยุดงานใหม่</span></label>
+            </fieldset>
+          </div>
+          <div class="card"><h2>โฆษณา</h2><fieldset class="choices"><legend class="sr-only">โหมดโฆษณา</legend>
+              <label><input type="radio" name="ads-mode" value="OFF"><span>OFF</span></label>
+              <label><input id="ads-test-option" type="radio" name="ads-mode" value="TEST"><span>TEST</span></label>
+              <label><input type="radio" name="ads-mode" value="LIVE" disabled><span>LIVE · รอเปิดใช้</span></label>
+            </fieldset>
+            <p class="muted">Production ใช้ TEST ไม่ได้ · รางวัลเศรษฐกิจจริงยังปิด · ค่าโฆษณาจาก environment ต้องเปิดด้วย</p>
+            <label class="number-field" for="ad-daily-limit">จำกัดการทดสอบต่อบัญชีต่อวัน <input id="ad-daily-limit" type="number" min="0" max="3" step="1" value="3" inputmode="numeric"></label>
+            <div id="placement-toggles"></div>
+            <p class="locked-note">รางวัลจากโฆษณาที่มีผลต่อเงิน เพชร และไอเทม: ปิด · ไม่มีการจ่ายจาก callback บน browser</p>
+          </div>
+          <p id="settings-revision" class="muted"></p>
+          <button id="save-settings" type="submit" class="primary full-width">ตรวจและยืนยันการเปลี่ยนแปลง</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="confirmation" class="confirmation-backdrop" hidden>
+    <section class="confirmation-card" role="dialog" aria-modal="true" aria-labelledby="confirmation-title" tabindex="-1">
+      <h2 id="confirmation-title">ยืนยันการเปลี่ยนแปลง</h2><p id="confirmation-description"></p>
+      <ul id="confirmation-summary"></ul>
+      <label id="confirmation-input-label" hidden>พิมพ์ Player ID ให้ตรง<input id="confirmation-input" type="text" autocomplete="off" spellcheck="false"></label>
+      <div class="confirmation-actions"><button id="confirmation-cancel" type="button" class="secondary">ยกเลิก</button><button id="confirmation-accept" type="button" class="danger">ยืนยัน</button></div>
+    </section>
+  </div>
+</body>
+</html>

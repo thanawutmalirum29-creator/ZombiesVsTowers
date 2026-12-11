@@ -1,0 +1,30 @@
+name: Deploy to Cloudflare Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['deploy-*']
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-pages-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    # Workers Git integration is the default deployment route. Pages is opt-in.
+    if: github.event_name == 'workflow_dispatch' || vars.CLOUDFLARE_PAGES_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build and publish game
+        run: npm run deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
