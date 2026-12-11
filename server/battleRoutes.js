@@ -185,9 +185,12 @@ export async function battleRoute(request, pathname, body, context) {
   requireValue(request.method === 'POST', 'METHOD_NOT_ALLOWED', 'ใช้ POST สำหรับคำสั่งต่อสู้', 405);
   // A recorded request's receipt and explicit abandon remain recoverable when
   // an operator closes the launch gate; they cannot start or simulate a wave.
-  const receipt = body?.idempotencyKey ? await repository.receipt(auth.player_id, body.idempotencyKey) : null;
   const canaryAction = ['start', 'checkpoint', 'resume'].includes(action) && battleAccess?.scope === PLAYER_CANARY_SCOPE;
   const permitted = availability.available || canaryAction;
+  // The coordinator already checks the matching receipt before policy/replay.
+  // Only a closed launch gate needs an early lookup here to allow recovery.
+  // Keep the closed-gate race check below; never cache a receipt miss.
+  const receipt = !permitted && body?.idempotencyKey ? await repository.receipt(auth.player_id, body.idempotencyKey) : null;
   const compatibilityTarget = action === 'resume' ? body?.battleId : action === 'checkpoint' ? body?.checkpoint?.battleId : null;
   let canaryClosedRecord = false;
   if (!receipt && !permitted && id(compatibilityTarget)) {
