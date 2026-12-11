@@ -1,0 +1,51 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zombiesvstowers",
+  "main": "server/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/admin", "/admin/*"]
+  },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "ONLINE_ENABLED": "false",
+    "REGISTRATION_OPEN": "false",
+    "BETA_ONLY": "true",
+    "MAINTENANCE": "false",
+    "APP_ORIGIN": "",
+    "GOOGLE_CLIENT_ID": "",
+    "TURNSTILE_SITE_KEY": "",
+    "ADS_MODE": "OFF",
+    "ADS_PROVIDER": "google-h5",
+    "ADS_APPROVED": "false",
+    "ADS_PUBLISHER_ID": "",
+    "BATTLES_ENABLED": "false",
+    "LEADERBOARD_ENABLED": "false",
+    "ANALYTICS_ENABLED": "false"
+  },
+  "env": {
+    "staging": {
+      "name": "zombiesvstowers-staging",
+      "vars": {
+        "ENVIRONMENT": "staging", "ONLINE_ENABLED": "false", "REGISTRATION_OPEN": "false", "BETA_ONLY": "true",
+        "MAINTENANCE": "false", "APP_ORIGIN": "",
+        "GOOGLE_CLIENT_ID": "", "TURNSTILE_SITE_KEY": "", "ADS_MODE": "OFF", "ADS_PROVIDER": "mock",
+        "ADS_APPROVED": "false", "ADS_PUBLISHER_ID": "", "BATTLES_ENABLED": "false", "LEADERBOARD_ENABLED": "false", "ANALYTICS_ENABLED": "false"
+      }
+    },
+    "development": {
+      "name": "zombiesvstowers-development",
+      "vars": {
+        "ENVIRONMENT": "development", "ONLINE_ENABLED": "false", "REGISTRATION_OPEN": "false", "BETA_ONLY": "true",
+        "MAINTENANCE": "false", "APP_ORIGIN": "http://localhost:8787", "GOOGLE_CLIENT_ID": "", "TURNSTILE_SITE_KEY": "",
+        "ADS_MODE": "OFF", "ADS_PROVIDER": "mock", "ADS_APPROVED": "false", "ADS_PUBLISHER_ID": "",
+        "BATTLES_ENABLED": "false", "LEADERBOARD_ENABLED": "false", "ANALYTICS_ENABLED": "false"
+      },
+      "d1_databases": [{ "binding": "DB", "database_name": "zombiesvstowers-local", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "migrations" }]
+    }
+  },
+  "previews": {}
+}
