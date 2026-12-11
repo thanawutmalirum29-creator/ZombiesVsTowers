@@ -27,9 +27,15 @@ jobs:
 
   browser:
     name: Playwright (${{ matrix.project }} ${{ matrix.shard }}/2)
-    # Keep browser dependency installation on a stable, supported Ubuntu release.
-    # ubuntu-latest can roll to a new image with unavailable apt font packages.
+    # Pin both the supported OS/browser image and its immutable registry digest.
+    # This avoids repeated apt mirror stalls before the WebKit tests even start.
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --init --shm-size=1g
+    env:
+      PLAYWRIGHT_IMAGE_VERSION: '1.65.2'
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     timeout-minutes: 20
     strategy:
       # Keep every result and failure trace, rather than cancelling other shards.
@@ -52,8 +58,10 @@ jobs:
           cache: npm
       - run: npm ci
       # Each shard builds and serves the actual game via Playwright's webServer.
-      # Only install the browser required by this project.
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # Browsers and system dependencies are already in the official image.
+      - name: Require matching Playwright image and package
+        run: |
+          node -e "const version = require('@playwright/test/package.json').version; if (version !== process.env.PLAYWRIGHT_IMAGE_VERSION) throw new Error('Update the pinned Playwright image together with package-lock.json'); console.log('Playwright image/package:', version)"
       # Exercise actual service-worker/IndexedDB storage once per browser engine.
       # WebKit's ephemeral storage has different Blob support from Chromium.
       - name: Verify signed content in ${{ matrix.browser }}
