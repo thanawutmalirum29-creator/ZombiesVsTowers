@@ -147,7 +147,15 @@ test("a challenge borrows towers only after campaign retreat and confirms early 
   await page.locator("#towerList button").first().click();
   await selectFirstSlot(page);
   await expect(page.locator("#popupUpgradeBtn")).toBeDisabled();
+  // The lifecycle assertion is about the No Upgrade rule, not the opening
+  // transform. Under CI load, popupIn can finish between pointer-down and
+  // pointer-up and move the close target away from an otherwise valid click.
+  await expect.poll(() => page.locator("#towerInspectPopup .tower-inspect-panel").evaluate(panel =>
+    panel.getAnimations().some(animation => animation.pending || animation.playState === "running"))).toBe(false);
+  await expect(page.locator("#appShell")).toHaveJSProperty("inert", true);
   await page.locator("#popupCloseBtn").click();
+  await expect(page.locator("#towerInspectPopup")).toBeHidden();
+  await expect(page.locator("#appShell")).toHaveJSProperty("inert", false);
   await page.locator("#startWaveBtn").click();
   await page.getByRole("button", { name: "ออกจากชาเลนจ์" }).click();
   await expect(page.locator("#fieldExitConfirm")).toContainText("จบการท้าทาย");
