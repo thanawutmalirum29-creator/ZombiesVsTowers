@@ -9,7 +9,7 @@ export const TRUSTED_WEB_ORIGINS = Object.freeze([CANONICAL_ORIGIN, "https://zom
 export const APP_BUILD = 1;
 export const APP_VERSION = "2.0.0";
 export const API_VERSION = "online-alpha-1";
-export const RULESET_VERSION = "survival-s2-online-alpha-1";
+export const RULESET_VERSION = "survival-s2-online-alpha-2";
 export const MANIFEST_URL = "/content/manifest.json";
 export const BOOTSTRAP_PATHS = Object.freeze(["/index.html", "/assets/content-loader/bootstrap.js", "/assets/content-loader/style.css",
   "/assets/content-loader/core.js", "/assets/content-loader/store.js", "/assets/content-loader/updater.js", "/assets/content-loader/trust.js"]);

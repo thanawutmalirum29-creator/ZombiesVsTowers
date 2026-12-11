@@ -7,6 +7,7 @@ import { Zombie, setZombieMapConfig } from '../scr/entities/Zombie.js';
 import { Bullet, LightningBullet } from '../scr/entities/Bullet.js';
 import { ZombieBullet, ZombieLightning } from '../scr/entities/ZombieProjectiles.js';
 import { setTowerStats } from '../scr/data/towerUpgrades.js';
+import { TOWER_TYPES, MAX_TOWER_LEVEL } from '../scr/data/towerTypes.js';
 import { restoreCondition } from '../scr/systems/savedTeams.js';
 import { playerData } from '../scr/systems/playerData.js';
 import { buildSpawnSchedule, LAST_SPAWN_TIME } from '../scr/systems/waveGenerator.js';
@@ -27,6 +28,13 @@ export async function initialize() {
   setZombieMapConfig(canvasRef.canvas);
 }
 export function start(spec) {
+  // Match authoritative command validation exactly. The generator separately
+  // checks this catalog fits the versioned integer exponent domain.
+  for (const member of spec.team) {
+    const config = Object.hasOwn(TOWER_TYPES, member.type) ? TOWER_TYPES[member.type] : null;
+    if (!config || !Number.isSafeInteger(member.level) || member.level < 1 || member.level > (config.maxLevel || MAX_TOWER_LEVEL))
+      throw Error('Tower level is outside the authoritative battle catalog');
+  }
   Object.assign(playerData, { skins: { equipped: spec.skins || {} }, zombieSkin: { equipped: spec.zombieSkins || {} } });
   Object.assign(state, { towers: [], zombies: [], bullets: [], zombieProjectiles: [], poisonPools: [], fireWalls: [],
     buildSlots: buildSlotLayout(), focusedZombie: null, wave: spec.wave, waveElapsed: 0, waveOutcome: 'active',
@@ -95,8 +103,13 @@ export function summary() {
 function encode(root) {
   const seen = new Map(), nodes = [];
   function visit(value) {
-    if (value == null || ['boolean', 'string'].includes(typeof value)) return value;
-    if (typeof value === 'number') { if (!Number.isFinite(value)) throw Error('Nonfinite kernel snapshot'); return value; }
+    if (value === null || ['boolean', 'string'].includes(typeof value)) return value;
+    if (typeof value === 'number') {
+      if (!Number.isFinite(value)) throw Error('Nonfinite kernel snapshot');
+      // JSON otherwise erases the sign. Exact-axis projectile velocities can
+      // legitimately be -0; preserve them without normalizing combat state.
+      return Object.is(value, -0) ? { number: '-0' } : value;
+    }
     if (typeof value !== 'object') throw Error('Unexpected kernel value');
     if (seen.has(value)) return { ref: seen.get(value) };
     const ref = nodes.length; if (ref >= 16000) throw Error('Kernel object limit exceeded');
@@ -122,10 +135,26 @@ function decode(graph) {
   // Only server-owned persisted checkpoints or its authenticated response are
   // decoded. The HTTP protocol never accepts a graph/snapshot from a client.
   if (!graph || !Array.isArray(graph.nodes) || graph.nodes.length > 16000) throw Error('Invalid kernel graph');
+  const root = graph.root;
+  if (!root || typeof root !== 'object' || Array.isArray(root) || Object.keys(root).length !== 1 || !Object.hasOwn(root, 'ref') ||
+      !Number.isSafeInteger(root.ref) || root.ref < 0 || root.ref >= graph.nodes.length || graph.nodes[root.ref]?.type !== 'Object')
+    throw Error('Invalid kernel graph root');
   const values = graph.nodes.map(node => node.type === 'AttackClip' ? getZombieAttackClip(node.values.type, node.values.skin)
     : node.type === 'Array' ? [] : node.type === 'Object' ? {}
     : Object.hasOwn(prototypes, node.type) ? Object.create(prototypes[node.type].prototype) : (() => { throw Error('Invalid kernel prototype'); })());
-  const visit = value => value && typeof value === 'object' ? values[value.ref] : value;
+  const visit = value => {
+    if (value === null || ['boolean', 'string'].includes(typeof value)) return value;
+    if (typeof value === 'number') {
+      if (!Number.isFinite(value) || Object.is(value, -0)) throw Error('Invalid kernel numeric scalar');
+      return value;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid kernel graph scalar');
+    const keys = Object.keys(value);
+    if (keys.length === 1 && keys[0] === 'number' && value.number === '-0') return -0;
+    if (keys.length === 1 && keys[0] === 'ref' && Number.isSafeInteger(value.ref) && value.ref >= 0 && value.ref < values.length)
+      return values[value.ref];
+    throw Error('Invalid kernel graph scalar');
+  };
   graph.nodes.forEach((node, i) => {
     if (node.type === 'AttackClip') return;
     if (node.type === 'Array') values[i].push(...node.values.map(visit));

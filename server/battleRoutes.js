@@ -1,5 +1,5 @@
 import { BattleRepository } from './battleRepository.js';
-import { battleAvailability, prepareVerifiedBattle, advanceVerifiedBattle, verifiedBattleView, BATTLE_RULESET_VERSION } from './battle.js';
+import { battleAvailability, prepareVerifiedBattle, advanceVerifiedBattle, verifiedBattleView, assertBattleReplayCompatible } from './battle.js';
 import { createGameService } from '../scr/systems/gameService.js';
 import { CHALLENGES } from '../scr/data/challenges.js';
 import { onlyKeys, canonical, sha256 } from './security.js';
@@ -74,7 +74,7 @@ export async function executeBattleAction(action, body, { repository: base, auth
   if (action === 'start') prepared = await prepareVerifiedBattle({ ...context, account: record.state, options: body.options });
   else if (action === 'checkpoint') prepared = await advanceVerifiedBattle(previous, body.checkpoint, { ...context, account: record.state });
   else if (action === 'resume') {
-    requireValue(previous.rulesetVersion === BATTLE_RULESET_VERSION, 'BATTLE_RULESET_CHANGED', 'รอบนี้ใช้กติกาเก่า กรุณาถอนกำลังก่อน', 409);
+    assertBattleReplayCompatible(previous);
     requireValue(now < previous.expiresAt, 'BATTLE_EXPIRED', 'รอบนี้หมดอายุ กรุณาถอนกำลังเพื่อเก็บผลที่ยืนยันแล้ว', 409);
     prepared = { session: { ...previous, ownerSessionId: auth.tokenHash, ownershipEpoch: previous.ownershipEpoch + 1,
       revision: previous.revision + 1, updatedAt: now }, nextState: record.state, result: null };
@@ -123,6 +123,14 @@ export async function battleRoute(request, pathname, body, context) {
   // A recorded request's receipt and explicit abandon remain recoverable when
   // an operator closes the launch gate; they cannot start or simulate a wave.
   const receipt = body?.idempotencyKey ? await repository.receipt(auth.player_id, body.idempotencyKey) : null;
+  const compatibilityTarget = action === 'resume' ? body?.battleId : action === 'checkpoint' ? body?.checkpoint?.battleId : null;
+  if (!receipt && !availability.available && id(compatibilityTarget)) {
+    // Read-only compatibility remains informative while launch is closed.
+    // A definite stale-version response lets the owner abandon an old pending
+    // command without pretending that a network failure was never committed.
+    const previous = await new BattleRepository(repository).battle(auth.player_id, compatibilityTarget);
+    if (previous) { mutationBody(action, body); assertBattleReplayCompatible(previous); }
+  }
   if (!receipt && action !== 'abandon') requireValue(availability.available, 'BATTLE_VERIFICATION_UNAVAILABLE', availability.message, 503);
   return json(await executeBattleAction(action, body, context));
 }

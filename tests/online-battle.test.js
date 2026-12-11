@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   BATTLE_RULESET_VERSION, BATTLE_VERIFICATION, BATTLE_LIMITS, BattleError,
   createBattleSession, appendCheckpoint, battleView, recoverBattleSession,
-  revokeBattleSession, verifyBattleResult, assertBattleVerificationReady,
+  revokeBattleSession, verifyBattleResult, assertBattleVerificationReady, battleAvailability,
 } from "../server/battle.js";
 
 const context = { playerId: "player-00000001", ownerSessionId: "session-device-01", now: 1_800_000_000_000 };
@@ -24,6 +24,8 @@ test("public battle gate stays closed regardless of IDs, seeds or client promise
   assert.equal(BATTLE_VERIFICATION.available, false);
   assert.equal(Object.isFrozen(BATTLE_VERIFICATION), true);
   assert.throws(assertBattleVerificationReady, code("BATTLE_VERIFICATION_UNAVAILABLE"));
+  assert.equal(battleAvailability({ onlineEnabled: true, battlesEnabled: true, leaderboardEnabled: true },
+    { battlesEnabled: true, leaderboardEnabled: true }).available, false, 'configuration cannot authorize this unsigned/unreleased math candidate');
 });
 
 test("session copies a server snapshot and binds identity, revision and version", async () => {

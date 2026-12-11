@@ -1,9 +1,14 @@
-import { createBattleKernel, KERNEL_SOURCE_HASH } from '../shared/battleKernel.generated.js';
+import { createBattleKernel, KERNEL_SOURCE_HASH, BATTLE_RULESET_VERSION, BATTLE_MATH_VERSION,
+  isCurrentKernelSnapshot } from '../shared/battleKernel.generated.js';
 import { OnlineError } from './onlineTransport.js';
 
 const PREFIX = 'tvz_online_battle_pending:';
 const recoverableConflict = new Set(['REVISION_CONFLICT', 'BATTLE_CHECKPOINT_CONFLICT', 'STALE_BATTLE_CHECKPOINT',
   'BATTLE_OTHER_DEVICE', 'BATTLE_CONFLICT', 'BATTLE_CHECKPOINT_ALREADY_APPLIED']);
+const currentVersion = battle => battle?.kernelHash === KERNEL_SOURCE_HASH &&
+  battle.rulesetVersion === BATTLE_RULESET_VERSION && battle.mathVersion === BATTLE_MATH_VERSION;
+const versionError = () => new OnlineError('กติกาการต่อสู้เปลี่ยนแล้ว กรุณาถอนกำลังเพื่อเก็บผลที่เซิร์ฟเวอร์ยืนยันแล้ว', 'BATTLE_VERSION_MISMATCH', 409);
+export { currentVersion as isCurrentBattleVersion, versionError as createBattleVersionError };
 /** Network/replay adapter without DOM or local-save access. All persisted
  * browser data are pending commands, never trusted state or rewards. */
 export class OnlineBattleClient {
@@ -54,10 +59,21 @@ export class OnlineBattleClient {
     });
   }
   async hydrate(data) {
+    this.transport.requireSession();
+    const owner = this.transport.session.player.id;
+    if (data?.playerId !== owner) throw new OnlineError('บัญชีเปลี่ยนแล้ว กรุณาเปิดเกมใหม่', 'ACCOUNT_CHANGED', 409);
     const battle = data.battle;
-    if (!battle?.setup || !battle.kernel || battle.kernelHash !== KERNEL_SOURCE_HASH)
-      throw new OnlineError('เวอร์ชันการต่อสู้ไม่ตรงกัน กรุณาเปิดเกมใหม่เพื่ออัปเดต', 'BATTLE_VERSION_MISMATCH');
+    if (!battle?.setup || !currentVersion(battle) || !isCurrentKernelSnapshot(battle.kernel)) {
+      // A fresh client still needs the acknowledged owner-scoped ID in order
+      // to abandon after an incompatible start/resume response. Do not replace
+      // an existing prediction or accept an identity from another account.
+      if (!this.battle && battle?.status === 'active' && typeof battle.battleId === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(battle.battleId))
+        this.battle = battle;
+      this.blocked = true;
+      throw versionError();
+    }
     const kernel = await createBattleKernel(battle.seed); kernel.start(battle.setup); kernel.restore(battle.kernel);
+    if (this.transport.session?.player?.id !== owner) throw new OnlineError('บัญชีเปลี่ยนแล้ว กรุณาเปิดเกมใหม่', 'ACCOUNT_CHANGED', 409);
     this.kernel = kernel; this.battle = battle; this.playerId = data.playerId; this.commands = []; this.blocked = false; this.result = data.result;
     this.onSnapshot(kernel.view(), kernel.summary()); return data;
   }
@@ -65,7 +81,10 @@ export class OnlineBattleClient {
     const pending = await this.readPending();
     if (pending) {
       const data = await this.transport.serial(() => this.send(pending));
-      if (data.battle?.status === 'active') return this.resume(data.battle.battleId);
+      if (data.battle?.status === 'active') {
+        this.battle = data.battle;
+        return this.resume(data.battle.battleId);
+      }
     }
     const current = await this.transport.request('/api/battles/active');
     if (current.battle) { this.battle = current.battle; return this.resume(current.battle.battleId); }
@@ -73,6 +92,7 @@ export class OnlineBattleClient {
   }
   async resume(battleId = this.battle?.battleId) {
     if (!battleId) throw new OnlineError('ไม่พบรอบการต่อสู้ที่ต้องกู้คืน', 'BATTLE_NOT_FOUND');
+    if (this.battle?.battleId === battleId && !currentVersion(this.battle)) { this.blocked = true; throw versionError(); }
     // The explicit start/resume action transfers ownership, including between
     // tabs sharing one HttpOnly session. Previous epochs stop at their CAS.
     await this.transport.fetchState();
@@ -101,8 +121,8 @@ export class OnlineBattleClient {
       fromTick: this.battle.checkpoint.tick, toTick,
       commands: this.commands.filter(command => command.tick <= toTick) };
     this.inFlight = this.mutation('checkpoint', { checkpoint }).then(data => {
-      if (!data.battle || data.battle.kernelHash !== KERNEL_SOURCE_HASH)
-        throw new OnlineError('ผลจำลองไม่ตรงกับเซิร์ฟเวอร์ กรุณากู้คืนรอบล่าสุด', 'BATTLE_REPLAY_MISMATCH');
+      if (!currentVersion(data.battle))
+        throw versionError();
       this.battle = { ...this.battle, ...data.battle };
       this.result = data.result || this.result;
       if (data.battle.status === 'active' && JSON.stringify(data.battle.summary) !== JSON.stringify(summary))
@@ -137,10 +157,22 @@ export class OnlineBattleClient {
   async abandon() {
     const pending = await this.readPending();
     if (pending) {
-      const data = await this.transport.serial(() => this.send(pending));
-      if (data.battle?.status === 'completed') {
-        this.result = data.result; this.battle = data.battle; this.kernel = null; this.blocked = false; return data;
+      try {
+        const data = await this.transport.serial(() => this.send(pending));
+        if (data.battle?.status === 'completed') {
+          this.result = data.result; this.battle = data.battle; this.kernel = null; this.blocked = false; return data;
+        }
+        if (data.battle?.status === 'active') this.battle = data.battle;
+      } catch (error) {
+        // Only a definite server rejection permits proceeding. Uncertain
+        // network responses keep the original key and cannot be skipped.
+        if (error.code !== 'BATTLE_RULESET_CHANGED' || error.status !== 409 || await this.readPending()) throw error;
       }
+    }
+    if (!this.battle?.battleId) {
+      const current = await this.transport.request('/api/battles/active');
+      if (!current.battle?.battleId) throw new OnlineError('ไม่พบรอบการต่อสู้ที่ต้องถอนกำลัง', 'BATTLE_NOT_FOUND', 404);
+      this.battle = current.battle;
     }
     await this.transport.fetchState();
     const data = await this.mutation('abandon', { battleId: this.battle.battleId });

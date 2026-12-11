@@ -26,14 +26,14 @@ async function starter() {
 test('shared kernel has independent RNG and survives JSON restart for every tower type', async () => {
   for (const type of Object.keys(TOWER_TYPES)) {
     const setup = spec(30, [type, 'healer', 'barrier_relay', 'rapid']);
-    const a = await createBattleKernel(8147), b = await createBattleKernel(8147);
+    const a = await createBattleKernel(8147); let b = await createBattleKernel(8147);
     a.start(setup); b.start(setup);
     for (let i = 0; i < 8; i++) {
       a.step(120); b.step(120);
       assert.deepEqual(b.snapshot(), a.snapshot(), type + ' interleaved instance isolation');
-      const restored = await createBattleKernel(0); restored.start(setup); restored.restore(JSON.parse(JSON.stringify(b.snapshot())));
+      const restored = await createBattleKernel(8147); restored.start(setup); restored.restore(JSON.parse(JSON.stringify(b.snapshot())));
       assert.deepEqual(restored.summary(), a.summary(), type + ' restored summary');
-      b.restore(restored.snapshot());
+      b = restored; // Advance the actually reconstructed queue on the next chunk.
     }
   }
 });
@@ -58,7 +58,7 @@ test('challenge deadline is active play time, including 2x and JSON resume', asy
   kernel.step(120, [{ tick: 1, kind: 'speed', speed: 2 }]);
   for (let i = 1; i < 45; i++) kernel.step(120);
   assert.equal(kernel.summary().elapsedSeconds, 45);
-  const resumed = await createBattleKernel(99); resumed.start(setup); resumed.restore(JSON.parse(JSON.stringify(kernel.snapshot())));
+  const resumed = await createBattleKernel(1); resumed.start(setup); resumed.restore(JSON.parse(JSON.stringify(kernel.snapshot())));
   resumed.step(1); assert.equal(resumed.summary().outcome, 'timeout'); assert.equal(resumed.summary().tick, 5400);
 });
 

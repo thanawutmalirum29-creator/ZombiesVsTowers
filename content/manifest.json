@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-3",
-    "sequence": 3,
+    "version": "online-alpha-content-4",
+    "sequence": 4,
     "appBuildMin": 1,
     "apiVersion": "online-alpha-1",
-    "rulesetVersion": "survival-s2-online-alpha-1",
-    "createdAt": "2026-12-11T15:05:27Z",
+    "rulesetVersion": "survival-s2-online-alpha-2",
+    "createdAt": "2026-12-11T16:23:45Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 947641,
-        "sha256": "8334f8950abefb2fb227c1aef2053490b62b24f1af5ed0693a97c2be288cbed7",
+        "bytes": 957819,
+        "sha256": "9ea967eec256774c43a975d780e3ff3c6d3256d1435ddcce25bc56d706227a1d",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -403,14 +403,14 @@
           },
           {
             "url": "/scr/services/onlineBattleClient.js",
-            "bytes": 9496,
-            "sha256": "bc9ee440d64b1d9078a849a7731347859c67a5ec7faca4a9cd75448c3908e9da",
+            "bytes": 11568,
+            "sha256": "3c953c521974eea57c954d9269ff31e9d4b6c2b6340c89e063d65b4137141f2c",
             "mime": "text/javascript"
           },
           {
             "url": "/scr/services/onlineBattleRuntime.js",
-            "bytes": 11803,
-            "sha256": "60d16c12c04a9a9fbe8ebaf6aade3098969496d340db40e9004ec9e3b7d6f84c",
+            "bytes": 13721,
+            "sha256": "6952978c1375d63b70ca4fa1d4c28bd0590653ec64ecbefafc4e6455323f4484",
             "mime": "text/javascript"
           },
           {
@@ -421,8 +421,8 @@
           },
           {
             "url": "/scr/shared/battleKernel.generated.js",
-            "bytes": 141555,
-            "sha256": "f5e2b15330d8d6e1612c7d7be1d2157b90a65c863c8f382682828eb83c1715fb",
+            "bytes": 147743,
+            "sha256": "e64e9c7dbb066704f1597b76977ff770fe7c7b1256a0f9f0c71b505edd20cf88",
             "mime": "text/javascript"
           },
           {
@@ -2428,6 +2428,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "aP6GdMcfcBMORqhIHaUmYC33W4JpXBVQn7szOP5-IiKIj5GkwAviqO46qEEoYmIsRqcS7zpQuAaRljlJ6oG6Ig"
+    "value": "puELIFt5PFBk24XuCWjM7WcL1Z7VzjePlcx1ylR6IEYGFdf8qJ3UNqKQlOrRRZMA4iDd955zWR8Vco-Cpq3pgw"
   }
 }

@@ -18,7 +18,7 @@
 
 | ส่วนงาน | โค้ด/ไฟล์ | Deploy/ตั้งค่าบริการ | ทดสอบจริง | ข้อจำกัดที่ยังค้าง |
 | --- | --- | --- | --- | --- |
-| ย้าย GitHub | เกมและ admin แยก repository ในบัญชีใหม่ | Game PR #2–3 รวมแล้ว; admin PR #1–2 รวมแล้ว ประวัติเดิมครบ | ตรวจทั้งสองบัญชีและ branch heads ก่อนเผยแพร่ | repository และบริการเดิมยังเก็บไว้ |
+| ย้าย GitHub | เกมและ admin แยก repository ในบัญชีใหม่ | Game PR #2–4 รวมแล้ว; admin PR #1–3 รวมแล้ว ประวัติเดิมครบ | ตรวจทั้งสองบัญชีและ branch heads ก่อนเผยแพร่ | repository และบริการเดิมยังเก็บไว้ |
 | เกม Legacy | เซฟเดิมแยกจากออนไลน์ | เว็บ production เปิดสำหรับทดสอบ | เคยเข้าฉาก วางป้อม เริ่มเวฟ และ reload รักษาเซฟจริง | เงิน/คะแนน Legacy ไม่เข้าสู่เศรษฐกิจหรืออันดับจริง |
 | Android TWA | Package `com.zombiesvstowers.game`, 2.0.0/code 1; app/upload keys เดิม | Signed APK/AAB ส่งมอบแล้ว; DAL deploy ทั้งสอง origin | compile/lint/unit/signature/AAB validation ผ่าน | ยังไม่มีการติดตั้ง/อัปเดตทับ/OAuth TWA บนอุปกรณ์ Android จริง |
 | GitHub Login ผู้เล่น | PKCE S256, one-use browser-bound state, numeric subject, player session แยก | Staging เปิดจำกัดเจ้าของ; Production ยังปิดออนไลน์ | บัญชีเจ้าของเข้าสู่ระบบจริง บันทึกชื่อ `วุฒิ` ใน D1 และ Logout สำเร็จ | UI รุ่นรวมล่าสุด reuse session จริงหลัง reload ผ่านแล้ว; หลายอุปกรณ์ยังรอ |
@@ -26,8 +26,21 @@
 | หน้า Login Outpost | รวม ZIP โดยพอร์ตเฉพาะส่วนจากฐานเก่า และรักษา GitHub/content/journal/security | Staging และ Production content3 deploy แล้ว; Production main09dadf4; ไม่ push บัญชีเก่า | 310 Node +323 E2E +16 signed-browser checks ผ่าน; Production Profile→บัญชี→Legacy ผ่านจริง | ผลใน ZIP ไม่ใช่ผลรุ่นที่รวมใหม่ |
 | D1 Cloud Save | player identity/state และ migration schema เดิมคงอยู่ | Staging 0001–0006 แล้ว; Production 0 ตาราง | ผู้เล่นจริง 1 บัญชี; encrypted populated backups ก่อน/หลัง migration restore-check ผ่าน | Production migration และ operations credential ยังรอ |
 | Admin แยก | UI/API/OAuth/session/owner/operations อยู่ `zbVStwpre`; เกม Staging87 ไม่มีเส้นทาง admin แล้ว | Admin Staging5df มี private replay DO; admin Production ปิด; preview แยก ASSETS-only | GitHub admin login, settings, draft, audit และ reload ผ่านจริง | backup Actions ไม่มี API token; Production migration ยังรอ |
-| Server battle/อันดับ | deterministic kernel/checkpoint/reconnect/idempotency/atomic settlement มีชุดตรวจ | ทั้งสอง feature gates ยังปิด | Staging DO harness21POST +1GET ผ่าน; terminal clear710; CPU front5–21ms/helper11–30ms แยกกัน | ชุดเปรียบเทียบ14POST ยังมี5คำขอเกิน10ms; ยังไม่ใช่ player reward/production capacity proof |
+| Server battle/อันดับ | deterministic kernel/checkpoint/reconnect/idempotency/atomic settlement มีชุดตรวจ | ทั้งสอง feature gates ยังปิด | Staging DO harness21POST +1GET; terminal clear710; lazy-init เพิ่ม14POST+1GET สำเร็จแต่ CPU front14–23ms | ชุดใหม่14/14POST เกิน10ms; deterministic math รุ่น2 ผ่าน local4engines แต่ยังไม่ใช่ player reward/production capacity proof |
 | Content packs/update | ลงนาม content 3 ด้วยกุญแจเดิม; แก้ WebKit IndexedDB partial checkpoint | Live Production, Staging และ isolated preview เป็น content3 แล้ว | build/signature + Node loader 18/18, Chromium 8/8, WebKit 8/8 ผ่าน | Live content update/session ผ่าน Browser แล้ว; อุปกรณ์จริงยังรอ และระบบอาจลบ browser cache |
+
+
+## อัปเดต 11 ธันวาคม 2026 เวลา 23:24 น. — CI, CPU จริง และกติกาคำนวณรุ่น 2
+
+- Game PR #4 `fix/ci-browser-image`, HEAD `ea08b0b6e4e1e91d1686bbbcc691d05dbbc2fae5` ผ่าน run `48820951783` ครบ8jobs ก่อนรวมเป็น main `d0d0f4753980a21ad90edba9d23faa78d98127aa` ใช้ official Playwright1.65.2-noble image พร้อม immutable digest ลด dependency-install stalls; ไม่ลด assertions หรือ strict gate
+- ถอด binding `ADMIN_IDENTITIES` ที่ไม่มีผู้ใช้ใน game runtime ออกจากทั้งสอง game Workers แล้ว: Production version `a3e5ef00-b720-4968-9f24-79446c60e6d8`, Staging `fef0478d-e431-465c-a04b-d13b8aa45dbe` พร้อมใช้งาน100%; ไม่แก้ player allowlist/OAuth/Turnstile/บัญชีเดิม Staging reload แล้วกลับเข้า Player ID เดิมสำเร็จ
+- Admin PR #3 lazy initialization ผ่าน CI `48821691358` และรวมเป็น `d20500b5bc9aaa449fa94631975cf91542a2beb8`; deployed version `391bedc4-2404-4ba7-9794-3b227076fb2c` เป็นการทดลอง Staging ที่ไม่เปลี่ยน kernel/ruleset1
+- วัดจริง23:17–23:20น.: front15success/0errors (14POST+1GET), private DO14success/0errors; ทุก14POSTใช้CPU14–23ms เกินเกณฑ์10ms ส่วน helper11–27ms อยู่คนละ execution model ค่า wall ไม่ใช้แทน CPU; lazy-init **ยังไม่ผ่าน** และตัวอย่างนี้ใช้CPUมากกว่าชุดDOก่อนหน้า ไม่อ้าง causal improvement จากการเปรียบเทียบคนละเวลา
+- Exportใหม่ `zvt-staging-lazy-20261211-harness.json` 46,681bytes SHA256 `0d739ede6b6e6fe58cb38f1127dc946b20d0699cade05b096ca1c4a70308fa6f`; starter+mixed1010รวม14POST เทียบผลเดิมได้, ไม่ให้เงิน/เพชร/คะแนนจริง และใช้ fixture quotaรวม7/12รอบแล้ว
+- โค้ดใน commit นี้รวม deterministic private math รุ่น `zvt-binary64-spatial-1`, ruleset `survival-s2-online-alpha-2`, snapshot schema2 และ kernel `a5de316045d638ea4b725aca61416f2fd0253ea7d72e68af7226ac525cfd7d18` โดยไม่เปลี่ยน Legacy/global Math/Android keys
+- Local source validation: targeted97/97, 75scenariosใน Node24.24/workerd1.20261203.1/Chromium158/WebKit27.2, exact2,580checkpoint comparisonsไม่ต่างกัน; rendered recovery4/4 และ independent follow-up4/4 ผ่าน ใช้ strict signed-zero markerและกู้/ถอนรอบเก่าได้โดยไม่ข้าม pending request ที่ยังไม่ทราบผล ดู `docs/BATTLE_MATH_TH.md`
+- ลงนาม `online-alpha-content-4`, sequence4 ด้วย content keyเดิมแล้ว payloadSHA256 `128e821587cb5439f34ab0aa5ba857d80d4c42075ca2e82843025f38c0608eab` โค้ด/ลายเซ็นนี้ยังต้องผ่าน CIและตรวจdeployของ commitใหม่; หลักฐานliveก่อนหน้านี้ยังเป็นcontent3 ไม่เอา local testsไปอ้างว่าdeployหรือเล่นจริงแล้ว
+- Admin benchmarkยังpinruleset1/source87 และต้องปรับsnapshot validator/pinให้ตรงรุ่น2ก่อนวัดกติกาใหม่; private backup binding alternativeอยู่ระหว่างreviewและยังไม่เปิดจริง; public registration/battle/leaderboardยังปิด Googleยังคงตามenvironmentเดิม ไม่สร้าง credentials ใหม่
 
 ## CI ที่ใช้รวม PR #3 และการตรวจ Staging ล่าสุด
 
