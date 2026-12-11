@@ -1,0 +1,153 @@
+/* Size each dialog to its content, within the safe area set by the dialog stack. */
+.menu-panel, .help-panel {
+  --menu-pad: clamp(12px, 2.2vw, 28px);
+  --menu-surface: var(--steel-0);
+}
+[role="dialog"] > .menu-panel,
+[role="dialog"] > .help-panel {
+  width: min(100%, var(--menu-width, 42rem));
+  max-width: 100%;
+  max-height: var(--dialog-height, 94dvh);
+  margin: 0 auto;
+  padding: 0 var(--menu-pad) var(--menu-pad);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 5rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--phosphor);
+  border-radius: var(--r-lg);
+  background: var(--menu-surface);
+  box-shadow: var(--shadow-2);
+}
+.menu-panel::before { content: none; }
+.menu-header, .help-head {
+  z-index: 2;
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--menu-pad)) 14px;
+  padding: clamp(8px, 1.6vh, 16px) var(--menu-pad);
+  border-bottom: 1px solid var(--line);
+  background: var(--menu-surface);
+}
+.menu-header h2 {
+  margin: 0;
+  padding: 0;
+  text-align: start;
+  font-size: clamp(18px, 2.3vw, 24px);
+  line-height: 1.3;
+  color: var(--ink-0);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.menu-header h2::after { content: none; }
+.menu-header .menu-close, .help-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--steel-1);
+  color: var(--ink-0);
+  font-size: 24px;
+  line-height: 1;
+}
+.menu-close:hover, .help-close:hover { background: var(--steel-2); }
+
+.daily-quest-panel, .achievement-panel, .evolve-box { --menu-width: 62rem; }
+#mapThemePage, .daily-reward-panel, .settings-screen-v2 { --menu-width: 48rem; }
+.help-panel { --menu-width: 40rem; }
+.help-overlay { align-items: center; }
+.guide-steps p, .guide-note { font-size: 14px; }
+.help-panel .help-head { margin-bottom: 10px; }
+.menu-panel :is(.daily-quest-list, .achievement-list, .leaderboard-list), .evolve-list {
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+}
+.daily-quest-list, .achievement-list, .evolve-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 10px;
+}
+.daily-quest-list, .achievement-list { padding: 0; }
+.menu-panel :is(.daily-quest-card, .achievement-card, .evolve-card) {
+  min-width: 0;
+  margin: 0;
+}
+.daily-quest-sub, .daily-reward-sub { margin: 0 0 14px; text-align: start; }
+.daily-reward-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.daily-reward-streak { margin-bottom: 8px; }
+.map-theme-grid button { padding: 0; margin: 0; }
+
+.evolve-box { display: block; }
+.evolve-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.evolve-card { display: flex; flex-direction: column; }
+.evolve-card .evolve-btn { flex: none; margin-top: auto; }
+.evolve-card-title { overflow-wrap: anywhere; }
+.evo-stat-values { flex-wrap: wrap; justify-content: end; }
+.settings-screen-v2 .setting-toggle { display: flex; }
+.settings-screen-v2 .setting-range {
+  display: grid;
+  grid-template-columns: minmax(6em, auto) minmax(0, 1fr);
+  font-size: 13px;
+}
+.settings-screen-v2 .setting-range input { margin: 0; }
+.settings-screen-v2 .setting-toggle small { font-size: 12px; }
+.settings-screen-v2 .settings-section { margin: 0 0 12px; }
+.settings-screen-v2 h3 { font-size: 16px; }
+.settings-action .i-arrow { margin-left: auto; }
+
+.zombie-panel {
+  width: min(100%, 48rem);
+  max-width: 100%;
+  height: auto;
+}
+.zombie-panel-header, .zombie-tabs { flex: none; }
+.zombie-scroll-area { min-height: 0; }
+.zombie-grid { grid-template-columns: repeat(auto-fit, minmax(min(42%, 11rem), 1fr)); }
+.zombie-card { min-width: 0; }
+.zombie-preview { max-width: 100%; height: auto; }
+
+@media (min-width: 640px) {
+  .daily-reward-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+@media (min-width: 720px) {
+  .settings-screen-v2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--menu-pad);
+    align-items: start;
+  }
+  .settings-screen-v2 > :is(header, .settings-action) { grid-column: 1 / -1; }
+}
+@media (max-width: 380px) {
+  .daily-quest-card, .achievement-card { gap: 6px; padding: 8px; }
+  .daily-quest-card-icon, .achievement-card-icon { width: 26px; height: 26px; }
+}
+@media (max-height: 480px) {
+  .menu-header, .help-head { padding-block: 4px; margin-bottom: 8px; }
+
+  .zombie-panel { display: block; overflow: auto; }
+  .zombie-panel-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-top: 0;
+    padding-bottom: 5px;
+    background: var(--steel-1);
+  }
+  .zombie-scroll-area { overflow: visible; }
+}

@@ -1,0 +1,2 @@
+/* VFX uses Canvas; this file reserves a stable class hook for future accessibility/UI toggles. */
+.vfx-disabled { filter: none !important; }

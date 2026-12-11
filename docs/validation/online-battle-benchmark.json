@@ -1,0 +1,685 @@
+{
+  "measuredAt": "2026-12-11T10:38:07.374Z",
+  "node": "v24.24.0",
+  "platform": "linux",
+  "scope": "Local Node static-factory probe; NOT Cloudflare production CPU or latency",
+  "source": "Current production combat classes/formulas with presentation-only build adapters",
+  "productionVerifierAvailable": false,
+  "staticFactoryBytes": 152425,
+  "repetitionsPerFixture": 5,
+  "ticksPerCheckpoint": 120,
+  "jsonRestartParityChecks": 45,
+  "interleavedFactoryIsolation": "passed",
+  "rows": [
+    {
+      "fixture": "starter-wave-1",
+      "wave": 1,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 23.905,
+        "p95": 51.328,
+        "p99": 51.328,
+        "max": 51.328
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 11.084999000000039,
+        "p95": 24.26870200000002,
+        "p99": 24.26870200000002,
+        "max": 24.26870200000002
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 30,
+        "p50": 3.917,
+        "p95": 9.063,
+        "p99": 14.675,
+        "max": 14.675
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 30,
+        "p50": 2.508034000000009,
+        "p95": 6.812609000000009,
+        "p99": 8.319997,
+        "max": 8.319997
+      },
+      "snapshotBytes": {
+        "samples": 30,
+        "p50": 10021,
+        "p95": 10687,
+        "p99": 11041,
+        "max": 11041
+      },
+      "outcomes": [
+        {
+          "seed": 10401,
+          "outcome": "clear",
+          "ticks": 710,
+          "checkpoints": 6
+        },
+        {
+          "seed": 10402,
+          "outcome": "clear",
+          "ticks": 703,
+          "checkpoints": 6
+        },
+        {
+          "seed": 10403,
+          "outcome": "clear",
+          "ticks": 711,
+          "checkpoints": 6
+        },
+        {
+          "seed": 10404,
+          "outcome": "clear",
+          "ticks": 712,
+          "checkpoints": 6
+        },
+        {
+          "seed": 10405,
+          "outcome": "clear",
+          "ticks": 694,
+          "checkpoints": 6
+        }
+      ]
+    },
+    {
+      "fixture": "mixed-wave-50",
+      "wave": 50,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 29.239,
+        "p95": 80.724,
+        "p99": 80.724,
+        "max": 80.724
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 18.98161499999992,
+        "p95": 48.05648300000007,
+        "p99": 48.05648300000007,
+        "max": 48.05648300000007
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 53,
+        "p50": 5.116,
+        "p95": 17.385,
+        "p99": 33.275,
+        "max": 33.275
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 53,
+        "p50": 3.6451150000000325,
+        "p95": 8.778772000000004,
+        "p99": 13.855924999999957,
+        "max": 13.855924999999957
+      },
+      "snapshotBytes": {
+        "samples": 53,
+        "p50": 25967,
+        "p95": 33298,
+        "p99": 36186,
+        "max": 36186
+      },
+      "outcomes": [
+        {
+          "seed": 500401,
+          "outcome": "clear",
+          "ticks": 1245,
+          "checkpoints": 11
+        },
+        {
+          "seed": 500402,
+          "outcome": "clear",
+          "ticks": 1160,
+          "checkpoints": 10
+        },
+        {
+          "seed": 500403,
+          "outcome": "clear",
+          "ticks": 1237,
+          "checkpoints": 11
+        },
+        {
+          "seed": 500404,
+          "outcome": "clear",
+          "ticks": 1275,
+          "checkpoints": 11
+        },
+        {
+          "seed": 500405,
+          "outcome": "clear",
+          "ticks": 1117,
+          "checkpoints": 10
+        }
+      ]
+    },
+    {
+      "fixture": "mixed-wave-140",
+      "wave": 140,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 71.4,
+        "p95": 159.24,
+        "p99": 159.24,
+        "max": 159.24
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 59.788193999999976,
+        "p95": 82.36186900000007,
+        "p99": 82.36186900000007,
+        "max": 82.36186900000007
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 96,
+        "p50": 5.355,
+        "p95": 19.932,
+        "p99": 41.222,
+        "max": 41.222
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 96,
+        "p50": 4.792636999999786,
+        "p95": 11.805378000000019,
+        "p99": 21.175297,
+        "max": 21.175297
+      },
+      "snapshotBytes": {
+        "samples": 96,
+        "p50": 34381,
+        "p95": 44784,
+        "p99": 49273,
+        "max": 49273
+      },
+      "outcomes": [
+        {
+          "seed": 1400401,
+          "outcome": "clear",
+          "ticks": 2243,
+          "checkpoints": 19
+        },
+        {
+          "seed": 1400402,
+          "outcome": "clear",
+          "ticks": 2251,
+          "checkpoints": 19
+        },
+        {
+          "seed": 1400403,
+          "outcome": "clear",
+          "ticks": 2178,
+          "checkpoints": 19
+        },
+        {
+          "seed": 1400404,
+          "outcome": "clear",
+          "ticks": 2276,
+          "checkpoints": 19
+        },
+        {
+          "seed": 1400405,
+          "outcome": "clear",
+          "ticks": 2352,
+          "checkpoints": 20
+        }
+      ]
+    },
+    {
+      "fixture": "mixed-wave-300",
+      "wave": 300,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 93.73,
+        "p95": 218.779,
+        "p99": 218.779,
+        "max": 218.779
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 57.42833100000007,
+        "p95": 201.22825299999977,
+        "p99": 201.22825299999977,
+        "max": 201.22825299999977
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 120,
+        "p50": 4.901,
+        "p95": 10.343,
+        "p99": 19.997,
+        "max": 26.003
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 120,
+        "p50": 4.688162999999804,
+        "p95": 10.348124999999982,
+        "p99": 16.80505499999981,
+        "max": 17.846193000000312
+      },
+      "snapshotBytes": {
+        "samples": 120,
+        "p50": 39365,
+        "p95": 55041,
+        "p99": 58891,
+        "max": 60725
+      },
+      "outcomes": [
+        {
+          "seed": 3000401,
+          "outcome": "clear",
+          "ticks": 2950,
+          "checkpoints": 25
+        },
+        {
+          "seed": 3000402,
+          "outcome": "clear",
+          "ticks": 2807,
+          "checkpoints": 24
+        },
+        {
+          "seed": 3000403,
+          "outcome": "clear",
+          "ticks": 2896,
+          "checkpoints": 25
+        },
+        {
+          "seed": 3000404,
+          "outcome": "clear",
+          "ticks": 2713,
+          "checkpoints": 23
+        },
+        {
+          "seed": 3000405,
+          "outcome": "clear",
+          "ticks": 2731,
+          "checkpoints": 23
+        }
+      ]
+    },
+    {
+      "fixture": "mixed-wave-1010",
+      "wave": 1010,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 56.629,
+        "p95": 88.152,
+        "p99": 88.152,
+        "max": 88.152
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 46.96889600000031,
+        "p95": 54.57830400000012,
+        "p99": 54.57830400000012,
+        "max": 54.57830400000012
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 109,
+        "p50": 4.609,
+        "p95": 10.804,
+        "p99": 13.151,
+        "max": 14.022
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 109,
+        "p50": 4.406950000000052,
+        "p95": 7.054225999999744,
+        "p99": 8.097614000000249,
+        "max": 9.277712999999949
+      },
+      "snapshotBytes": {
+        "samples": 109,
+        "p50": 39267,
+        "p95": 57091,
+        "p99": 60634,
+        "max": 60786
+      },
+      "outcomes": [
+        {
+          "seed": 10100401,
+          "outcome": "clear",
+          "ticks": 2322,
+          "checkpoints": 20
+        },
+        {
+          "seed": 10100402,
+          "outcome": "clear",
+          "ticks": 2876,
+          "checkpoints": 24
+        },
+        {
+          "seed": 10100403,
+          "outcome": "clear",
+          "ticks": 2626,
+          "checkpoints": 22
+        },
+        {
+          "seed": 10100404,
+          "outcome": "clear",
+          "ticks": 2489,
+          "checkpoints": 21
+        },
+        {
+          "seed": 10100405,
+          "outcome": "clear",
+          "ticks": 2531,
+          "checkpoints": 22
+        }
+      ]
+    },
+    {
+      "fixture": "elemental-wave-140",
+      "wave": 140,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 150.16,
+        "p95": 229.906,
+        "p99": 229.906,
+        "max": 229.906
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 110.63456899999983,
+        "p95": 132.43642999999975,
+        "p99": 132.43642999999975,
+        "max": 132.43642999999975
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 218,
+        "p50": 4.102,
+        "p95": 12.519,
+        "p99": 19.295,
+        "max": 20.952
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 218,
+        "p50": 3.9571459999997387,
+        "p95": 8.469162000000324,
+        "p99": 11.402787999999418,
+        "max": 11.963662000000113
+      },
+      "snapshotBytes": {
+        "samples": 218,
+        "p50": 36362,
+        "p95": 57443,
+        "p99": 64695,
+        "max": 66013
+      },
+      "outcomes": [
+        {
+          "seed": 1400401,
+          "outcome": "clear",
+          "ticks": 5026,
+          "checkpoints": 42
+        },
+        {
+          "seed": 1400402,
+          "outcome": "clear",
+          "ticks": 4961,
+          "checkpoints": 42
+        },
+        {
+          "seed": 1400403,
+          "outcome": "clear",
+          "ticks": 4826,
+          "checkpoints": 41
+        },
+        {
+          "seed": 1400404,
+          "outcome": "clear",
+          "ticks": 5809,
+          "checkpoints": 49
+        },
+        {
+          "seed": 1400405,
+          "outcome": "clear",
+          "ticks": 5198,
+          "checkpoints": 44
+        }
+      ]
+    },
+    {
+      "fixture": "one-tower-roster-10",
+      "wave": 10,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 32.615,
+        "p95": 36.143,
+        "p99": 36.143,
+        "max": 36.143
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 17.012815999999475,
+        "p95": 26.066173000000163,
+        "p99": 26.066173000000163,
+        "max": 26.066173000000163
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 73,
+        "p50": 2.733,
+        "p95": 16.2,
+        "p99": 26.452,
+        "max": 26.452
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 73,
+        "p50": 2.5014120000005278,
+        "p95": 8.185395999999855,
+        "p99": 9.904783999999381,
+        "max": 9.904783999999381
+      },
+      "snapshotBytes": {
+        "samples": 73,
+        "p50": 10989,
+        "p95": 17011,
+        "p99": 17546,
+        "max": 17546
+      },
+      "outcomes": [
+        {
+          "seed": 100401,
+          "outcome": "all_down",
+          "ticks": 1860,
+          "checkpoints": 16
+        },
+        {
+          "seed": 100402,
+          "outcome": "all_down",
+          "ticks": 1880,
+          "checkpoints": 16
+        },
+        {
+          "seed": 100403,
+          "outcome": "all_down",
+          "ticks": 1706,
+          "checkpoints": 15
+        },
+        {
+          "seed": 100404,
+          "outcome": "all_down",
+          "ticks": 1498,
+          "checkpoints": 13
+        },
+        {
+          "seed": 100405,
+          "outcome": "all_down",
+          "ticks": 1525,
+          "checkpoints": 13
+        }
+      ]
+    },
+    {
+      "fixture": "no-upgrade-roster-20",
+      "wave": 20,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 23.525,
+        "p95": 54.414,
+        "p99": 54.414,
+        "max": 54.414
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 16.653842000000623,
+        "p95": 23.529426000000058,
+        "p99": 23.529426000000058,
+        "max": 23.529426000000058
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 43,
+        "p50": 3.342,
+        "p95": 11.659,
+        "p99": 25.673,
+        "max": 25.673
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 43,
+        "p50": 3.0543390000002546,
+        "p95": 5.861945999999989,
+        "p99": 8.494705999999496,
+        "max": 8.494705999999496
+      },
+      "snapshotBytes": {
+        "samples": 43,
+        "p50": 19623,
+        "p95": 25087,
+        "p99": 26597,
+        "max": 26597
+      },
+      "outcomes": [
+        {
+          "seed": 200401,
+          "outcome": "clear",
+          "ticks": 814,
+          "checkpoints": 7
+        },
+        {
+          "seed": 200402,
+          "outcome": "clear",
+          "ticks": 1019,
+          "checkpoints": 9
+        },
+        {
+          "seed": 200403,
+          "outcome": "clear",
+          "ticks": 1021,
+          "checkpoints": 9
+        },
+        {
+          "seed": 200404,
+          "outcome": "clear",
+          "ticks": 1020,
+          "checkpoints": 9
+        },
+        {
+          "seed": 200405,
+          "outcome": "clear",
+          "ticks": 1018,
+          "checkpoints": 9
+        }
+      ]
+    },
+    {
+      "fixture": "speedrun-roster-20",
+      "wave": 20,
+      "fullReplayCpuMs": {
+        "samples": 5,
+        "p50": 9.901,
+        "p95": 25.447,
+        "p99": 25.447,
+        "max": 25.447
+      },
+      "fullReplayWallMs": {
+        "samples": 5,
+        "p50": 9.855228000000352,
+        "p95": 13.837714000000233,
+        "p99": 13.837714000000233,
+        "max": 13.837714000000233
+      },
+      "restoreStepSnapshotCpuMs": {
+        "samples": 33,
+        "p50": 2.921,
+        "p95": 4.527,
+        "p99": 20.366,
+        "max": 20.366
+      },
+      "restoreStepSnapshotWallMs": {
+        "samples": 33,
+        "p50": 2.92694500000016,
+        "p95": 4.339987000000292,
+        "p99": 7.869303999999829,
+        "max": 7.869303999999829
+      },
+      "snapshotBytes": {
+        "samples": 33,
+        "p50": 19231,
+        "p95": 28215,
+        "p99": 29241,
+        "max": 29241
+      },
+      "outcomes": [
+        {
+          "seed": 200401,
+          "outcome": "clear",
+          "ticks": 600,
+          "checkpoints": 5
+        },
+        {
+          "seed": 200402,
+          "outcome": "clear",
+          "ticks": 797,
+          "checkpoints": 7
+        },
+        {
+          "seed": 200403,
+          "outcome": "clear",
+          "ticks": 800,
+          "checkpoints": 7
+        },
+        {
+          "seed": 200404,
+          "outcome": "clear",
+          "ticks": 798,
+          "checkpoints": 7
+        },
+        {
+          "seed": 200405,
+          "outcome": "clear",
+          "ticks": 801,
+          "checkpoints": 7
+        }
+      ]
+    }
+  ],
+  "aggregate": {
+    "restoreStepSnapshotCpuMs": {
+      "samples": 775,
+      "p50": 4.34,
+      "p95": 13.857,
+      "p99": 25.673,
+      "max": 41.222
+    },
+    "restoreStepSnapshotWallMs": {
+      "samples": 775,
+      "p50": 3.916772999999978,
+      "p95": 8.476800000000367,
+      "p99": 12.001932000000124,
+      "max": 21.175297
+    },
+    "snapshotBytes": {
+      "samples": 775,
+      "p50": 31096,
+      "p95": 53719,
+      "p99": 60634,
+      "max": 66013
+    }
+  },
+  "excludes": [
+    "Cloudflare CPU accounting, edge limits, network, D1 reads/writes/index costs and transaction commits",
+    "Real browser rendering/visual RNG equivalence and atlas-dependent muzzle fallback geometry",
+    "User input replay, signed/authenticated checkpoint persistence, anti-automation and wall-clock pacing",
+    "Challenge real-time deadlines, reward settlement, every tower/module/skin/condition combination"
+  ],
+  "conclusion": "Isolated chunking and JSON resume are feasible prototypes; current public battle/reward verifier MUST remain disabled pending browser parity, server integration, adversarial tests and actual staging CPU measurements.",
+  "factoryMode": "new factory per checkpoint"
+}

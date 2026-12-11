@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>กุญแจสำรองข้อมูล · ZombiesVsTowers</title>
+  <script type="module" src="/assets/backup-tools.js"></script>
+  <style>
+    :root{color-scheme:dark;font:16px/1.75 system-ui,-apple-system,sans-serif;background:#101715;color:#edf1e8}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main{max-width:760px;margin:auto;padding:28px 20px 60px}a{color:#d4e997}h1{font-size:28px;line-height:1.4}h2{font-size:21px}p{overflow-wrap:anywhere}section{background:#19231f;border:1px solid #304038;border-radius:14px;padding:20px;margin:20px 0}.muted{color:#a6b6ac;font-size:14px}.locked-note{color:#e1cea4}.block-field{display:block;margin:18px 0;font-size:14px}input,textarea,button{font:inherit;color:inherit;border:1px solid #4b5d4f;border-radius:9px;padding:10px 12px;background:#101a15;max-width:100%}input,textarea{display:block;width:100%;margin-top:8px}textarea{font:12px/1.6 ui-monospace,monospace;resize:vertical}button{min-height:44px;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.primary{background:#d4e997;color:#15200f;font-weight:700}.full-width{width:100%}.confirmation-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.confirmation-actions button{flex:1}.confirmation-backdrop{position:fixed;inset:0;background:#06100be6;display:grid;place-items:center;padding:20px;z-index:2}.confirmation-card{max-width:520px;max-height:85dvh;overflow:auto;margin:0}.confirmation-card li{margin:8px 0}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #d4e997;outline-offset:3px}
+  </style>
+</head>
+<body data-backup-tools="standalone">
+  <main id="backup-page">
+    <a href="/">← กลับเกม</a>
+    <h1>กุญแจสำรองข้อมูลของเจ้าของ</h1>
+    <p>เครื่องมือนี้ทำงานใน browser ของคุณ ไม่ต้องเข้าสู่บัญชีเกม ใช้เตรียมกุญแจก่อนสร้างตารางฐานข้อมูลครั้งแรกได้ ไม่มีการส่งกุญแจหรือไฟล์ที่เลือกขึ้นเซิร์ฟเวอร์ และไม่มีสิทธิ์อ่านหรือแก้ฐานข้อมูลของเกม</p>
+    <section aria-labelledby="key-heading">
+      <h2 id="key-heading">1. สร้างกุญแจสำหรับเก็บ backup</h2>
+      <p class="muted">ระบบสำรองจะใช้ Public PEM เข้ารหัสไฟล์ ส่วน Private PEM ใช้เปิดไฟล์นั้น ต้องเก็บไว้ส่วนตัวแยกจาก backup</p>
+      <button id="generate-backup-key" type="button" class="primary">สร้างคู่กุญแจใหม่</button>
+      <div id="backup-key-output" hidden>
+        <label class="block-field" for="backup-public-key">Public PEM → GitHub Environment variable: BACKUP_PUBLIC_KEY<textarea id="backup-public-key" readonly rows="9" spellcheck="false"></textarea></label>
+        <div class="confirmation-actions"><button id="copy-backup-public" type="button">คัดลอก Public PEM</button><button id="download-backup-private" type="button" class="primary">ดาวน์โหลด Private PEM</button></div>
+        <p class="locked-note">ดาวน์โหลด Private PEM ก่อนปิดหน้านี้ หากกุญแจหายจะเปิด backup ที่คู่กันไม่ได้ อย่าใส่ private key ลง GitHub หรือส่งในแชท</p>
+      </div>
+    </section>
+    <section aria-labelledby="decrypt-heading">
+      <h2 id="decrypt-heading">2. ถอดรหัสไฟล์สำรองในเครื่อง</h2>
+      <p class="muted">เลือกไฟล์ที่ดาวน์โหลดจาก workflow กับ private key ที่คู่กัน จำกัดไฟล์เข้ารหัส 64 MiB เพื่อรักษาหน่วยความจำมือถือ ผลเป็น SQL ที่ดาวน์โหลดลงเครื่อง ไม่ใช่การ restore ฐานข้อมูล</p>
+      <label class="block-field" for="encrypted-backup-file">ไฟล์ .zvtbackup<input id="encrypted-backup-file" type="file" accept=".zvtbackup,application/json"></label>
+      <label class="block-field" for="backup-private-file">Private PEM<input id="backup-private-file" type="file" accept=".pem,text/plain"></label>
+      <button id="decrypt-backup" type="button" class="full-width">ถอดรหัสและดาวน์โหลด SQL ส่วนตัว</button>
+      <p class="locked-note">SQL ที่ถอดรหัสแล้วมีข้อมูลส่วนบุคคล เก็บส่วนตัวและอย่าอัปโหลดใน Issue หรือ repository</p>
+    </section>
+    <p id="backup-tool-message" role="status" aria-live="polite">ยังไม่มีการสร้างกุญแจหรืออ่านไฟล์</p>
+    <p class="muted">เครื่องมือนี้ไม่มีข้อมูลบัญชีผู้เล่นและไม่ต้องใช้ Cloudflare/Google token การสร้างกุญแจไม่เปลี่ยนค่า GitHub ให้โดยอัตโนมัติ</p>
+  </main>
+  <div id="confirmation" class="confirmation-backdrop" hidden>
+    <section class="confirmation-card" role="dialog" aria-modal="true" aria-labelledby="confirmation-title">
+      <h2 id="confirmation-title"></h2><p id="confirmation-description"></p><ul id="confirmation-summary"></ul>
+      <div class="confirmation-actions"><button id="confirmation-cancel" type="button">ยกเลิก</button><button id="confirmation-accept" type="button" class="primary">ยืนยัน</button></div>
+    </section>
+  </div>
+</body>
+</html>

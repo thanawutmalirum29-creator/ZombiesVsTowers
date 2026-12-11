@@ -1,0 +1,138 @@
+.ico { display:inline-block; width:1em; height:1em; flex:none; background:currentColor; mask-image:url(art/interface.png); mask-size:35em 1em; mask-repeat:no-repeat; image-rendering:pixelated; }
+.i-skull { mask-position: -0em 0; }
+.i-grid { mask-position: -1em 0; }
+.i-shield { mask-position: -2em 0; }
+.i-coin { mask-position: -3em 0; }
+.i-gem { mask-position: -4em 0; }
+.i-gear { mask-position: -5em 0; }
+.i-play { mask-position: -6em 0; }
+.i-book { mask-position: -7em 0; }
+.i-target { mask-position: -8em 0; }
+.i-pin { mask-position: -9em 0; }
+.i-gift { mask-position: -10em 0; }
+.i-arrow { mask-position: -11em 0; }
+.i-back { mask-position: -12em 0; }
+.i-trophy { mask-position: -13em 0; }
+.i-turret { mask-position: -14em 0; }
+.i-chart { mask-position: -15em 0; }
+.i-timer { mask-position: -16em 0; }
+.i-plus { mask-position: -17em 0; }
+.i-check { mask-position: -18em 0; }
+.i-rank { mask-position: -19em 0; }
+.i-home { mask-position: -20em 0; }
+.i-pause { mask-position: -21em 0; }
+.i-damage { mask-position: -22em 0; }
+.i-range { mask-position: -23em 0; }
+.i-heart { mask-position: -24em 0; }
+.i-ground { mask-position: -25em 0; }
+.i-air { mask-position: -26em 0; }
+.i-nearest { mask-position: -27em 0; }
+.i-low-hp { mask-position: -28em 0; }
+.i-heavy { mask-position: -29em 0; }
+.i-light { mask-position: -30em 0; }
+.i-skin { mask-position: -31em 0; }
+.i-store { mask-position: -32em 0; }
+.i-ranged { mask-position: -33em 0; }
+.i-bolt { mask-position: -34em 0; }
+
+:root { --coin-color: #ffd064; --gem-color: #67deff; }
+/* Coloured 24 px field art. Positions are relative to the rendered icon size. */
+.ico:is(.i-coin, .i-gem, .i-damage, .i-timer, .i-target, .i-range, .i-heart,
+        .i-ground, .i-air, .i-nearest, .i-low-hp, .i-heavy, .i-light, .i-ranged,
+        .i-bolt, .i-upgrade, .i-skin, .i-store, .i-heal, .i-armor, .i-boss) {
+  -webkit-mask: none;
+  mask: none;
+  background: transparent url(art/field-icons.png) var(--art-x) center / 2100% 100% no-repeat;
+}
+.i-coin { --art-x: 0%; }      .i-gem { --art-x: 5%; }
+.i-damage { --art-x: 10%; }   .i-timer { --art-x: 15%; }
+.i-target { --art-x: 20%; }   .i-range { --art-x: 25%; }
+.i-heart { --art-x: 30%; }    .i-ground { --art-x: 35%; }
+.i-air { --art-x: 40%; }      .i-nearest { --art-x: 45%; }
+.i-low-hp { --art-x: 50%; }   .i-heavy { --art-x: 55%; }
+.i-light { --art-x: 60%; }    .i-ranged { --art-x: 65%; }
+.i-bolt { --art-x: 70%; }     .i-upgrade { --art-x: 75%; }
+.i-skin { --art-x: 80%; }     .i-store { --art-x: 85%; }
+.i-heal { --art-x: 90%; }     .i-armor { --art-x: 95%; }
+.i-boss { --art-x: 100%; }
+
+.ico[data-pace] {
+  -webkit-mask: none;
+  mask: none;
+  background: transparent url(art/zombie-movement.png) var(--pace-x) center / 600% 100% no-repeat;
+}
+.i-ground[data-pace="slow"]   { --pace-x: 0%; }
+.i-ground[data-pace="steady"] { --pace-x: 20%; }
+.i-ground[data-pace="fast"]   { --pace-x: 40%; }
+.i-air[data-pace="slow"]      { --pace-x: 60%; }
+.i-air[data-pace="steady"]    { --pace-x: 80%; }
+.i-air[data-pace="fast"]      { --pace-x: 100%; }
+
+[data-strength="light"]  { color: #7edec0; }
+[data-strength="medium"] { color: #ffcb67; }
+[data-strength="heavy"]  { color: #ff897f; }
+.ico[data-strength] {
+  background: currentColor;
+  -webkit-mask: url(art/field-icons.png) var(--art-x) center / 2100% 100% no-repeat;
+  mask: url(art/field-icons.png) var(--art-x) center / 2100% 100% no-repeat;
+}
+.i-ranged[data-strength] { transform: rotate(45deg); }
+
+.ico.i-challenge-coin, .ico.i-challenge-gem { position: relative; -webkit-mask: none; mask: none; }
+/* The arena token is a notched copper ticket. Its stamp stays legible on field pickups. */
+.i-challenge-coin {
+  clip-path: polygon(0 18%, 100% 18%, 100% 37%, 86% 50%, 100% 63%, 100% 82%, 0 82%, 0 63%, 14% 50%, 0 37%);
+  background: linear-gradient(#ffe2ba 0 29%, #f6a277 29% 65%, #d07f5c 65% 73%, #854a41 73%);
+}
+.i-challenge-coin::after {
+  content: ""; position: absolute; inset: 30% 28%; background: #773d37;
+  clip-path: polygon(0 57%, 50% 0, 100% 57%, 100% 95%, 50% 43%, 0 95%);
+}
+/* A tall amethyst shard with three facets, distinct from the blue campaign diamond. */
+.i-challenge-gem {
+  clip-path: polygon(56% 0, 86% 26%, 76% 69%, 37% 100%, 14% 68%, 22% 29%);
+  background: linear-gradient(106deg, #f8e8ff 0 37%, #c18bea 37% 58%, #8052a8 58%);
+}
+.i-challenge-gem::after {
+  content: ""; position: absolute; inset: 0; background: #e3bcfa;
+  clip-path: polygon(56% 0, 86% 26%, 49% 37%);
+}
+.credit { --currency-ink: var(--coin-color); }
+.crystals { --currency-ink: var(--gem-color); }
+.challenge-credit { --currency-ink: #ffb391; color: var(--currency-ink); }
+.challenge-crystals { --currency-ink: #dbb4ff; color: var(--currency-ink); }
+.currency-amount { display: inline-flex; align-items: center; gap: .26em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.currency-amount, .currency-amount .currency-value, .currency-amount .currency-unit {
+  color: var(--currency-ink);
+}
+.currency-amount .currency-value { font-weight: 700; }
+.currency-amount .ico { font-size: max(16px, 1.2em); }
+.currency-unit-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.ico.i-close, .ico.i-star, .ico.i-lock { mask: none; background: currentColor; }
+.ico.i-close {
+  width: .78em; height: .78em;
+  clip-path: polygon(14% 0, 50% 36%, 86% 0, 100% 14%, 64% 50%, 100% 86%, 86% 100%, 50% 64%, 14% 100%, 0 86%, 36% 50%, 0 14%);
+}
+.ico.i-star { clip-path: polygon(50% 0, 64% 32%, 100% 37%, 73% 62%, 81% 98%, 50% 79%, 19% 98%, 27% 62%, 0 37%, 36% 32%); }
+.ico.i-lock { position: relative; background: transparent; }
+.i-lock::before {
+  content: ""; position: absolute; inset: 2% 21% 41%; border: .13em solid currentColor;
+  border-radius: .32em .32em 0 0;
+}
+.i-lock::after {
+  content: ""; position: absolute; inset: 43% 8% 2%; background: currentColor; border-radius: .09em;
+  mask: radial-gradient(circle at 50% 45%, transparent .08em, #000 .1em);
+}
+.rarity-stars { display: inline-flex; gap: .08em; align-items: center; vertical-align: baseline; }
+.rarity-stars .star-empty { opacity: .25; }
+.rank-medal { --medal: #edc571; position: relative; display: inline-grid; place-items: center;
+  width: 1.65em; height: 1.65em; border-radius: 50%; border: 2px solid var(--medal);
+  background: #242921; color: var(--medal); font: 600 13px var(--font-mono); }
+.rank-medal::after { content: ""; position: absolute; top: 100%; width: 65%; height: .55em; background: var(--medal);
+  clip-path: polygon(0 0,100% 0,90% 100%,50% 60%,10% 100%); }
+.medal-2 { --medal: #c3cdd1; }
+.medal-3 { --medal: #cc9570; }

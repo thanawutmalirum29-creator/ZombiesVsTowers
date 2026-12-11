@@ -1,0 +1,487 @@
+{
+  "kind": "affordable_one_tower_first_level",
+  "seeds": 16,
+  "notes": "Fresh campaign starter3Normal+100gold. Normal path uses an owned starter; Soldier path recruits one Soldier for90campaign gold before entering. Each arena starts with its actual100gold, used only for affordable upgrades. Actual API challenge enemy groups, canonical strict all-down combat, 180s censoring horizon; no equipment or gifts.",
+  "rows": [
+    {
+      "type": "normal",
+      "seed": 1,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 15.299999999999999,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 2,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 15.266666666666666,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 3,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.133333333333333,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 4,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.166666666666668,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 5,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.133333333333333,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 6,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 14.4,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 7,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.166666666666668,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 8,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.133333333333333,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 9,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.133333333333333,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 10,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.166666666666668,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 11,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.133333333333333,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 12,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.133333333333333,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 13,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.166666666666668,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 14,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.133333333333333,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 15,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.133333333333333,
+      "deaths": 0
+    },
+    {
+      "type": "normal",
+      "seed": 16,
+      "campaignGold": 100,
+      "arenaGold": 0,
+      "tower": {
+        "slotIndex": 2,
+        "type": "normal",
+        "level": 10,
+        "totalInvest": 100
+      },
+      "status": "clear",
+      "seconds": 16.166666666666668,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 1,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.9,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 2,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.85,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 3,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.866666666666667,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 4,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.9,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 5,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.85,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 6,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.866666666666667,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 7,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.9,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 8,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.85,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 9,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.866666666666667,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 10,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.9,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 11,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 14.15,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 12,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 14.166666666666666,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 13,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.9,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 14,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 14.15,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 15,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.866666666666667,
+      "deaths": 0
+    },
+    {
+      "type": "soldier",
+      "seed": 16,
+      "campaignGold": 10,
+      "arenaGold": 7,
+      "tower": {
+        "slotIndex": 2,
+        "type": "soldier",
+        "level": 3,
+        "totalInvest": 93
+      },
+      "status": "clear",
+      "seconds": 15.9,
+      "deaths": 0
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+import { ApiError } from './errors.js';
+
+export const STATE_SCHEMA_VERSION = 1;
+export const BUILD_VERSION = 'online-foundation-1';
+export const FREE_BUDGET = Object.freeze({ requests: 100000, rowsRead: 5000000, rowsWritten: 100000, databaseBytes: 500000000 });
+const enabled = value => value === true || value === 'true';
+export function environment(env) {
+  return ['development', 'staging'].includes(env.ENVIRONMENT) ? env.ENVIRONMENT : 'production';
+}
+export function getConfig(env) {
+  const stage = environment(env);
+  return {
+    environment: stage,
+    onlineEnabled: enabled(env.ONLINE_ENABLED),
+    registrationOpen: enabled(env.REGISTRATION_OPEN),
+    betaOnly: env.BETA_ONLY !== 'false',
+    maxPlayers: Math.min(1000, Math.max(1, Number.parseInt(env.MAX_PLAYERS || '250', 10) || 250)),
+    maintenance: enabled(env.MAINTENANCE),
+    origin: env.APP_ORIGIN || (stage === 'development' ? 'http://localhost:8787' : ''),
+    googleClientId: env.GOOGLE_CLIENT_ID || '',
+    turnstileSiteKey: env.TURNSTILE_SITE_KEY || '',
+    sessionTtl: Math.min(604800, Math.max(900, Number(env.SESSION_TTL_SECONDS) || 604800)),
+    adsMode: ['TEST', 'LIVE'].includes(env.ADS_MODE) ? env.ADS_MODE : 'OFF',
+    adsProvider: env.ADS_PROVIDER === 'google-h5' ? 'google-h5' : 'mock',
+    publisherId: env.ADS_PUBLISHER_ID || '',
+    adsApproved: enabled(env.ADS_APPROVED),
+    // No configuration string can certify a missing verifier or payment flow.
+    battlesEnabled: false, leaderboardEnabled: false, purchasesEnabled: false, rewardedEconomyEnabled: false,
+    configured: Boolean(env.DB && env.GOOGLE_CLIENT_ID && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY && (env.APP_ORIGIN || stage === 'development')),
+  };
+}
+export function requireOnline(env) {
+  const config = getConfig(env);
+  if (!config.onlineEnabled) throw new ApiError('ONLINE_DISABLED', 'ระบบบัญชีออนไลน์ยังไม่เปิดให้บริการ', 503);
+  if (!env.DB) throw new ApiError('DATABASE_UNAVAILABLE', 'ยังไม่ได้ตั้งค่าฐานข้อมูลออนไลน์', 503);
+  return config;
+}
+export function quotaPolicy(level, operation) {
+  if (level === 'maintenance') return ['recover', 'logout', 'export', 'admin'].includes(operation);
+  if (level === 'reserve') return !['register', 'battle', 'analytics', 'ad'].includes(operation);
+  if (level === 'degraded') return !['register', 'analytics', 'ad'].includes(operation);
+  return true;
+}
+export function enforcePolicy(config, settings, operation) {
+  if ((config.maintenance || settings.maintenance) && !['recover', 'logout', 'export', 'admin'].includes(operation)) {
+    throw new ApiError('MAINTENANCE', 'กำลังดูแลระบบ รายการที่บันทึกแล้วสามารถกู้คืนได้', 503);
+  }
+  if (!quotaPolicy(settings.budgetLevel, operation)) throw new ApiError('BUDGET_PROTECTION', 'ระบบกำลังสำรองโควตาเพื่อบันทึกรายการที่ค้างอยู่ กรุณากลับมาใหม่', 503);
+}

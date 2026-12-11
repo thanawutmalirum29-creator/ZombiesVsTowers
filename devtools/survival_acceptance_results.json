@@ -1,0 +1,156 @@
+{
+  "test": "production_survival_acceptance",
+  "combatRuns": 18,
+  "rules": "No timer; actual all-down defeat; max-level ten-slot boards plus all four stat bonuses; 600s censoring only",
+  "rows": [
+    {
+      "name": "p10",
+      "wave": 140,
+      "seed": 401,
+      "status": "clear",
+      "time": 43.983333333333334,
+      "deaths": 3,
+      "minActive": 7
+    },
+    {
+      "name": "p10",
+      "wave": 140,
+      "seed": 402,
+      "status": "clear",
+      "time": 42.93333333333333,
+      "deaths": 4,
+      "minActive": 7
+    },
+    {
+      "name": "p10",
+      "wave": 300,
+      "seed": 401,
+      "status": "all_down",
+      "time": 11.966666666666667,
+      "deaths": 10,
+      "minActive": 0
+    },
+    {
+      "name": "p10",
+      "wave": 300,
+      "seed": 402,
+      "status": "all_down",
+      "time": 15.066666666666666,
+      "deaths": 10,
+      "minActive": 0
+    },
+    {
+      "name": "p8h2",
+      "wave": 140,
+      "seed": 401,
+      "status": "clear",
+      "time": 45.15,
+      "deaths": 2,
+      "minActive": 9
+    },
+    {
+      "name": "p8h2",
+      "wave": 140,
+      "seed": 402,
+      "status": "clear",
+      "time": 43.81666666666667,
+      "deaths": 2,
+      "minActive": 9
+    },
+    {
+      "name": "p8h2",
+      "wave": 300,
+      "seed": 401,
+      "status": "all_down",
+      "time": 10.733333333333333,
+      "deaths": 10,
+      "minActive": 0
+    },
+    {
+      "name": "p8h2",
+      "wave": 300,
+      "seed": 402,
+      "status": "all_down",
+      "time": 15.716666666666667,
+      "deaths": 11,
+      "minActive": 0
+    },
+    {
+      "name": "cannon8h2",
+      "wave": 140,
+      "seed": 401,
+      "status": "clear",
+      "time": 54.95,
+      "deaths": 0,
+      "minActive": 10
+    },
+    {
+      "name": "cannon8h2",
+      "wave": 140,
+      "seed": 402,
+      "status": "clear",
+      "time": 53.916666666666664,
+      "deaths": 0,
+      "minActive": 10
+    },
+    {
+      "name": "cannon8h2",
+      "wave": 300,
+      "seed": 401,
+      "status": "all_down",
+      "time": 14.35,
+      "deaths": 12,
+      "minActive": 0
+    },
+    {
+      "name": "cannon8h2",
+      "wave": 300,
+      "seed": 402,
+      "status": "all_down",
+      "time": 17.283333333333335,
+      "deaths": 11,
+      "minActive": 0
+    },
+    {
+      "name": "mixed_h1",
+      "wave": 140,
+      "seed": 401,
+      "status": "clear",
+      "time": 44.233333333333334,
+      "deaths": 0,
+      "minActive": 10
+    },
+    {
+      "name": "mixed_h1",
+      "wave": 140,
+      "seed": 402,
+      "status": "clear",
+      "time": 46.15,
+      "deaths": 1,
+      "minActive": 9
+    },
+    {
+      "name": "mixed_h1",
+      "wave": 300,
+      "seed": 401,
+      "status": "all_down",
+      "time": 12.016666666666667,
+      "deaths": 10,
+      "minActive": 0
+    },
+    {
+      "name": "mixed_h1",
+      "wave": 300,
+      "seed": 402,
+      "status": "all_down",
+      "time": 16.516666666666666,
+      "deaths": 10,
+      "minActive": 0
+    }
+  ],
+  "speedParity": {
+    "wave": 160,
+    "time": 91.41666666666667,
+    "deaths": 9
+  }
+}

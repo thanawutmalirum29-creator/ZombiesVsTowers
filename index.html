@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <!-- Install before any external CSS, asset, or deferred module can load. -->
+  <style>
+    html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
+    :root, :root * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    #zoomRecovery[hidden] { display: none !important; }
+    #zoomRecovery {
+      position: fixed; z-index: 2147483647; inset: 0 auto auto 0;
+      display: grid; place-content: center; box-sizing: border-box;
+      width: 100%; height: 100%; padding: 12px; text-align: center;
+      background: #101710ed; color: #e5f6d4; font: 600 13px/1.45 system-ui, sans-serif;
+    }
+    #zoomRecovery strong { color: #c0fb50; font-size: 1.15em; }
+    html[data-zoom-recovery], html[data-zoom-recovery] body,
+    html[data-zoom-recovery] #zoomRecovery,
+    html[data-zoom-recovery] #zoomRecovery * { touch-action: pan-x pan-y pinch-zoom !important; }
+  </style>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const viewport = document.querySelector('meta[name="viewport"]');
+      const locked = viewport.content;
+      const visual = window.visualViewport;
+      const capture = { capture: true, passive: false };
+      const cancel = event => { if (event.cancelable) event.preventDefault(); };
+      let recovering = false, checking = false, touchDistance = 0, gestureScale = 1;
+      const scale = () => visual?.scale || 1;
+      const normal = () => Math.abs(scale() - 1) < .015;
+      const towardNormal = delta => scale() > 1 ? delta <= 0 : delta >= 0;
+      function updateNotice() {
+        const notice = document.getElementById("zoomRecovery");
+        if (!notice) return;
+        notice.hidden = !recovering;
+        if (recovering && visual) {
+          notice.style.left = visual.offsetLeft + "px";
+          notice.style.top = visual.offsetTop + "px";
+          notice.style.width = visual.width + "px";
+          notice.style.height = visual.height + "px";
+        }
+      }
+      function checkScale() {
+        if (normal()) {
+          if (recovering) {
+            recovering = false;
+            delete root.dataset.zoomRecovery;
+            viewport.content = locked;
+          }
+          updateNotice();
+          return;
+        }
+        if (recovering) { updateNotice(); return; }
+        if (checking) return;
+        // Reassert the original scale once after an external/browser restore.
+        // There is no standard JS API to force the native visual viewport scale.
+        // If the browser keeps the zoom, enable only a recovery gesture until 1x.
+        checking = true;
+        viewport.content = locked;
+        requestAnimationFrame(() => {
+          checking = false;
+          if (normal()) { updateNotice(); return; }
+          recovering = true;
+          root.dataset.zoomRecovery = "";
+          const ceiling = Math.max(1, scale());
+          viewport.content = "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=" +
+            ceiling + ", user-scalable=yes, viewport-fit=cover";
+          updateNotice();
+        });
+      }
+      for (const type of ["contextmenu", "selectstart", "copy", "cut", "dragstart", "dblclick"]) {
+        window.addEventListener(type, cancel, capture);
+      }
+      const distance = touches => Math.hypot(
+        touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+      window.addEventListener("touchstart", event => {
+        if (event.touches.length < 2) return;
+        if (!recovering || event.touches.length !== 2) return cancel(event);
+        touchDistance = distance(event.touches);
+      }, capture);
+      window.addEventListener("touchmove", event => {
+        if (event.touches.length < 2) return;
+        if (!recovering || event.touches.length !== 2) return cancel(event);
+        const next = distance(event.touches);
+        if (touchDistance && !towardNormal(next - touchDistance)) cancel(event);
+        touchDistance = next;
+      }, capture);
+      for (const type of ["touchend", "touchcancel"]) {
+        window.addEventListener(type, () => { touchDistance = 0; }, { passive: true, capture: true });
+      }
+      window.addEventListener("gesturestart", event => {
+        gestureScale = 1;
+        if (!recovering) cancel(event);
+      }, capture);
+      window.addEventListener("gesturechange", event => {
+        if (!recovering || !towardNormal((event.scale || 1) - gestureScale)) cancel(event);
+        gestureScale = event.scale || 1;
+      }, capture);
+      window.addEventListener("gestureend", event => { if (!recovering) cancel(event); }, capture);
+      window.addEventListener("wheel", event => {
+        if (!(event.ctrlKey || event.metaKey)) return;
+        if (!recovering || !towardNormal(-event.deltaY)) cancel(event);
+      }, capture);
+      window.addEventListener("keydown", event => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        const key = event.key.toLowerCase();
+        if (recovering && (key === "0" || event.code === "Numpad0")) return;
+        if (["+", "=", "-", "0", "add", "subtract", "c", "x", "a"].includes(key) ||
+            ["NumpadAdd", "NumpadSubtract", "Numpad0"].includes(event.code)) cancel(event);
+      }, capture);
+      visual?.addEventListener("resize", checkScale, { passive: true });
+      visual?.addEventListener("scroll", updateNotice, { passive: true });
+      window.addEventListener("pageshow", checkScale);
+      window.addEventListener("resize", checkScale, { passive: true });
+      document.addEventListener("DOMContentLoaded", checkScale, { once: true });
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) checkScale(); });
+      root.dataset.interactionLock = "ready";
+      checkScale();
+    })();
+  </script>
+  <meta name="theme-color" content="#0d100e">
+  <meta name="description" content="ตั้งป้อมป้องกันฐานจากฝูงซอมบี้ สะสมพิมพ์เขียวและสร้างป้อม และเอาชีวิตรอดให้นานที่สุดใน Zombies vs Towers">
+  <title>Zombies vs Towers · Deadgrid Arcade</title>
+  <link rel="icon" type="image/png" href="assets/art/favicon.png">
+  <link rel="preload" as="image" href="assets/art/field-icons.png">
+  <link rel="preload" as="font" href="assets/fonts/barlow-condensed-900.woff" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/blueprints.css">
+  <link rel="stylesheet" href="assets/evolve.css">
+  <link rel="stylesheet" href="assets/player.css">
+  <link rel="stylesheet" href="assets/zombieskins.css">
+  <link rel="stylesheet" href="assets/achievements.css">
+  <link rel="stylesheet" href="assets/leaderboard.css">
+  <link rel="stylesheet" href="assets/mechanictip.css">
+  <link rel="stylesheet" href="assets/dailyReward.css">
+  <link rel="stylesheet" href="assets/dailyQuest.css">
+  <link rel="stylesheet" href="assets/sound.css">
+  <link rel="stylesheet" href="assets/ux.css">
+  <link rel="stylesheet" href="assets/vfx.css">
+  <link rel="stylesheet" href="assets/icons.css">
+  <link rel="stylesheet" href="assets/command.css">
+  <link rel="stylesheet" href="assets/dialog-layout.css">
+  <link rel="stylesheet" href="assets/tower-panel.css">
+  <link rel="stylesheet" href="assets/field-dialogs.css">
+</head>
+<body data-view="base">
+<div id="zoomRecovery" role="status" hidden><strong>คืนขนาดหน้าจอ 100%</strong><span>หุบสองนิ้วเพื่อลดขนาดให้กลับปกติ<br>หากจอเล็กเกินไป ให้กางสองนิ้วกลับที่ 100%</span></div>
+<div id="appShell" inert>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="wordmark" data-action="base" aria-label="Deadgrid Arcade กลับศูนย์บัญชาการ">
+        <span class="brand-mark"><i class="ico i-skull"></i></span>
+        <span class="wordmark-type">DEADGRID<small>ARCADE</small></span>
+      </button>
+      <nav class="topnav" aria-label="เมนูหลัก">
+        <button id="baseNav" data-action="base" aria-current="page"><i class="ico i-grid"></i>ศูนย์บัญชาการ</button>
+        <button data-action="profile"><i class="ico i-shield"></i>โปรไฟล์</button>
+      </nav>
+      <div class="wallet">
+        <span class="credit" aria-label="เหรียญ"><i class="ico i-coin"></i><b id="money">100</b></span>
+        <span class="crystals" aria-label="เพชร"><i class="ico i-gem"></i><b id="diamond">0</b></span>
+      </div>
+      <button class="icon-button" id="setBtn" data-action="settings" title="ตั้งค่า" aria-label="ตั้งค่า"><i class="ico i-gear"></i></button>
+    </div>
+  </header>
+
+  <main id="baseView" class="base-content">
+    <section class="hero" id="baseHero" aria-labelledby="gameTitle">
+      <div class="hero-copy">
+        <span class="survival"><i class="ico i-target"></i> SURVIVAL MODE</span>
+        <h1 id="gameTitle"><span>ZOMBIES</span><span><em>VS</em> TOWERS</span></h1>
+        <p>ตั้งป้อมให้มั่น หยุดฝูงซอมบี้ ปกป้องฐานของคุณ</p>
+        <div class="hero-actions">
+          <button class="primary-action" id="deployBtn" data-action="battle" aria-busy="true" disabled><i class="ico i-play"></i><span id="deployLabel">กำลังโหลดเกม...</span></button>
+          <button class="ghost-action" id="openChallengeBtn" data-action="challenge"><i class="ico i-target" aria-hidden="true"></i>โหมดท้าทาย</button>
+          <button class="ghost-action" id="helpBtn" data-action="guide" aria-label="วิธีเล่น" title="วิธีเล่น"><i class="ico i-book" aria-hidden="true"></i><span>วิธีเล่น</span></button>
+        </div>
+      </div>
+      <button type="button" id="dailyGift" class="hero-gift" data-action="daily" aria-haspopup="dialog" aria-label="ดูเสบียงรายวัน" title="ดูเสบียงรายวัน">
+        <span class="hero-gift-icon" aria-hidden="true"><i class="ico i-gift"></i></span>
+        <span id="giftCount" class="hero-gift-count" aria-hidden="true" hidden></span>
+      </button>
+      <div class="map-location"><i class="ico i-pin" aria-hidden="true"></i><span id="mapLocation"></span></div>
+    </section>
+
+    <div class="command-grid">
+      <section class="operations" aria-labelledby="operationsTitle">
+        <div class="section-heading"><i class="ico i-grid"></i><h2 id="operationsTitle">ปฏิบัติการฐาน</h2><span class="heading-rule"></span></div>
+        <div class="operation-list">
+          <button class="operation op-supply" id="workshopBtn" data-action="workshop">
+            <span class="op-art"><img data-operation-art="supply-crate" width="220" height="215" alt=""></span>
+            <span class="op-body"><strong>โรงสร้างป้อม</strong><small>พิมพ์เขียวและเพชร</small><i class="ico i-arrow"></i></span>
+          </button>
+          <button class="operation op-quest" data-action="quests">
+            <span class="op-art"><img data-operation-art="field-radio" width="220" height="215" alt=""></span>
+            <span class="op-body"><strong>ภารกิจประจำวัน</strong><small>ทำภารกิจเพื่อรับรางวัล</small><i class="ico i-arrow"></i></span>
+          </button>
+          <button class="operation op-evolve" id="evolveBtn" data-action="evolve">
+            <span class="op-art"><img data-operation-art="power-core" width="220" height="215" alt=""></span>
+            <span class="op-body"><strong>วิวัฒนาการ</strong><small>รวมป้อมเพื่อปลดล็อกร่างใหม่</small><i class="ico i-arrow"></i></span>
+          </button>
+        </div>
+      </section>
+      <section aria-labelledby="statsTitle">
+        <div class="section-heading"><i class="ico i-chart"></i><h2 id="statsTitle">บันทึกการรบ</h2><span class="heading-rule"></span></div>
+        <div class="record-panel">
+          <dl class="record-list">
+            <div><dt><i class="ico i-trophy"></i>ด่านสูงสุด</dt><dd id="bestWave">01</dd></div>
+            <div><dt><i class="ico i-skull"></i>ซอมบี้ที่กำจัด</dt><dd id="statZombiesKilled">0</dd></div>
+            <div><dt><i class="ico i-turret"></i>ป้อมประจำการ</dt><dd><span id="statTowersPlaced">0</span><small> / 10</small></dd></div>
+          </dl>
+          <button class="gift-link" data-action="teams"><i class="ico i-grid"></i><span>จัดทีมป้อม</span><i class="ico i-arrow"></i></button>
+          <button class="gift-link" data-action="modules"><i class="ico i-gear"></i><span>คลังโมดูล</span><i class="ico i-arrow"></i></button>
+        </div>
+      </section>
+    </div>
+    <footer class="base-footer"><span class="save-state"><i class="ico i-check"></i>บันทึกในเครื่องอัตโนมัติ</span><button data-action="profile"><i class="ico i-shield"></i>โปรไฟล์ผู้เล่น</button></footer>
+  </main>
+
+  <main id="battleView" class="field-content" hidden>
+    <header class="field-top">
+      <button id="fieldReturn" class="back-button" data-action="base" aria-label="กลับฐาน" title="กลับฐาน"><i class="ico i-back" aria-hidden="true"></i><span class="campaign-only">กลับฐาน</span><span class="challenge-only">ออกจากชาเลนจ์</span></button>
+      <h1><span class="campaign-only">สนามรบ</span><span class="challenge-only">สนามท้าทาย</span></h1>
+      <div class="wallet field-wallet">
+        <span class="credit" aria-label="เหรียญ"><i class="ico i-coin"></i><b id="fieldMoney">100</b></span>
+        <span class="crystals" aria-label="เพชร"><i class="ico i-gem"></i><b id="fieldDiamonds">0</b></span>
+      </div>
+      <div class="field-tools">
+        <button type="button" id="battleSpeedBtn" class="icon-button field-speed" aria-label="ความเร็วสนาม ×1" aria-pressed="false" hidden>×1</button>
+        <button class="icon-button" data-action="guide" aria-label="วิธีเล่น" title="วิธีเล่น"><i class="ico i-book"></i></button>
+        <button class="icon-button campaign-only" data-action="profile" aria-label="โปรไฟล์" title="โปรไฟล์"><i class="ico i-shield"></i></button>
+        <button class="icon-button" data-action="settings" aria-label="ตั้งค่า" title="ตั้งค่า"><i class="ico i-gear"></i></button>
+      </div>
+    </header>
+
+    <div class="field-layout">
+      <aside class="field-intel" aria-label="สถานะการรบ">
+        <div class="wave-heading">
+          <div class="wave-marker"><h2 title="ด่าน"><b id="wave">01</b></h2>
+            <button type="button" class="boss-chest field-chest" id="fieldBossChest" data-action="bossRewards" aria-haspopup="dialog" hidden></button>
+          </div>
+          <span class="field-status" id="fieldStatus" role="status" hidden>รอบันทึกผล</span>
+        </div>
+        <div class="field-readouts">
+          <div class="field-live-stats">
+          <div id="waveClock" class="field-metric" hidden>
+            <span><i class="ico i-timer"></i><span id="timeLabel">เวลาภารกิจ</span></span><b><span id="time">0</span> <small>วิ</small></b>
+          </div>
+          <p id="mode" role="img"></p>
+          </div>
+          <div class="wave-preview-title" id="waveRewards" hidden></div>
+        </div>
+        <div class="field-detail">
+          <p id="battleAdvisorText" class="field-advisor" role="status" hidden></p>
+          <div id="wavePreviewPanel" class="wave-preview-panel" style="display:none">
+            <div class="wave-preview-heading">
+              <div class="wave-preview-title" id="wavePreviewLabel">ศัตรูเวฟถัดไป</div>
+              <div id="autoPlayCountdown" class="auto-play-countdown" role="status" aria-live="polite" hidden></div>
+            </div>
+            <div id="wavePreviewList" class="wave-preview-list"></div>
+          </div>
+          <div id="targetQuickCard" class="focus-card" hidden>
+            <strong><span id="targetQuickName"></span> <span id="targetQuickTraits"></span></strong><span id="targetQuickMeta"></span>
+            <span id="targetQuickStatuses" hidden></span><div class="threat-track" aria-hidden="true"><i id="targetQuickHp"></i></div>
+            <button id="targetQuickClear" aria-label="ยกเลิกเป้าหมาย"><i class="ico i-close" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </aside>
+
+      <div id="gameStage">
+        <canvas id="game" width="400" height="775" aria-label="สนามป้องกันฐาน แตะช่องว่างเพื่อวางป้อม หรือแตะป้อมเพื่อจัดการ"></canvas>
+        <div id="fieldLoot" aria-hidden="true"></div>
+        <div id="fieldHud">
+          <div id="waveThreat" role="group" aria-label="ศัตรูที่เหลือ" title="ศัตรูที่เหลือ" hidden><b id="zombieLeft">0</b></div>
+        </div>
+        <div id="fieldSlotKeys" role="group" aria-label="ช่องป้อมบนสนาม"></div>
+      </div>
+
+      <aside class="field-controls" aria-label="จัดแนวป้อม">
+        <div class="field-actions">
+          <button id="startWaveBtn" class="primary-action" title="เริ่มเวฟนี้และเริ่มเวฟถัดไปอัตโนมัติ" disabled><i class="ico i-play" aria-hidden="true"></i>เริ่มเวฟ</button>
+          <button id="autoPlayBtn" class="ghost-action" aria-pressed="false" hidden>เปิดอัตโนมัติ</button>
+          <button id="starterSquadBtn" class="ghost-action" title="วางป้อมเริ่มต้นที่มีให้ครบ 3 ช่อง" aria-label="วางป้อมเริ่มต้นที่มีให้ครบ 3 ช่อง" hidden>จัดชุด 3 ป้อม</button>
+          <button id="practiceWaveBtn" class="ghost-action" hidden>เลือกด่านฟาร์ม</button>
+          <button id="retreatWaveBtn" class="ghost-action" title="ถอนกำลังกลับไปจัดทีมและลองเวฟเดิม" aria-label="ถอนกำลังกลับไปจัดทีมและลองเวฟเดิม" hidden>ถอนกำลัง</button>
+          <button id="retryResultBtn" class="primary-action" hidden>ลองบันทึกผลอีกครั้ง</button>
+          <button class="ghost-action campaign-only" data-action="teams"><i class="ico i-grid"></i>จัดทีมป้อม</button>
+          <button class="ghost-action campaign-only" data-action="workshop"><i class="ico i-turret"></i>สร้างป้อม</button>
+          <button class="ghost-action campaign-only" data-action="evolve" title="วิวัฒนาการป้อม" aria-label="วิวัฒนาการป้อม"><i class="ico i-gem"></i>อีโวป้อม</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+<div id="uxToast" class="app-toast" role="status"></div>
+<div id="towerPopup" aria-label="เลือกป้อม">
+  <div class="tower-popup-panel">
+    <header class="tower-panel-head">
+      <div><h2>เลือกป้อมประจำการ</h2><p id="placementHelp"></p></div>
+      <button class="tower-dismiss" type="button" id="towerPopupCloseBtn" aria-label="ปิด"><i class="ico i-close" aria-hidden="true"></i></button>
+    </header>
+    <div id="towerList" class="tower-list"></div>
+  </div>
+</div>
+<div id="towerInspectPopup" aria-labelledby="inspectTitle" style="display:none">
+  <div class="tower-inspect-panel">
+    <header class="tower-panel-head">
+      <canvas id="inspectSprite" width="92" height="92" aria-hidden="true"></canvas>
+      <h2 id="inspectTitle">รายละเอียดป้อม</h2>
+      <div class="wallet inspect-wallet" role="group" aria-label="ทรัพยากรที่มี">
+        <span class="credit" aria-label="เหรียญ"><i class="ico i-coin" aria-hidden="true"></i><b id="inspectMoney">0</b></span>
+        <span class="crystals" aria-label="เพชร"><i class="ico i-gem" aria-hidden="true"></i><b id="inspectDiamonds">0</b></span>
+      </div>
+      <button class="tower-dismiss" type="button" id="popupCloseBtn" aria-label="ปิด"><i class="ico i-close" aria-hidden="true"></i></button>
+    </header>
+    <div id="inspectStats"></div>
+    <footer class="tower-inspect-footer" aria-label="จัดการป้อม">
+      <button class="tower-command" id="popupUpgradeBtn" type="button">อัปเกรด</button>
+      <button class="tower-command campaign-only" id="popupSkinBtn" type="button"><i class="ico i-skin" aria-hidden="true"></i><span>เปลี่ยนสกิน</span></button>
+      <button class="tower-command" id="popupSellBtn" type="button"><i class="ico i-store" aria-hidden="true"></i><span>คืนป้อมเข้าคลัง</span></button>
+      <span id="popupShortfall" role="status"></span>
+    </footer>
+  </div>
+</div>
+<div id="helpOverlay" class="help-overlay" style="display:none">
+  <div class="help-panel"><div class="help-head"><div><div class="help-kicker">FIELD GUIDE</div><h2>วิธีเล่น</h2></div><button id="helpCloseBtn" class="help-close" aria-label="ปิด"><i class="ico i-close" aria-hidden="true"></i></button></div>
+    <ol class="guide-steps campaign-only">
+      <li><strong>สร้างแนวป้องกันให้ครบ</strong><p>ผู้เล่นใหม่มีป้อมพื้นฐาน 3 ป้อม วางให้ครบก่อนเริ่มเวฟ ป้อมที่ยังอยู่ในคลังไม่ช่วยรักษาทีมไว้</p></li>
+      <li><strong>อยู่รอดด้วยป้อมที่พร้อมรบ</strong><p>แคมเปญไม่มีเวลาจำกัด แพ้ทันทีเมื่อป้อมที่วางอยู่แตกหมดพร้อมกัน แม้บางป้อมกำลังเติมหลอดฟื้น ป้อมฮีลที่ยังทำงานอยู่ก็นับเป็นผู้รอด ป้อมจะแตกและฟื้นต่อได้ตราบใดที่ยังมีเพื่อนพร้อมรบอย่างน้อยหนึ่งป้อม</p></li>
+      <li><strong>ใช้ฮีลรักษาและเร่งฟื้น</strong><p>ป้อมฮีลช่วยได้รวมครั้งละ 2 เป้าหมาย รักษาป้อมเลือดต่ำก่อน แล้วช่วยเติมหลอดฟื้น ป้อมหนึ่งรับการเร่งจากฮีลได้รวมไม่เกินครึ่งหลอดต่อการแตกหนึ่งครั้ง ผ่านเวฟ 15 และ 35 ได้ป้อมฮีลอย่างละ 1 ตัว</p></li>
+      <li><strong>เริ่มเวฟและหยุดจัดทีม</strong><p>กดเริ่มเวฟครั้งเดียว ทุกเวฟจบจะซ่อมป้อมเต็ม แสดงศัตรู 3 วินาที แล้วเริ่มเวฟถัดไปเอง แพ้แล้วลองเวฟเดิม กดยกเลิกอัตโนมัติเพื่อหยุดเริ่มเวฟต่อไป หรือถอนกำลังเพื่อหยุดการรบทันที ช่วงเตรียมใช้เหรียญอัปป้อม ย้ายพร้อมเลเวลและโมดูล หรือคืนคลังเพื่อรับค่าอัปคืนได้</p></li>
+    </ol>
+    <ol class="guide-steps challenge-only">
+      <li><strong>เลือกป้อมของคุณ</strong><p>ใช้ได้เฉพาะป้อมในคลังที่ยังไม่ได้จัดเข้าทีมแคมเปญ รวมถึงร่าง Evo ป้อมเริ่มที่เลเวล 1 ในแต่ละรอบ ใช้เหรียญท้าทายเมื่ออัปเกรด</p></li>
+      <li><strong>ผ่านเวฟเพื่อเพิ่มระดับภารกิจ</strong><p>แต่ละเวฟคือหนึ่งเลเวล ไม่มีเพดาน ศัตรูแข็งแกร่งขึ้นและมีบอสทุก 10 เลเวล เล่นต่อเนื่องได้โดยดูศัตรู 3 วินาทีก่อนเริ่มเลเวลถัดไป ส่วน Speedrun เริ่มจับเวลาเมื่อเข้ารบใหม่ทุกเลเวล เมื่อแพ้หรือออกจากชาเลนจ์รอบนี้จะจบ กลับเข้ามาเริ่มที่เลเวลที่ยังไม่ผ่าน</p></li>
+      <li><strong>รับรางวัลเมื่อชนะ</strong><p>รางวัลจะส่งกลับฐานทันทีเมื่อผ่านแต่ละเลเวล กดออกจากชาเลนจ์ได้ทุกเมื่อโดยไม่เสียเลเวลที่ผ่านแล้ว</p></li>
+    </ol><p class="guide-note campaign-only"><i class="ico i-pause"></i>การรบจะพักเมื่อเปิดเมนูหรือสลับแท็บ · กลับฐานระหว่างรบคือถอนกำลังยอมแพ้เวฟ</p>
+  </div>
+</div>
+<noscript>โปรดเปิด JavaScript เพื่อเล่น Zombies vs Towers</noscript>
+<script type="module" src="scr/boot.js"></script>
+</body>
+</html>

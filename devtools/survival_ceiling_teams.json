@@ -1,0 +1,2462 @@
+{
+  "sourceRef": "a88895902bf0f34bfa9b5c9e4f43bdbda7e0c4d8",
+  "description": "77 approved S2 search formations, plus distinct variants changing maxHpHigh specialists to production bossFirst. Fixed ten slots; no manual focus or midwave purchases.",
+  "base": {
+    "p10": [
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm"
+    ],
+    "p8h2": [
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      "pomegranate_storm"
+    ],
+    "cannon8h2": [
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      "diamond_cannon_evo1"
+    ],
+    "gold8h2": [
+      "storm",
+      "crusher",
+      "vanguard",
+      "crusher",
+      "storm",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "gold7t1h2": [
+      "storm",
+      "crusher",
+      "sentinel",
+      "crusher",
+      "storm",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "mixed8h2": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "mixed7t1h2": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "mixed7h3": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "mixed6t1h3": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "mixed6h4": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "healer"
+    ],
+    "vanguard8h2": [
+      "vanguard",
+      "vanguard",
+      "vanguard",
+      "vanguard",
+      "vanguard",
+      "vanguard",
+      "healer",
+      "vanguard",
+      "healer",
+      "vanguard"
+    ],
+    "tank4healer6": [
+      "sentinel",
+      "sentinel",
+      "sentinel",
+      "sentinel",
+      "healer",
+      "healer",
+      "healer",
+      "healer",
+      "healer",
+      "healer"
+    ],
+    "healer10": [
+      "healer",
+      "healer",
+      "healer",
+      "healer",
+      "healer",
+      "healer",
+      "healer",
+      "healer",
+      "healer",
+      "healer"
+    ],
+    "sample0": [
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "vanguard",
+      "storm",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1",
+      "pomegranate_storm"
+    ],
+    "sample1": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "storm",
+      "storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample2": [
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample3": [
+      "crusher",
+      "vanguard",
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample4": [
+      "storm",
+      "pomegranate_storm",
+      "sentinel",
+      "storm",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample5": [
+      "crusher",
+      "sentinel",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample6": [
+      "vanguard",
+      "storm",
+      "storm",
+      "crusher",
+      "vanguard",
+      "pomegranate_storm",
+      "cryo",
+      "healer",
+      "pomegranate_storm",
+      "cryo"
+    ],
+    "sample7": [
+      "pomegranate_storm",
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "crusher",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample8": [
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample9": [
+      "crusher",
+      "crusher",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample10": [
+      "pomegranate_storm",
+      "crusher",
+      "sentinel",
+      "crusher",
+      "vanguard",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample11": [
+      "vanguard",
+      "sentinel",
+      "vanguard",
+      "sentinel",
+      "diamond_cannon_evo1",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample12": [
+      "vanguard",
+      "diamond_cannon_evo1",
+      "crusher",
+      "storm",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "diamond_cannon_evo1",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample13": [
+      "crusher",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "storm",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "diamond_cannon_evo1",
+      "healer"
+    ],
+    "sample14": [
+      "storm",
+      "sentinel",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample15": [
+      "storm",
+      "diamond_cannon_evo1",
+      "storm",
+      "crusher",
+      "storm",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample16": [
+      "crusher",
+      "storm",
+      "sentinel",
+      "crusher",
+      "crusher",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "diamond_cannon_evo1",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample17": [
+      "diamond_cannon_evo1",
+      "sentinel",
+      "vanguard",
+      "sentinel",
+      "storm",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample18": [
+      "storm",
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample19": [
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample20": [
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "cryo",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample21": [
+      "diamond_cannon_evo1",
+      "storm",
+      "diamond_cannon_evo1",
+      "crusher",
+      "vanguard",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample22": [
+      "pomegranate_storm",
+      "crusher",
+      "sentinel",
+      "storm",
+      "storm",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample23": [
+      "vanguard",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "vanguard",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      "pomegranate_storm",
+      "healer"
+    ],
+    "sample24": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "crusher",
+      "vanguard",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample25": [
+      "storm",
+      "pomegranate_storm",
+      "sentinel",
+      "crusher",
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "cryo",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample26": [
+      "crusher",
+      "sentinel",
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample27": [
+      "pomegranate_storm",
+      "crusher",
+      "crusher",
+      "pomegranate_storm",
+      "crusher",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "cryo"
+    ],
+    "sample28": [
+      "diamond_cannon_evo1",
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample29": [
+      "pomegranate_storm",
+      "sentinel",
+      "storm",
+      "sentinel",
+      "vanguard",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample30": [
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "storm",
+      "vanguard",
+      "pomegranate_storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "cryo",
+      "cryo",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample31": [
+      "vanguard",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample32": [
+      "crusher",
+      "sentinel",
+      "vanguard",
+      "sentinel",
+      "vanguard",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample33": [
+      "crusher",
+      "pomegranate_storm",
+      "vanguard",
+      "crusher",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample34": [
+      "diamond_cannon_evo1",
+      "storm",
+      "sentinel",
+      "storm",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample35": [
+      "vanguard",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "pomegranate_storm",
+      "cryo",
+      "pomegranate_storm"
+    ],
+    "sample36": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "crusher",
+      "crusher",
+      "cryo",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample37": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "storm",
+      "pomegranate_storm",
+      "healer",
+      "cryo",
+      "healer",
+      "cryo",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample38": [
+      "storm",
+      "sentinel",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "diamond_cannon_evo1",
+      "healer"
+    ],
+    "sample39": [
+      "vanguard",
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample40": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "crusher",
+      "crusher",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "cryo",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample41": [
+      "crusher",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "pomegranate_storm",
+      "cryo",
+      "pomegranate_storm",
+      "healer",
+      "diamond_cannon_evo1",
+      "pomegranate_storm"
+    ],
+    "sample42": [
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      "cryo",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample43": [
+      "pomegranate_storm",
+      "storm",
+      "sentinel",
+      "vanguard",
+      "vanguard",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample44": [
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample45": [
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "cryo"
+    ],
+    "sample46": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "pomegranate_storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample47": [
+      "diamond_cannon_evo1",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "vanguard",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      "diamond_cannon_evo1",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample48": [
+      "storm",
+      "crusher",
+      "crusher",
+      "pomegranate_storm",
+      "vanguard",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample49": [
+      "pomegranate_storm",
+      "storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "vanguard",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample50": [
+      "crusher",
+      "sentinel",
+      "vanguard",
+      "sentinel",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "cryo"
+    ],
+    "sample51": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "vanguard",
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "healer",
+      "cryo",
+      "cryo"
+    ],
+    "sample52": [
+      "storm",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      "pomegranate_storm",
+      "diamond_cannon_evo1"
+    ],
+    "sample53": [
+      "pomegranate_storm",
+      "sentinel",
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample54": [
+      "diamond_cannon_evo1",
+      "vanguard",
+      "crusher",
+      "diamond_cannon_evo1",
+      "storm",
+      "healer",
+      "healer",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer"
+    ],
+    "sample55": [
+      "pomegranate_storm",
+      "storm",
+      "sentinel",
+      "storm",
+      "vanguard",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "pomegranate_storm",
+      "pomegranate_storm",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample56": [
+      "vanguard",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "crusher",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1",
+      "healer",
+      "cryo",
+      "diamond_cannon_evo1"
+    ],
+    "sample57": [
+      "storm",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "executioner",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample58": [
+      "vanguard",
+      "storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample59": [
+      "pomegranate_storm",
+      "sentinel",
+      "crusher",
+      "sentinel",
+      "storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ],
+    "sample60": [
+      "crusher",
+      "pomegranate_storm",
+      "crusher",
+      "diamond_cannon_evo1",
+      "vanguard",
+      "diamond_cannon_evo1",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample61": [
+      "pomegranate_storm",
+      "storm",
+      "sentinel",
+      "crusher",
+      "pomegranate_storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "cryo",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      }
+    ],
+    "sample62": [
+      "diamond_cannon_evo1",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "crusher",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "maxHpHigh"
+      },
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "maxHpHigh"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample63": [
+      "vanguard",
+      "storm",
+      "crusher",
+      "crusher",
+      "storm",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "maxHpHigh"
+      },
+      "healer"
+    ]
+  },
+  "variants": {
+    "gold8h2_boss_first": [
+      "storm",
+      "crusher",
+      "vanguard",
+      "crusher",
+      "storm",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      }
+    ],
+    "gold7t1h2_boss_first": [
+      "storm",
+      "crusher",
+      "sentinel",
+      "crusher",
+      "storm",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      }
+    ],
+    "mixed8h2_boss_first": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      }
+    ],
+    "mixed7t1h2_boss_first": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      }
+    ],
+    "mixed7h3_boss_first": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      }
+    ],
+    "mixed6t1h3_boss_first": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      }
+    ],
+    "mixed6h4_boss_first": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "healer"
+    ],
+    "sample0_boss_first": [
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "vanguard",
+      "storm",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1",
+      "pomegranate_storm"
+    ],
+    "sample1_boss_first": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "storm",
+      "storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample2_boss_first": [
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample3_boss_first": [
+      "crusher",
+      "vanguard",
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample5_boss_first": [
+      "crusher",
+      "sentinel",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample7_boss_first": [
+      "pomegranate_storm",
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "crusher",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample8_boss_first": [
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample9_boss_first": [
+      "crusher",
+      "crusher",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample10_boss_first": [
+      "pomegranate_storm",
+      "crusher",
+      "sentinel",
+      "crusher",
+      "vanguard",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample11_boss_first": [
+      "vanguard",
+      "sentinel",
+      "vanguard",
+      "sentinel",
+      "diamond_cannon_evo1",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample12_boss_first": [
+      "vanguard",
+      "diamond_cannon_evo1",
+      "crusher",
+      "storm",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "diamond_cannon_evo1",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample13_boss_first": [
+      "crusher",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "storm",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "diamond_cannon_evo1",
+      "healer"
+    ],
+    "sample14_boss_first": [
+      "storm",
+      "sentinel",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample15_boss_first": [
+      "storm",
+      "diamond_cannon_evo1",
+      "storm",
+      "crusher",
+      "storm",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample16_boss_first": [
+      "crusher",
+      "storm",
+      "sentinel",
+      "crusher",
+      "crusher",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "diamond_cannon_evo1",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample17_boss_first": [
+      "diamond_cannon_evo1",
+      "sentinel",
+      "vanguard",
+      "sentinel",
+      "storm",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample18_boss_first": [
+      "storm",
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample20_boss_first": [
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "cryo",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample21_boss_first": [
+      "diamond_cannon_evo1",
+      "storm",
+      "diamond_cannon_evo1",
+      "crusher",
+      "vanguard",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample22_boss_first": [
+      "pomegranate_storm",
+      "crusher",
+      "sentinel",
+      "storm",
+      "storm",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample25_boss_first": [
+      "storm",
+      "pomegranate_storm",
+      "sentinel",
+      "crusher",
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "cryo",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample26_boss_first": [
+      "crusher",
+      "sentinel",
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample27_boss_first": [
+      "pomegranate_storm",
+      "crusher",
+      "crusher",
+      "pomegranate_storm",
+      "crusher",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "cryo"
+    ],
+    "sample28_boss_first": [
+      "diamond_cannon_evo1",
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample29_boss_first": [
+      "pomegranate_storm",
+      "sentinel",
+      "storm",
+      "sentinel",
+      "vanguard",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample30_boss_first": [
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "storm",
+      "vanguard",
+      "pomegranate_storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "cryo",
+      "cryo",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample31_boss_first": [
+      "vanguard",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample32_boss_first": [
+      "crusher",
+      "sentinel",
+      "vanguard",
+      "sentinel",
+      "vanguard",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample33_boss_first": [
+      "crusher",
+      "pomegranate_storm",
+      "vanguard",
+      "crusher",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample34_boss_first": [
+      "diamond_cannon_evo1",
+      "storm",
+      "sentinel",
+      "storm",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample35_boss_first": [
+      "vanguard",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "pomegranate_storm",
+      "cryo",
+      "pomegranate_storm"
+    ],
+    "sample36_boss_first": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "diamond_cannon_evo1",
+      "crusher",
+      "crusher",
+      "cryo",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample37_boss_first": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "storm",
+      "pomegranate_storm",
+      "healer",
+      "cryo",
+      "healer",
+      "cryo",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample38_boss_first": [
+      "storm",
+      "sentinel",
+      "storm",
+      "sentinel",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "diamond_cannon_evo1",
+      "healer"
+    ],
+    "sample39_boss_first": [
+      "vanguard",
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample40_boss_first": [
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "crusher",
+      "crusher",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "cryo",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample42_boss_first": [
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      "cryo",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample43_boss_first": [
+      "pomegranate_storm",
+      "storm",
+      "sentinel",
+      "vanguard",
+      "vanguard",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample44_boss_first": [
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample45_boss_first": [
+      "pomegranate_storm",
+      "crusher",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "cryo"
+    ],
+    "sample46_boss_first": [
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "sentinel",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "pomegranate_storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample47_boss_first": [
+      "diamond_cannon_evo1",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "vanguard",
+      "healer",
+      "pomegranate_storm",
+      "healer",
+      "diamond_cannon_evo1",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample48_boss_first": [
+      "storm",
+      "crusher",
+      "crusher",
+      "pomegranate_storm",
+      "vanguard",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer",
+      "cryo",
+      "healer"
+    ],
+    "sample49_boss_first": [
+      "pomegranate_storm",
+      "storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "vanguard",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample50_boss_first": [
+      "crusher",
+      "sentinel",
+      "vanguard",
+      "sentinel",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "cryo"
+    ],
+    "sample53_boss_first": [
+      "pomegranate_storm",
+      "sentinel",
+      "crusher",
+      "sentinel",
+      "pomegranate_storm",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample55_boss_first": [
+      "pomegranate_storm",
+      "storm",
+      "sentinel",
+      "storm",
+      "vanguard",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "pomegranate_storm",
+      "pomegranate_storm",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample56_boss_first": [
+      "vanguard",
+      "sentinel",
+      "pomegranate_storm",
+      "sentinel",
+      "crusher",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1",
+      "healer",
+      "cryo",
+      "diamond_cannon_evo1"
+    ],
+    "sample57_boss_first": [
+      "storm",
+      "pomegranate_storm",
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "pomegranate_storm",
+      "healer",
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "executioner",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample58_boss_first": [
+      "vanguard",
+      "storm",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "pomegranate_storm",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample59_boss_first": [
+      "pomegranate_storm",
+      "sentinel",
+      "crusher",
+      "sentinel",
+      "storm",
+      "healer",
+      "healer",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ],
+    "sample60_boss_first": [
+      "crusher",
+      "pomegranate_storm",
+      "crusher",
+      "diamond_cannon_evo1",
+      "vanguard",
+      "diamond_cannon_evo1",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample61_boss_first": [
+      "pomegranate_storm",
+      "storm",
+      "sentinel",
+      "crusher",
+      "pomegranate_storm",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "cryo",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      }
+    ],
+    "sample62_boss_first": [
+      "diamond_cannon_evo1",
+      "sentinel",
+      "diamond_cannon_evo1",
+      "sentinel",
+      "crusher",
+      "healer",
+      {
+        "type": "prism_cannon",
+        "mode": "bossFirst"
+      },
+      "healer",
+      {
+        "type": "breacher",
+        "mode": "bossFirst"
+      },
+      "diamond_cannon_evo1"
+    ],
+    "sample63_boss_first": [
+      "vanguard",
+      "storm",
+      "crusher",
+      "crusher",
+      "storm",
+      "healer",
+      "diamond_cannon_evo1",
+      "healer",
+      {
+        "type": "sharpshooter2_evo1",
+        "mode": "bossFirst"
+      },
+      "healer"
+    ]
+  }
+}
