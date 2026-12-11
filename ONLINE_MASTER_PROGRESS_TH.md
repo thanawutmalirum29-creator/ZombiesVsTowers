@@ -1,0 +1,290 @@
+# ความคืบหน้า Online Alpha — ZombiesVsTowers
+
+อัปเดต: 11 ธันวาคม 2026 (ประเทศไทย) เอกสารนี้แยกหลักฐานจากโค้ด/บริการ/การทดสอบจริง ไม่ใช้ผลจำลองแทนการทดสอบผู้ให้บริการ
+
+## ต้นทางงานที่สานต่อ
+
+- Repository: `thanawutmalirum29-creator/ZombiesVsTowers` (Private)
+- PR #1 ย้ายบัญชีรวมแล้ว: `d4be34866c380993db125e0638d0ce3d7c97221e`
+- PR #2: `release/android-launch-20261211`; HEAD ที่ตรวจเมื่อเริ่ม Online Alpha คือ `74f4828a9950bf33c442f3b19bd1c4c70d2659e0`
+- แก้ CI `sdkmanager: command not found` แล้ว; แก้ signing guard ที่ runner ไม่มี `rg` เป็น `grep -Fq` ที่ HEAD `082e63a284455992fb4d4253f50f09de56a0d82a`; Android และ Game Actions ของ HEAD นี้ผ่านครบแล้ว
+- Game checks run `48785982092` ของ HEAD `74f4828...` ผ่านครบทั้ง 8 jobs รวม iPad 1/2 และ 2/2
+- เว็บ production จริง: <https://zombiesvstowers.thanawutmalirum29.workers.dev/>
+- Cloudflare account ใหม่ตรวจพบ Workers Free; production URL เปิด และ preview URLs ปิด
+
+## สถานะล่าสุดตามหลักฐาน
+
+ตารางนี้เป็นภาพรวมปัจจุบัน รายการตามลำดับด้านล่างเก็บประวัติการดำเนินงานไว้ เมื่อสถานะขัดกันให้ยึดตารางนี้และหัวข้ออัปเดตล่าสุด
+
+| ส่วนงาน | โค้ด/ไฟล์ | Deploy/ตั้งค่าบริการ | ทดสอบจริง | ข้อจำกัดที่ยังค้าง |
+| --- | --- | --- | --- | --- |
+| ย้าย GitHub | เกมและ admin แยก repository ในบัญชีใหม่ | Game PR #2 รวมแล้ว; admin PR #1 รวมแล้ว ประวัติเดิมครบ | ตรวจทั้งสองบัญชีและ branch heads ก่อนเผยแพร่ | repository และบริการเดิมยังเก็บไว้ |
+| เกม Legacy | เซฟเดิมแยกจากออนไลน์ | เว็บ production เปิดสำหรับทดสอบ | เคยเข้าฉาก วางป้อม เริ่มเวฟ และ reload รักษาเซฟจริง | เงิน/คะแนน Legacy ไม่เข้าสู่เศรษฐกิจหรืออันดับจริง |
+| Android TWA | Package `com.zombiesvstowers.game`, 2.0.0/code 1; app/upload keys เดิม | Signed APK/AAB ส่งมอบแล้ว; DAL deploy ทั้งสอง origin | compile/lint/unit/signature/AAB validation ผ่าน | ยังไม่มีการติดตั้ง/อัปเดตทับ/OAuth TWA บนอุปกรณ์ Android จริง |
+| GitHub Login ผู้เล่น | PKCE S256, one-use browser-bound state, numeric subject, player session แยก | Staging เปิดจำกัดเจ้าของ; Production ยังปิดออนไลน์ | บัญชีเจ้าของเข้าสู่ระบบจริง บันทึกชื่อ `วุฒิ` ใน D1 และ Logout สำเร็จ | UI รุ่นรวมล่าสุด reuse session จริงหลัง reload ผ่านแล้ว; หลายอุปกรณ์ยังรอ |
+| Google Login | เก็บโค้ดเดิมและซ่อนปุ่มเมื่อ environment ไม่พร้อม | Staging/Production `GOOGLE_CLIENT_ID` ว่าง; ไม่เปิดเพิ่มจากแพตช์ | ทดสอบด้วย controlled fixtures เท่านั้น | ยังไม่มี Google provider จริง; Console เคย HTTP 403 |
+| หน้า Login Outpost | รวม ZIP โดยพอร์ตเฉพาะส่วนจากฐานเก่า และรักษา GitHub/content/journal/security | Staging content 3 deploy จาก87fbfb9; ไม่ push บัญชีเก่า | transport/component/full signed game ตรวจบน desktop/mobile/WebKit แล้ว; กรณีหมดเวลารันทวนผ่าน | ผลใน ZIP ไม่ใช่ผลรุ่นที่รวมใหม่ |
+| D1 Cloud Save | player identity/state และ migration schema เดิมคงอยู่ | Staging 0001–0006 แล้ว; Production 0 ตาราง | ผู้เล่นจริง 1 บัญชี; encrypted populated backups ก่อน/หลัง migration restore-check ผ่าน | Production migration และ operations credential ยังรอ |
+| Admin แยก | UI/API/OAuth/session/owner/operations อยู่ `zbVStwpre`; เกม Staging87 ไม่มีเส้นทาง admin แล้ว | Admin Staging เปิดจาก51d56e7; admin Production ปิด; preview แยก ASSETS-only | GitHub admin login, settings, draft, audit และ reload ผ่านจริง | backup Actions ไม่มี API token; Production migration ยังรอ |
+| Server battle/อันดับ | deterministic kernel/checkpoint/reconnect/idempotency/atomic settlement มีชุดตรวจ | ทั้งสอง feature gates ยังปิด | Staging harness จริง 14 POST + 1 GET; CPU POST 12–42 ms, 15 success/0 errors | ไม่ผ่านเกณฑ์ CPU 10 ms; ยังไม่ใช่ผลครบทุก scenario/terminal reward/production capacity |
+| Content packs/update | ลงนาม content 3 ด้วยกุญแจเดิม; แก้ WebKit IndexedDB partial checkpoint | Live Staging และ isolated preview เป็น content3 แล้ว | build/signature + Node loader 18/18, Chromium 8/8, WebKit 8/8 ผ่าน | Live content update/session ผ่าน Browser แล้ว; อุปกรณ์จริงยังรอ และระบบอาจลบ browser cache |
+
+## CI และชุดทดลองที่กำลังตรวจล่าสุด
+
+- Game PR #3 ใช้ runtime commit `87fbfb9c8c5370f69f47bd601e904ae626895506` และ signed content3 เดิม; ยังไม่รวมจนกว่าชุดตรวจที่จำเป็นผ่าน
+- Run `48811972918` attempt1: unit/build/Cloudflare, desktop1–2, mobile1–2 และ iPad2 ผ่าน; iPad1 ถูกยกเลิกเมื่อครบ job limit15นาที และ strict fan-in จึงไม่ผ่านตามที่ควร ไม่มีการนับงานที่ถูกตัดว่า success
+- Logs แสดง WebKit dependencies ของ iPad1 ใช้7นาที59วินาที ขณะที่ iPad2 ใช้42วินาที; signed-content WebKit8/8 ผ่าน จากนั้น iPad1 เหลือ6นาที45วินาทีสำหรับ72กรณีเทียบกับ35กรณีใน iPad2 ที่ใช้3นาที44วินาที ยังไม่มีหลักฐานว่าทดสอบค้างเพียงเพราะ dot reporter ไม่แสดงความคืบหน้าระหว่างรัน
+- ปรับเฉพาะ browser job limitเป็น20นาทีและใช้ line reporter เพื่อเผื่อเวลาติดตั้ง dependency และเห็นกรณีที่กำลังรัน; unit limit15นาที, per-test default20วินาที, assertions, strict fan-in, runtime, content signature และ Google flags เดิมไม่เปลี่ยน ต้องตรวจผลของ HEAD ใหม่ก่อน merge
+- Admin Staging51d56e7 deploy จริง build `ac4920f5-4337-4b9f-8af9-c30849349bce`, Worker version `e73ab464-eab8-454e-9d91-fe2118ed0acd`, traffic100%; public preview51d56e7เป็น signed content3 ตามหัวข้อหลักฐานด้านล่าง
+- ชุดทดลอง CPU อยู่ admin PR #2, branch `perf/staging-replay-helper`, commit `a482dd2522384a5549b5987a3b5ab055a8427e3f` ใช้ private SQLite Durable Object เฉพาะ Staging และยังรักษา D1 CAS/session checks เป็นผู้ตัดสินการบันทึก ผ่าน97 local tests และ3 Worker dry-runs รวม independent review แล้ว แต่ยังไม่ deploy หรือมีค่า CPU หลังเปลี่ยนแปลง จึงไม่ใช้เป็นหลักฐานเปิด player battle/leaderboard
+- พบ native `Math.atan2` ต่างกันประมาณ2×10⁻¹⁶ระหว่าง Node/workerd ใน checkpoint ตัวอย่าง; exact direct-Worker↔DO parity ไม่ใช่ browser↔server proof และยังไม่ลดความเข้มงวดด้วย tolerance
+
+## Android artifacts ที่ตรวจแล้ว
+
+- APK SHA-256: `f125310db79d681d46ba77f5136101c2e6731ee6fea3fe48f6011a747a954e8a`
+- AAB SHA-256: `757332050c39b1300fae52b1ca9327653306f6d49bc4f203392f9d864e375b27`
+- App certificate SHA-256: `9D:25:22:1A:B2:C1:2D:DC:14:11:0C:17:34:4C:79:50:09:2B:7C:6E:FC:92:5E:92:51:77:7C:E1:B7:A2:7F:1E`
+- Upload certificate SHA-256: `F8:BB:72:54:B5:40:53:48:30:A1:71:A9:A7:F2:12:C4:B1:C3:24:BC:63:41:E0:55:CC:92:E3:5C:72:C6:79:1F`
+- APK/AAB และ release manifest บันทึกให้เจ้าของดาวน์โหลดแล้ว กุญแจ/รหัสผ่านไม่อยู่ใน repository, เว็บไซต์, APK/AAB หรือ CI artifacts
+
+## ขอบเขตการเปิดระบบ
+
+Production ยังไม่เปิดรับสมัครทั่วไป ไม่เปิด battle/leaderboard จนกว่าจะมีหลักฐานจริงตาม gate ของโครงการ โหมด Legacy ไม่อัปโหลดเงิน เพชร หรือคะแนนเข้าระบบอันดับออนไลน์ บริการทั้งหมดจำกัดโควตาฟรี ไม่สมัคร Play Console ไม่ซื้อบริการ และไม่ลบข้อมูลหรือบริการเดิม
+
+เมื่อพบ password, 2FA หรือ CAPTCHA ให้เจ้าของดำเนินการใน Browser ตามคำสั่งล่าสุด ไม่รับรหัสลับผ่านแชท
+
+## GitHub OAuth configuration ที่ตั้งค่าจริง
+
+- Production OAuth App: `Zombies vs Towers` (ID `4104835`) ภายใต้บัญชีใหม่
+- Public client ID: `Ov23liQbwBCU7zUwjRRU`
+- Homepage: <https://zombiesvstowers.thanawutmalirum29.workers.dev/>
+- Callback: <https://zombiesvstowers.thanawutmalirum29.workers.dev/api/auth/github/callback>
+- Wildcard callback และ device flow ปิด; ไม่ขอ repo/workflow/private email
+- Cloudflare ยืนยันรายการ Secret `GITHUB_CLIENT_SECRET` และตัวแปร `GITHUB_CLIENT_ID` แล้ว ไม่มี secret ลง source/APK/client JavaScript
+- ยังไม่ deploy auth code และยังไม่ทดสอบ login จริง จึงยังไม่เปิดรับสมัคร
+
+## Cloudflare resources ที่สร้างและตรวจจริง
+
+- Worker staging สร้างด้วย repository เดิม; build `7bb4217b-ce45-4213-9a60-d2b078d2deea`, command `npx wrangler deploy --env staging`, ใช้ build token เดิม `zombiesvstowers-builds`, `NODE_VERSION=24`, preview builds ปิด
+- D1 staging: `zombiesvstowers-staging`, UUID `b0caceb4-e339-4d30-909e-d14b95f06278`
+- D1 production: `zombiesvstowers-production`, UUID `50458a91-9f86-44b2-90d9-18e97c189013`
+- ทั้งสองฐานเลือก Asia Pacific; Dashboard แสดง 0 ตารางหลังสร้าง ยังไม่ migration หรืออ้างว่า Cloud Save ใช้ได้
+- D1 Free ที่ Dashboard แสดง: 10 databases, 5M rows read/day, 100k rows written/day, 5GB รวม (ต้องติดตามใช้งานจริง)
+- Android checks run `48787814092` และ Game checks `48787813898` ที่ HEAD `082e63a...` ผ่านครบแล้ว
+
+## Staging OAuth ที่ตั้งค่าจริง
+
+- Worker URL: <https://zombiesvstowers-staging.thanawutmalirum29.workers.dev/> (Dashboard ยืนยัน hostname และเปิด Worker URL; ปิด preview URLs)
+- OAuth App `Zombies vs Towers Staging`, ID `4104853`, public client ID `Ov23liOscaUVu5APahhF`
+- Callback: <https://zombiesvstowers-staging.thanawutmalirum29.workers.dev/api/auth/github/callback>; wildcard/device flow ปิด
+- Worker staging เก็บ `GITHUB_CLIENT_SECRET`, `ADMIN_IDENTITIES`, `ALLOWED_IDENTITIES` แบบ Secret จริงแล้ว โดยสิทธิ์เจ้าของใช้ provider `github` + GitHub User ID ถาวร
+- กุญแจ RSA4096 สำหรับสำรองฐานข้อมูลสร้างและเก็บส่วนตัวกับเจ้าของแล้ว public PEM SHA-256 `adf436cd070d46d6cbc3e098e90680afe04f2a8cc6e5c732d4ad3d10c791c0c5`; private key ไม่ขึ้น GitHub
+- Turnstile/backup Actions settings ตั้งแล้ว; binding อยู่ในโค้ดชุดออนไลน์ซึ่งยังไม่ deploy และยังไม่ migration
+
+- Staging Turnstile Managed widget สร้างจริง จำกัดเพียง hostname ของ staging; pre-clearance ปิด; public sitekey `0x4AAAAAAGqy52HQ90NbSEpS`
+- Cloudflare staging ยืนยัน Secret `TURNSTILE_SECRET_KEY` ถูกบันทึกแล้ว ยังไม่ได้ทดสอบ challenge/siteverify จริง
+
+- D1 operations token สร้างโดยจำกัด Account ใหม่ + D1:Edit อายุ 1 ปี ถึง 11 ธันวาคม 2027 และเก็บเฉพาะ `STAGING_CLOUDFLARE_API_TOKEN` ใน GitHub แล้ว
+- ระบบตรวจอนุมัติอัตโนมัติปฏิเสธการนำ token เดียวกันไปเก็บใน `PRODUCTION_CLOUDFLARE_API_TOKEN` เพราะต้องแยก credential ระหว่าง staging/production; ไม่มีการเขียน production secret จากขั้นตอนนั้น ตรวจเอกสารแล้วพบขอบเขต D1 ที่ระบุเป็นระดับบัญชี จึงยังคงปิดงาน credential ของ production ไว้ตามรายละเอียดด้านล่าง
+
+## Android PR #2 รวมแล้ว
+
+- HEAD ที่ตรวจสุดท้าย: `082e63a284455992fb4d4253f50f09de56a0d82a`
+- Android checks `48787814092`: success ทุกขั้น (SDK, compile, unit/lint, reject missing release keys, unsigned AAB validation)
+- Game checks `48787813898`: success ทั้ง 8 jobs รวมทุก desktop/mobile/iPad shard
+- PR #2 เปลี่ยนเป็น ready และ merge สำเร็จ: `830ae3e869743385dff92a851de77283b62e0afa`
+- ตรวจ live Digital Asset Links หลัง deploy แล้ว: production และ staging ตอบ HTTP 200 พร้อม JSON ของ `com.zombiesvstowers.game` และ app-signing fingerprint เดิม; `/api/config` ทั้งสองยังปิดออนไลน์/battle/leaderboard
+
+- GitHub Actions ตั้ง `STAGING_CLOUDFLARE_ACCOUNT_ID`, `STAGING_CLOUDFLARE_API_TOKEN`, `PRODUCTION_CLOUDFLARE_ACCOUNT_ID` สำเร็จ
+- ตั้ง Variables ครบสำหรับ staging/production origins, D1 UUID/names, canonical production guards และ public backup key ทั้งสองชุด (10 variables)
+- Production operations credential ยังไม่ตั้ง: เอกสาร Cloudflare ปัจจุบันระบุ D1 token ระดับบัญชี ไม่มีหลักฐานรองรับ scope ราย D1 database; การออก token คนละตัวแยกการเพิกถอนได้แต่ยังเข้าถึง D1 ในบัญชีเดียวกัน การอนุมัติขอบเขต Production จริงยังค้างหลัง auto-review ปฏิเสธการใช้ token ร่วม
+
+## ผลทบทวนก่อนส่งชุด Online Alpha
+
+- ตรวจ source แยกอีกครั้ง: ไม่พบช่องทางเข้าบัญชีข้ามผู้เล่น, commit ด้วย session ที่ถูกเพิกถอน, รับรางวัลซ้ำ หรือ bypass GitHub จากเส้นทางที่ตรวจ; ผลนี้ไม่แทน penetration test หรือ provider test จริง
+- แก้การเข้า Online ซ้ำแล้วสะสม reconnect callback: ยกเลิก callback เก่าเมื่อเปลี่ยน session/Logout/ลบบัญชี/เลือก Legacy และไม่ให้ callback เก่ากลับไป resume battle; transport regression 12/12 ผ่าน
+- Battle transaction ตรวจ session/player/account revision/battle revision/ownership ณ ตอน commit และปรับ receipt retention ให้คงเพดาน 512 รายการ
+- Staging battle verification harness เป็น owner-admin เท่านั้น แยกจากเงินจริง/อันดับ; จำกัดจำนวน run ภายใน SQL INSERT เพื่อกัน concurrent starts หลุดเพดาน
+- Worker Cron ที่เตรียมไว้ล้างรายการหมดอายุทุก 15 นาที; แยกจาก GitHub Actions scheduled encrypted backup ของ staging ทุกวัน 10:35 น. ประเทศไทย (จะเริ่มเมื่อ workflow นี้เข้า main) ส่วน production ยังเป็น manual workflow เท่านั้น; migration ทุกครั้งต้อง export/เข้ารหัส/upload สำเร็จก่อน
+- ยังไม่มี Android emulator พร้อมใช้และยังไม่ได้เชื่อมต่อ/ทดสอบอุปกรณ์จริง จึงไม่มีหลักฐานติดตั้ง APK, อัปเดตทับ หรือ OAuth ไป-กลับผ่าน TWA บนอุปกรณ์จริง
+- Content Manifest เซ็นด้วยกุญแจเดิมสำเร็จ: `online-alpha-content-1`, sequence `1`, digest `1bc658dcda507feae52b3b22fe2de1e61f7aa23855e4d7d87948d6cb1f4eb387`; private key ไม่ถูกส่งไป GitHub/Cloudflare
+- Observability ที่เตรียม deploy เปิด `redact_query_string: true` เพื่อไม่เก็บ OAuth code/state ใน query string; ต้องตรวจ marker ที่ไม่ใช่ความลับหลัง deploy ก่อนเริ่ม provider OAuth จริง
+
+## ผลตรวจชุดออนไลน์ก่อนเผยแพร่ branch
+
+- `test:online` ผ่าน 127/127 หลังแก้ generated D1 config ให้เหลือเฉพาะ environment เป้าหมาย; production binding ไม่ติดเข้าไฟล์สำหรับ staging/development
+- `test:build` ผ่าน 22/22 รวมการปฏิเสธไฟล์/ลายเซ็นผิด, ดาวน์โหลดต่อ, rollback, ข้อมูลส่วนตัวไม่เข้า cache และป้องกัน private artifacts
+- Full-game signed-content/account UI ผ่าน 24/24 บน Chromium desktop/mobile; ใช้ signed packs จริง แต่ provider/API บางกรณีเป็น controlled fixtures จึงไม่ใช่ผล GitHub login จริง
+- Admin UI ผ่าน 8/8 บน Chromium desktop/mobile; มีแผงวัด battle สำหรับ staging admin พร้อมเพดาน 10 requests ต่อการกด, หยุดได้, retry ด้วย key เดิม และดาวน์โหลด JSON; ค่า CPU ในหน้ายังคงเป็น `null` จนกว่าจะอ่านหลักฐานจาก Cloudflare
+- `npm run build`, `git diff --check`, Wrangler dry-run staging/production ผ่าน; build ตรวจ manifest ของไฟล์ 389 รายการ รวม 39,066,895 bytes
+- RNG ของรางวัลจริงใช้ `crypto.getRandomValues` และเก็บผลสุ่มส่วนตัวฝั่ง server; seed สาธารณะใช้เฉพาะ simulation การต่อสู้ ส่วน deterministic reward fixture ใช้เฉพาะ admin harness ที่ไม่ให้เงินจริง/อันดับ
+- ปิดการเผยผลสุ่มที่ยังไม่ได้รับผ่าน account export และ interrupted-wave state แล้ว โดยกรองเฉพาะสำเนาที่ส่งออก ไม่แก้ฐานข้อมูลหรือรางวัลที่รับแล้ว; online-server + authoritative battle regressions ผ่าน 49/49 หลังแก้
+
+## Production security configuration ที่เตรียมไว้
+
+- สร้าง Turnstile Managed widget แยก production: sitekey `0x4AAAAAAGq0OkYeT2usaQgW`, จำกัด hostname ของ production เท่านั้น, pre-clearance ปิด
+- Production Worker เก็บ `TURNSTILE_SECRET_KEY`, `ADMIN_IDENTITIES`, `ALLOWED_IDENTITIES` แบบ Secret สำเร็จ; owner identity ใช้ `github:294042780`
+- ค่าข้างต้นเป็นการเตรียมบริการเท่านั้น ยังไม่เปิด online/registration/battles/leaderboard และยังไม่ migration production
+
+## Staging migration จริงและ branch สำหรับเผยแพร่
+
+- เปิด PR #3: <https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/pull/3>, branch `feature/github-online-alpha`, initial HEAD `41f2bf5e806cd96c1ccf6ccca12617873ccaa90f`; Git tree `d14d8f4cdd33748ee70892e919a625476ca2928e` ตรงกับ snapshot ที่ตรวจในเครื่อง
+- Cloudflare staging เปลี่ยน source branch เป็น `feature/github-online-alpha` และบันทึกแล้ว; production ยังคง `main`
+- Migration run <https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48793792399> สำเร็จ: encrypted backup artifact finalize เวลา 20:37:33 ประเทศไทย ก่อนเริ่ม migrations เวลา 20:37:36; `0001`, `0002`, `0003` สำเร็จทั้งหมด
+- ตรวจ backup ที่ดาวน์โหลดจริง: ถอดรหัส RSA-OAEP/AES-GCM ด้วยกุญแจเดิมได้, restore ใน SQLite ชั่วคราวแล้ว `integrity_check=ok`, ไม่มี foreign-key violations; dump ก่อน migration แรกมี 0 ตาราง จึงยังไม่ใช่หลักฐานการกู้บัญชีผู้เล่น
+- เก็บไฟล์ `zvt-staging-before-migrations-48793792399.zvtbackup` ให้เจ้าของแล้ว; SHA-256 `82d9b5626c66fd1936c1121369b0fd969c955d277c4564d618ebb912b3a276d6`; ไม่อัปโหลด plaintext/private key
+- Post-migration restore-check <https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48794328100> สำเร็จ; ดาวน์โหลดและถอดรหัส artifact จริงแล้วได้ 19 ตาราง, migrations ครบ 3 รายการ, integrity `ok`, foreign-key violations 0; players/player_state/auth_identities/transactions ยัง 0 ทั้งหมด จึงเป็นหลักฐานกู้ schema ว่าง ไม่ใช่เซฟผู้เล่นที่มีข้อมูล
+- เก็บไฟล์ `zvt-staging-after-migrations-48794328100.zvtbackup` แล้ว; SHA-256 `7e50072d7854bfda099ba58042476065ea013e763251a2da273019692f225985`
+- เตรียมเปิด `ONLINE_ENABLED=true` เฉพาะ staging หลัง migration สำเร็จ; คง `BETA_ONLY=true`, `REGISTRATION_OPEN=false` และ allowlist/admin เฉพาะเจ้าของ จึงไม่ใช่เปิดรับสมัครทั่วไป และ battle/leaderboard ยังปิด
+- Game checks รอบแรก `48793432642`: Unit/build/Cloudflare ผ่าน แต่ desktop/mobile shard 2 พบ content overlay ถูก stylesheet เกมซ่อน จึงแก้ specificity และ selectors ของ fixtures; focused startup/zoom 8/8 และ Chromium SW/IndexedDB 6/6 ผ่านหลังแก้ ต้องรอ CI ของ HEAD ใหม่ก่อนรวม PR
+- ตรวจเพิ่มเติมพบ Legacy BFCache ถูก bootstrap สั่ง reload จนทดสอบเสียงหลังกลับเข้าเกมไม่ผ่าน; แก้ให้ Legacy ที่ init เสร็จเก็บ heap/audio ส่วน Online และ startup ที่ยังไม่เสร็จยังกลับผ่าน live gates; focused startup/zoom/audio 10/10 และ SW/IndexedDB 7/7 ผ่าน
+- Wrangler export เคยพิมพ์ URL ชั่วคราวสำหรับ SQL ลง private job log ของสองรอบที่ยังไม่มีผู้เล่น; แก้ export subprocess ให้เก็บและทิ้ง stdout/stderr พร้อม generic error เพื่อไม่เก็บ URL นี้ในรอบต่อไป; backup regression 3/3 ผ่าน ไม่ลบประวัติเดิม
+- แก้ scheduled backup ให้เลือก `STAGING` credential prefix เมื่อไม่มี workflow inputs ตามเวลาอัตโนมัติ; production ยังคงต้องเลือกโดยผู้ดำเนินการ
+
+## งานแอดมินที่เจ้าของเพิ่ม
+
+- รับคำสั่งย้าย <https://github.com/tanawutmalirum29-ux/zbVStwpre> ไปบัญชีใหม่ พร้อมปรับปรุง/deploy หน้าแอดมินและพรีวิวหลายขนาดจอ
+- ตรวจ source main ที่ `c4a08e088840ec4e49f5b599ea05d0c138e2fec4`; งานย้าย/ปรับปรุงกำลังดำเนินต่อ ต้องใช้สิทธิ์เจ้าของและ API ที่มีการตรวจสอบจริงสำหรับคำสั่งเซิร์ฟเวอร์
+
+## Staging runtime ที่ตรวจจากบริการจริงหลัง HEAD 9dd146f
+
+- วันที่ 11 ธันวาคม 2026 เวลา 20:52–20:57 ประเทศไทย: Cloudflare แสดง active version `8c838b5e-fee7-4b0b-ae07-589ac17d8034` traffic 100%, build `cea3db32-f25a-421b-8676-a413cb2f8f2e` สำเร็จจาก commit `9dd146fd58adb4b1c8dd4068b7119fbdd5041899`
+- `/api/status` จริงตอบ HTTP 200, environment `staging`, `configured=true`, `onlineEnabled=true`, GitHub พร้อม, Google ไม่พร้อม, registration/battles/leaderboard ยังปิด
+- หน้า HTML live SHA-256 `c0f5de21e98f83f8f6b74432d355900c41a2ebfc7217a07b9167f4d24e8738bf` ตรงไฟล์ที่ตรวจ; public manifest bytes SHA-256 `2d5035d3fbdf3712cc0ff870d3abe5b79793eeef28180d52fbc0dc3fdc9bc1dd`, 94,481 bytes (ต่างจาก digest ของ signed manifest payload ตามนิยาม)
+- ส่ง marker ที่ไม่ใช่ความลับใน query ของ `/api/status`; ตรวจ event ใน Cloudflare Observability ของ ray `a684f7af39d6a1f7` พบ URL และ message ตัด query ออกทั้งหมด ไม่มี marker/code/state ใน request URL ที่เก็บ
+- Event เดียวกันแสดง `$workers.cpuTimeMs=4`, `$workers.wallTimeMs=271`; เป็นค่า status request เพียงครั้งเดียว ไม่ใช่ battle CPU benchmark และไม่ใช่หลักฐานผ่าน battle release gate
+- Game checks ของ HEAD นี้คือ run `48795433243`; กำลังตรวจผลครบทุก shard ก่อนรวม PR #3
+- เริ่ม GitHub Importer สำหรับ `thanawutmalirum29-creator/zbVStwpre` แบบ Private และเพิ่ม repository นี้ให้ ChatGPT Connector เฉพาะรายการที่เลือก; ต้องตรวจ SHA/ทุก branch หลัง import จบก่อนนับว่าย้ายประวัติครบ
+
+## การตรวจ GitHub จริงและแก้ startup จากบริการจริง
+
+- Turnstile จริงอนุญาตให้ดำเนินการ แล้ว GitHub แสดง `Public data only` สำหรับ OAuth App ของ Staging; เลือกบัญชีเจ้าของและอนุญาตจริงแล้วกลับสู่ `/?auth=github` โดยไม่มี Session Token ใน URL
+- ยังไม่นับว่า Cloud Save/หลายอุปกรณ์ผ่าน เพราะหลัง callback พบ Service Worker ยังเปิดไม่ได้
+- ตรวจ HTTP จริงพบ Cloudflare Static Assets ตอบ `307` สำหรับ `/index.html` แต่ `/` และ bootstrap assets ตอบ `200`; การ install SW เดิมห้าม redirect จึงล้มเหลว แก้ให้ดึง public root โดยตรงแต่เก็บ cache key `/index.html` เดิม และยังห้าม redirect
+- Chromium SW/IndexedDB 7/7 ผ่านหลัง fixture จำลอง canonical redirect ตามบริการจริง รวม offline Legacy, reconnect, integrity rejection, rollback และ Range resume
+- iPad run `48795433243` ล้มเหลว 3 กรณีเพราะ service worker ของ WebKit ส่ง `/api/status` ข้าม Playwright route mock ไปยัง local server ที่ปิด Online; แก้ fixture เป็น local HTTP API ต้นทางเดียวกับชุด signed content โดยไม่ข้าม SW หรือข้าม assertion เดิม
+- ทั้ง 3 กรณีผ่าน Chromium จริงพร้อมยืนยัน SW คุมหน้าและ status เดินทางถึง fixture มากกว่าหนึ่งครั้ง; ยังต้องรอ iPad/WebKit Actions ของ commit ถัดไป
+
+
+## หลักฐาน GitHub Login จริงหลังแก้ Workers runtime
+
+- พบสาเหตุจริง: `redirect: error` ของ Workers ถูกปฏิเสธก่อนส่งคำขอเมื่อ compatibility date เป็น `2026-12-01` โดยไม่มี flag; ยืนยันจาก Cloudflare Request docs และ reproducer ใน workerd ซึ่งล้มเหลว 503 ก่อนแก้
+- แก้ token/profile fetch เป็น `redirect: manual` และปฏิเสธทุก non-2xx เดิมก่อนอ่านข้อมูล; ทดสอบ 301/302/303/307/308 ทั้งสอง endpoint แล้วไม่มีการติดตาม Location หรือส่ง credential ต่อ; GitHub tests ผ่าน 17/17
+- เผยแพร่ commit `74595c9f878d4463fbe3a6219b0ab45526cead58`, tree `a62d3b7ccdcef7337ea40805ac8e0583e95e4029`; Cloudflare Staging build `0f5ad010-1ab5-40b4-a6ca-1351fed38813` Ready, active version prefix `6c2ac784` traffic 100% เวลา 21:15 ประเทศไทย
+- ทดสอบผ่าน Browser ด้วย Turnstile จริง + GitHub OAuth บัญชีเจ้าของจริง; callback กลับ `/?auth=github` แล้วเกมแสดงเชื่อมบัญชีออนไลน์ และแสดงบัญชี GitHub Player ID `3d1b547d-2c72-4983-ae15-e24015d9a3ce`
+- ใช้หน้าโปรไฟล์จริงบันทึกชื่อ `วุฒิ`; หน้าเกมแสดงค่าที่บันทึกแล้ว ทรัพยากรเริ่มต้น 100 เหรียญ/3 เพชร; ยังไม่อ้างว่าผ่านหลายอุปกรณ์หรือ Android TWA
+- สร้าง OAuth App และ Turnstile แยก admin-staging/admin-production แล้ว; widget เป็น Managed จำกัด hostname ตรงรายการเดียว, pre-clearance ปิด; ยังไม่เปิด control Worker จน migration/auth/security checks ผ่าน
+- คำสั่งล่าสุดกำหนดให้ admin UI/API/session/authorization ทั้งหมดอยู่ใน `zbVStwpre`; กำลังย้าย implementation ออกจากเกม รวมถึงยกเลิกแนวทาง ADMIN_UI proxy ที่เคยเตรียมไว้
+
+
+## การแยกแอดมินไป zbVStwpre — สถานะหลัง migration Staging 11 ธันวาคม 2026
+
+ส่วนนี้เป็นสถานะล่าสุดและแทนคำแนะนำเดิมเรื่องแอดมินที่ฝังในเกม; รายการก่อนหน้าเก็บไว้เป็นประวัติการดำเนินงาน
+
+### โค้ดและ repository
+
+- ย้ายประวัติ `tanawutmalirum29-ux/zbVStwpre` ไป `thanawutmalirum29-creator/zbVStwpre` แบบ Private แล้ว: main เดิม `c4a08e088840ec4e49f5b599ea05d0c138e2fec4`, tree `66c5116d8776d0b77c1d22c4974459091cfa7b3b`, 44 ไฟล์ และทั้ง 9 branch heads ตรงต้นฉบับ; ไม่แก้หรือลบ repository เดิม
+- PR แอดมิน <https://github.com/thanawutmalirum29-creator/zbVStwpre/pull/1> merge แล้วที่ commit prefix `472a2f`; โค้ดแยกชุดแรก `9c4486d3867d54409d64dfbe6302bb57b760e0e7` และชุดแก้ assertion รอ navigation ของ iPad/เก็บ restore-check JSON แบบเจาะจงคือ `3ad954f78d0689475b4275229408888576da7c9d`
+- แยก admin UI/API/OAuth/session/owner authorization/operations และ workflow สำรองข้อมูลออกจาก game source แล้ว; ไม่มี `/admin`, `/api/admin`, proxy, `ADMIN_UI` binding หรือ admin role response ใน player runtime ชุดใหม่
+- Control Workers ใช้ OAuth Apps, Turnstile widgets และ `__Host-zvt_admin_session` ของตัวเอง; ใช้ `OWNER_IDENTITIES=github:<numeric id>` เท่านั้น สิทธิ์ผู้เล่นไม่ให้สิทธิ์แอดมิน
+- Public preview Worker มี ASSETS อย่างเดียว ไม่มี D1/session/secrets ของแอดมิน พรีวิวเกมใน sandbox และใช้เซฟชั่วคราว
+- ทดสอบ local admin Node 91/91, console/login Chromium desktop/mobile 24/24, game online 121/121 และ focused auth/static 62/62 ผ่าน; รอบ CI แอดมินแรกผ่าน WebKit 7 ขนาดจอ แต่ assertion ตอนเปลี่ยนหน้า login ล้มเหลว 1 รายการ จึงแก้ที่การรอ navigation โดยไม่แก้ runtime
+- ผล GitHub Actions จริงของแอดมินที่ `3ad954...` รอบ <https://github.com/thanawutmalirum29-creator/zbVStwpre/actions/runs/48804659751> และ <https://github.com/thanawutmalirum29-creator/zbVStwpre/actions/runs/48804646380> ผ่านแล้ว: Node 91 รายการ, browser 36 รายการรวม iPad และชุดตรวจ 158 samples; นี่เป็นผล CI ของแอดมิน ไม่ใช่หลักฐานเข้าสู่ระบบ OAuth จริง
+- แก้ Game CI ที่กดปิด inspector ระหว่าง animation: commit `94eabf52166eca3296c32e0ad6e69fe607fa138d` เปลี่ยนเฉพาะ `tests/lobby.spec.js` +8 บรรทัด; ตรวจ popup hidden และ appShell เลิก inert หลังคลิกจริง; ไม่มี force click/skip/เปลี่ยนเกม
+- Game Actions ของ `94eabf...` รอบ `48804031216` ยังมี iPad 1/2 ล้มเหลว 3 รายการใน `online-account.spec.js` ที่รอปุ่ม Deploy หลังดาวน์โหลด content; ชุดนี้ผ่าน 64 และล้มเหลว 3 รายการ ส่วนปัญหา lobby เดิมไม่เกิดในรอบนี้ จึงยังไม่นับ CI เกมทั้งหมดว่าผ่าน
+
+### Control Workers ที่ deploy จริงแล้ว
+
+- Staging `zombiesvstowers-admin-staging` deploy สำเร็จจริง version `1f455839-d15b-4a4f-884b-3492abf9e3c3`
+- Preview `zombiesvstowers-preview` deploy สำเร็จจริง version `9c5be58d-d93c-48d4-9b91-0d2e975459ad`
+- Production `zombiesvstowers-admin` deploy สำเร็จจริง version `d44c5c7e-c8f1-446a-a600-025be7825857`; Production D1 ยังว่างและ `CONTROL_ENABLED=false`
+- ตรวจหน้า <https://zombiesvstowers-preview.thanawutmalirum29.workers.dev/> จริงแล้วแสดงคู่มือ 35 towers/14 enemies และยืนยัน signed content 1 digest prefix `1bc658dc`; เป็นหลักฐาน deploy public preview แยกต่างหาก ไม่ใช่การเปิด control หรือการเปิด battle ออนไลน์
+- ตรวจใน Cloudflare แล้วว่า runtime secrets ทั้ง `GITHUB_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY` และ `OWNER_IDENTITIES` ของ Staging และ Production เป็น encrypted ครบ environment ละ 3 รายการ; ไม่ใส่ค่าลับใน source/รายงาน
+- เผยแพร่การแก้เฉพาะ `env.staging.vars.CONTROL_ENABLED` จาก `false` เป็น `true` ที่ commit `2d694f586229b0fd856da22c01335409a12e4dd7`, tree `73b4109b363688b17f87c9055ecb8922662d0c01`; Cloudflare build `89aad1fa-d0f0-4255-af59-f4fd2676ae25` แสดง Ready จริงและใช้ version prefix `cb70ae0c` แล้ว
+- ตรวจ `/api/config` ของ control Staging จริงได้ `configured=true` และ `controlEnabled=true`; Production คง `CONTROL_ENABLED=false`
+- ส่ง harmless query marker และตรวจ Cloudflare log จริงของ ray `a68556867c27a600`: request URL และ message ตัด query ออก; `invocation_logs=true` และ `redact_query_string=true` คงใช้งานอยู่ Event `/api/config` นี้แสดง CPU `1 ms`/wall `2 ms` เป็นคำขอ config ครั้งเดียว ไม่ใช่ battle benchmark หรือหลักฐานผ่าน battle release gate
+- ทดสอบ admin OAuth จริงผ่าน Browser: Turnstile สำเร็จอัตโนมัติ, GitHub แสดง `Public data only`, หลังอนุญาตบัญชีเจ้าของกลับเข้า owner console สำเร็จ หน้า overview อ่านข้อมูลจริงแสดง DAU `1` และ transactions `4`; นับว่าการเข้าสู่ระบบแอดมินจริงและอ่าน dashboard ผ่านแล้ว แต่ยังไม่อ้างว่าคำสั่งแก้ settings/events หรือการกู้ session ทุกกรณีผ่าน
+
+### สำรองข้อมูลผู้เล่นจริงและ migration
+
+- Existing game workflow <https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48803938783> สำรอง Staging และ restore-check สำเร็จ ก่อนถอด workflow นี้ออกจากเกม; credential เดิมยังอยู่ใน repository/เป้าหมาย Staging เดิม ไม่มีการคัดลอกหรือเปลี่ยนเป็น Production
+- Artifact `16534470220` เก็บ encrypted dump `zvt-staging-populated-before-admin-48803938783.zvtbackup` 22,168 bytes, SHA-256 `e827a33d195ce4339827fb91fc740921a3704fd898e1ad10af4b306de336233e`; เก็บไฟล์และรายงานกู้คืนให้เจ้าของแล้ว
+- ถอดรหัสด้วย backup key เดิมและกู้เข้า SQLite ชั่วคราวจริง: integrity `ok`, foreign-key violations `0`, players `1`, auth_identities `1`, player_state `1`, transactions `4`; Player ID เจ้าของเดิมคงอยู่ นี่เป็นหลักฐานกู้ฐานข้อมูลที่มีผู้เล่นจริง ไม่ใช่ schema ว่าง
+- ใน Cloudflare Dashboard เลือกฐานข้อมูล `zombiesvstowers-staging` UUID `b0caceb4-e339-4d30-909e-d14b95f06278` ตรงตัว ตรวจ ledger เดิม 0001–0003 และไม่มี schema ใหม่ก่อนเริ่ม
+- เก็บ Time Travel bookmark ก่อนเริ่ม `0000000e-00000002-0000513e-23a5e18a432a7a44bd2a0188feb7efa4` เป็นจุดอ้างอิงเพิ่มเติม; ไม่ได้สั่ง restore
+- ใช้ Console เพิ่ม schema ตาม `0004_announcement_events.sql`, `0005_control_auth.sql`, `0006_control_operations.sql` ตามลำดับ ตรวจ SQL ของ table/index/trigger ครบก่อนบันทึกชื่อ migration ลง ledger; ไม่อ้างว่า Console มี atomic wrapper ของ Wrangler
+- หลังเสร็จ ledger ครบ 0001–0006; players `1`, player_state `1`, Player ID เดิมคงอยู่, admin_actors/events/verification runs ยัง `0`; `PRAGMA quick_check` ได้ `ok` และ `PRAGMA foreign_key_check` ไม่คืนรายการผิดพลาด
+- คำสั่ง table-valued `pragma_integrity_check` ถูก D1 ปฏิเสธ `SQLITE_AUTH`; ใช้ `PRAGMA quick_check` ที่รองรับและตรวจสำเร็จ ไม่ปิดการป้องกันของ D1
+- Production ยังไม่ migration และ control ยังไม่เปิด
+- Post-migration backup/restore-check รอบ `48805280920` สำเร็จจริงหลังเพิ่ม schema; encrypted backup SHA-256 `bbb7ea77c99f51c7e55cb08db8ae85899c2b903b9646b1a2781059d619c2aab1`
+- ถอดรหัสและตรวจฐานข้อมูลสำรองจริงแล้ว normalized schema objects ตรงครบ 62 รายการ รวมของใหม่ 20 รายการ, ledger 0001–0006 ครบ, integrity `ok`, foreign-key violations `0`; owner player และ saved state ตรงกับสำรองก่อน migration ทุกไบต์ ไม่มีหลักฐานเปลี่ยนแปลงข้อมูลผู้เล่นจาก migration นี้
+- เก็บ encrypted backup ถาวร receipt `libfile_2544fcff04d081919bda23d6185c70be` และ aggregate verification report receipt `libfile_8d05a08778bc8191822a7fb7909a516b`; ไม่อัปโหลด SQL ที่ถอดรหัสแล้ว
+
+### งานจริงที่ยังรอ
+
+- ตัวเกม Staging เคยผ่าน GitHub Login จริง, บันทึกชื่อ และ Logout จริงแล้ว; การเข้าใหม่ติด Turnstile checkbox ที่ต้องให้เจ้าของทำตามคำสั่ง จึงยังไม่มีหลักฐาน re-login/หลายเบราว์เซอร์/หลายอุปกรณ์
+- Control Staging รุ่นเปิดใช้งาน, admin OAuth login และการอ่าน dashboard ผ่านบริการจริงแล้วตามหลักฐานข้างต้น; ยังไม่มีหลักฐานแก้ settings/events ผ่าน control จริงหรือทดสอบครบทุก session lifecycle ไม่ใช้ fixture หรือผล CI มานับแทนผลจริง
+- ตรวจ staging verification harness ผ่าน owner console จริงแล้วในขอบเขตนี้: starter 60 ticks ถึง step 1 และ mixed seed 1010 ครั้งละ 120 ticks ถึง step 11 รวม 1,320 ticks; actual Cloudflare requests 14 POST + 1 metadata GET สำเร็จ 15/15 ไม่มี error ในรอบที่ตรวจ ไม่ใช่หลักฐานผ่านทุก scenario หรือระบบ battle ของผู้เล่นครบวงจร
+- Cloudflare invocation ของ POST ที่ตรวจใช้ CPU `12–42 ms` และ wall `1,193–1,608 ms`; ค่า wall ที่ harness วัดภายใน `714–1,120 ms` เป็นคนละขอบเขตกัน ผลนี้ยัง **ไม่ผ่านเกณฑ์ CPU 10 ms** ที่ใช้ตัดสินความพร้อมสำหรับ Workers Free จึงคง battles/leaderboard ปิด ดูรายละเอียดและหลักฐานแยกขอบเขตใน [BATTLE_VERIFICATION_TH.md](docs/BATTLE_VERIFICATION_TH.md); ไม่ใช้ CPU ของ `/api/config` แทนผล battle
+- การสร้างโทเคนใหม่ให้ admin Actions ถูก auto-review ปฏิเสธเพราะ D1 Write ครอบคลุมทั้งบัญชี มีอายุหนึ่งปีและไม่จำกัด IP; โทเคนไม่ถูกสร้าง ไม่เปลี่ยนวิธีเพื่อข้ามข้อปฏิเสธ จึงยังไม่เปิด scheduled backup จาก repository แอดมิน
+- ตั้ง admin Actions Variables 10 รายการและ Account ID Secrets แยก staging/production แล้ว แต่ยังไม่มี API token Secrets ทั้งสองรายการ
+- Content 2 (`online-alpha-content-2`, sequence 2) เซ็นด้วย key เดิมแล้วใน source แต่ยังไม่เผยแพร่; admin preview pin ยัง content 1 การเปลี่ยนรุ่นหลังรวมหน้า login และแก้ storage ต้องผ่านการ review/เซ็นใหม่ก่อน และยังไม่มีหลักฐานว่า content รุ่นถัดไปพร้อม
+- ผู้ใช้ส่ง ZIP หน้า login เพิ่มเติมแล้ว กำลังรวมกับระบบจริงพร้อมแก้ปัญหา storage/iPad; หยุดสร้าง final publication manifest ของเกมไว้จนได้รับ handoff และตรวจชุดเนื้อหาที่เซ็นแล้วครบ ไม่เขียนทับงาน extraction/events/การแก้ auth/SW เดิม
+- Production CONTROL, BATTLES_ENABLED, LEADERBOARD_ENABLED และการสมัครทั่วไปยังปิด; Staging control เปิดและเข้าสู่ระบบจริงผ่านแล้วตามหลักฐานที่ระบุ ไม่มีการเปิดบริการเสียเงิน
+- Package ID และ Android app/upload signing keys เดิมทั้งหมดคงเดิม; ยังไม่มีหลักฐานติดตั้ง/อัปเดต APK หรือ OAuth TWA บนอุปกรณ์ Android จริง
+
+
+## รวม ZIP Login Outpost และแก้การโหลดบน iPad — ชุดเตรียมเผยแพร่
+
+- ตรวจปลายทางทั้งสองบัญชีจริง: `tanawutmalirum29-ux/ZombiesVsTowers` main คือ `1ffc7b4df1f1fa9230c8507eb1344341d33de38c`; งานที่สานต่ออยู่ `thanawutmalirum29-creator/ZombiesVsTowers`, branch `feature/github-online-alpha`, PR #3 และ HEAD ก่อนเผยแพร่ `94eabf52166eca3296c32e0ad6e69fe607fa138d`
+- ZIP `ZombiesVsTowers-login-handoff.zip` มี `ACCOUNT_LOGIN_HANDOFF_TH.md` และ `login-outpost.patch`; ทดสอบใช้แพตช์บน worktree แยกที่ตรงฐานเดิมก่อน จากนั้นรวมเฉพาะ UI/Google flow/transport cancellation ที่เกี่ยวข้อง ไม่ใช้แพตช์เก่าทับงานแอดมินที่แยกออก, events, GitHub redirect fix หรือ Service Worker ล่าสุด
+- UI ใหม่ยังเปิดจาก **โปรไฟล์ → บัญชีผู้เล่น**; Legacy เปิดเซฟได้ทันที; เซสชันที่ใช้ได้กลับออนไลน์โดยไม่โหลด Google/Turnstile; Google ที่ตั้งค่าแล้วเลือกบัญชีก่อน Turnstile `interaction-only`; server verification, nonce/CSRF, GitHub PKCE/state และ session cookie เดิมยังอยู่
+- ป้องกัน callback/คำตอบที่มาหลังยกเลิกไม่ให้เปลี่ยนโหมดหรือเริ่มขั้นตอนต่อไป; แก้ปุ่ม async ให้เก็บ DOM control ก่อน `await` แล้วคืนสถานะได้ทั้งสำเร็จและผิดพลาด
+- ตรวจด้วย WebKit จริงพบ IndexedDB ใน ephemeral context ไม่รับ Blob ของ partial checkpoint (`UnknownError`); เปลี่ยนการเก็บชั่วคราวเป็น ArrayBuffer และอ่าน Blob รุ่นเก่าได้ รอ `transaction.onabort` เพื่อเก็บ error ต้นเหตุ ไม่มีการข้าม SHA-256/ลายเซ็น/atomic activation
+- เพิ่มรัน content browser suite ใน CI ทั้ง Chromium และ WebKit; reconnect test รอการเชื่อมต่อที่ใช้ได้จริงเมื่อ online event มาก่อน network พร้อม โดยไม่ลด health/account/battle ordering assertions
+- ลงนาม `online-alpha-content-3`, sequence `3`, ES256 key ID `zvt-content-p256-c25e23d4c7c4c134` ด้วย key เดิม: signed payload digest `b702f625f403c524b8053215990c8cce5c00b4cda2cda117017d6f94b33cea0a`; manifest file SHA-256 `727d98f922354f0254daaa0808376220cc540d38d5b8b55f3fc16dd9dbf8fb1c`, 95,607 bytes; inventory 394 files / 39,288,398 bytes
+- Content 2 เป็นรุ่นที่เซ็นเฉพาะ local และไม่เคย publish; รุ่น 3 ใช้ลำดับเพิ่มขึ้น ไม่ย้อน sequence หรือสร้างกุญแจใหม่
+- `npm test` exit 0; online unit/D1 tests 129/129 และ build/content release tests 26/26; Wrangler dry-run Staging/Production ผ่านและยืนยัน Google ว่าง, battle/leaderboard/registration ปิดเหมือนเดิม
+- Browser component ก่อนเซ็นผ่าน 48/48, transport 20/20, profile geometry 3/3, ปุ่ม export หลังตอบ HTTP success/503 อีก 3/3; ตัวเลขนี้ไม่ใช่ provider login จริง และไม่แทนผล full signed-game รอบสุดท้ายซึ่งกำลังตรวจ
+- Admin commit `2d694f586229b0fd856da22c01335409a12e4dd7` ผ่าน Actions [48807801230](https://github.com/thanawutmalirum29-creator/zbVStwpre/actions/runs/48807801230) แล้ว; CONTROL เปิดเฉพาะ Staging
+- เก็บหลักฐาน harness จริงแบบ byte-for-byte SHA-256 `0a595c8d1e16ba973f8dc79fb815b53a9a13d64bf56ea2d90e62b3c6decf27ed`; POST CPU median 18.50 ms, ช่วง 12–42 ms; harness D1 รวม 126 reads/36 writes โดยไม่รวม middleware/auth ก่อนเข้า route และไม่ใช่ธุรกรรมจ่ายรางวัลผู้เล่น ดูขอบเขตและเหตุผลที่ยังปิด gates ใน [BATTLE_VERIFICATION_TH.md](docs/BATTLE_VERIFICATION_TH.md)
+
+
+### ตรวจ admin settings/events และ session จริงเพิ่มเติม
+
+- วันที่ 11 ธันวาคม 2026 เวลา 22:11–22:12 ประเทศไทย ใช้ owner session จริงบน `zombiesvstowers-admin-staging` เปลี่ยนค่า database `registrationOpen` จาก true เป็น false ผ่านหน้าตรวจยืนยัน; revision 0 → 1, audit ID `6ac9252a-cad2-48a5-be5c-bf1acb1b534c` ค่า environment master switch เดิมยัง false อยู่ การเปลี่ยนนี้ทำให้ทั้งสองชั้นปิดรับบัญชีใหม่
+- สร้างร่าง `ทดสอบระบบประกาศบน Staging`, event ID `26a61f3f-d21e-4bc2-b937-a1fa3a5d8142`, revision 1; เริ่ม 12 ธันวาคม 2026 09:00 และสิ้นสุด 10:00 ประเทศไทย; audit ID `2b14b9aa-f49d-49da-8f2c-617482c6f5fa`
+- หน้า audit จริงแสดงทั้ง settings และ event_create โดย actor เดียวกัน; ร่างยังไม่ได้เผยแพร่ ไม่ให้เงิน/รางวัลและไม่แก้ข้อมูลผู้เล่น
+- Reload หน้า admin แล้วกลับเข้า Owner console โดยไม่เข้าสู่ GitHub หรือทำ Turnstile ใหม่ และอ่านร่างเดิมจาก server ได้; เป็นหลักฐาน session reuse ใน Browser เดิมของ admin เท่านั้น ไม่ใช่หลักฐาน session ผู้เล่นหรือหลายอุปกรณ์
+
+
+### ผลตรวจสุดท้ายก่อนเผยแพร่ content 3
+
+- ชุด `online-account.spec.js` + `lobby.spec.js` รวม 117 กรณีบน desktop/mobile/iPad: รอบเต็มผ่าน 113 กรณี พบ logout 3 กรณีรอเพียง 5 วินาทีระหว่างตรวจ cached content และ iPad One Tower 1 กรณีใช้เวลารวมเกิน 20 วินาทีก่อนถึง assertion สุดท้าย
+- อ่าน trace แล้วไม่พบ account/provider error หรือ gameplay assertion ผิด; logout diagnostic จบเองด้วย runtime เดิมใน 2,925 ms เมื่อรันแยก เทียบรอบที่โหลดเครื่องซึ่ง cached-install status ใช้แล้วประมาณ 4.5 วินาที
+- แก้เฉพาะการรอใน logout test ให้รอหน้าบัญชีหลัง verified startup ด้วยขอบเขต 30 วินาทีเหมือน startup แรก และเพิ่ม assertion ว่า SW ควบคุมหน้า, content gate ปิด, deploy ยัง disabled, session เป็น null, มี unauthenticated session response, ไม่โหลด Google/Turnstile และ Legacy bytes ไม่เปลี่ยน
+- รันทวน logout และ One Tower ทั้งสามโครงการด้วย 1 worker ผ่าน 6/6 โดย One Tower คง timeout และ assertion เดิมทั้งหมด; ไม่แก้ gameplay หรือหลบการตรวจลายเซ็นเพื่อทำให้ผ่าน
+- รวมหลักฐานสองรอบครอบคลุมครบ 117 กรณีแล้ว รวม Speedrun บน iPad; GitHub Actions ของ commit ใหม่ยังต้องรอหลังเผยแพร่ ไม่อ้างว่ารอบเต็มแรกผ่านทั้งหมด
+- ตรวจภาพจริง desktop 1366×850/mobile 390×844 ทั้งออนไลน์ปิดและ GitHub-only fixture ครบ 4 ภาพ: ไม่ล้นจอ, ปุ่มอยู่ในจอ, เปิดจากโปรไฟล์ได้, Legacy เข้าได้ทันที, focus กลับปุ่มเดิม และไม่มี provider SDK/page error
+- Independent review ตรวจ player/admin separation ผ่าน: 394 signed files และ 408 built static source files ไม่มี admin/control/backup/private path; retired admin routes ตอบ 404 ก่อน auth/DB/assets; GitHub executable verifier และ canonical SW fix ตรง HEAD 94 เดิม; package/certificates/trust pin/migrations 0001–0003 ไม่เปลี่ยน
+
+
+## เผยแพร่ Login Outpost และ content 3 บน Staging จริงแล้ว
+
+- Repository `thanawutmalirum29-creator/ZombiesVsTowers`, branch `feature/github-online-alpha`, [PR #3](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/pull/3)
+- Commit [87fbfb9c8c5370f69f47bd601e904ae626895506](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/commit/87fbfb9c8c5370f69f47bd601e904ae626895506), tree `aa3b50ffe089fc98082a8d1149d929314239b956`, parent94; เขียนด้วย expected-head lease และตรวจ Git tree ที่สร้างตรง local review ไม่มี force push
+- Game Actions [48811972918](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48811972918) เริ่มตรวจจาก commit นี้; ยังรอผลครบทุก job ก่อน merge main
+- Cloudflare Staging build `0edc8aed-5d89-453a-9927-a343d2ab5607` Ready46s เชื่อม commit87จริง; active version `2aa8ba2d-64f2-41d1-ab3d-9d8d5f049ea8` traffic100%
+- `/api/status` จริงแสดง `contentVersion=online-alpha-content-3`, API/ruleset ตรง, online/configured true, GitHub true/Google false, registration/battle/leaderboard false
+- เปิดหน้าเกมจริงใน Browser เดิม: ใช้ไฟล์เดิม385/394 ดาวน์โหลดเฉพาะ9ไฟล์รวม285,767bytes (UI279.1KB) จากทั้งหมด37.5MB; ลงนาม/ตรวจเนื้อหาเสร็จแล้วเปิดบัญชีเดิมชื่อ `วุฒิ` GitHub Player ID `3d1b547d-2c72-4983-ae15-e24015d9a3ce`, เหรียญ100/เพชร3
+- Reload อีกครั้งแล้วกลับเข้าเกมออนไลน์และเปิดโปรไฟล์/บัญชีได้เอง โดยไม่แสดง Google, GitHub consent หรือ Turnstile ใหม่; Player ID และชื่อเดิมตรงกัน เป็นผล session reuse จริงบน Browser เดิม ไม่ใช่ mock และไม่ใช่หลักฐานหลายอุปกรณ์
+- Google ยังไม่ได้ตั้งค่าใน Staging/Production จึงไม่มีการทดสอบเข้าสู่ระบบ Google จริง และไม่ได้เปิด Google จากการรวมแพตช์นี้
+
+
+### Admin preview pin และการตรวจเส้นทางเกมหลัง deploy
+
+- เผยแพร่ admin main commit [51d56e7ecba20b643142ea3b5dff357cf82da0de](https://github.com/thanawutmalirum29-creator/zbVStwpre/commit/51d56e7ecba20b643142ea3b5dff357cf82da0de), tree `fdd60914f9bc0848dbf0139ec1cdc638966d7e21`, parent2d เปลี่ยนเฉพาะ `game-source.json` และ README เพื่อ pin content3/source87
+- ก่อนเผยแพร่ ตรวจ HTTPS manifest/signature/payload/shell/status จริง และ build ดาวน์โหลดตรวจ hash/ขนาดครบ394ไฟล์; focused tests57/57, guide browser รวม3challenge modesและsave isolation, artwork158samples/8sizes และ Worker dry-run ทั้ง3ชุดผ่าน; generated artifacts ไม่ commit
+- Cloudflare preview build `e1e88030-24d9-4901-8622-cede1ad3da30` Ready51s แล้ว; active version `b0fc0ab4-43d0-4377-90b5-98cb9e22a696` traffic100% เชื่อม commit51จริง และหน้า preview live แสดง signed digest `b702f625` หลัง reload
+- Browser จริงเปิด `/admin` และ `/api/admin` บน game Staging รุ่น87แล้วตอบ JSON `NOT_FOUND`; ไม่มีหน้าแอดมินหรือหน้าเข้าสู่ระบบแอดมินในเกม ขณะ owner console แยกยังใช้งานได้
+- การอ่าน retired paths ด้วย Python ที่ไม่ได้ใช้ Browser session ตอบ HTTP403 โดยยังไม่ได้ยืนยันสาเหตุ จึงไม่ใช้ผลนั้นอ้างว่า application ตอบ404; ใช้ Browserจริงและ local/CI route assertions แยกกัน

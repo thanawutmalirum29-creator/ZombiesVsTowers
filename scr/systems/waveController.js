@@ -1,4 +1,5 @@
 import { state } from "../core/state.js";
+import { retryOnlineBattle } from "../services/battleBridge.js";
 import { flushPlayTime } from "../core/playTime.js";
 import { api } from "./api.js";
 import { applyFullGameData, saveGame } from "./saveSystem.js";
@@ -321,6 +322,8 @@ export async function completeWaveOnServer(onDone) {
 }
 
 export function retryWaveResult() {
+  const onlineRetry = retryOnlineBattle();
+  if (onlineRetry) return onlineRetry.catch(error => { showToast(error.message); updateUI(); });
   if (!state.settlementError) return;
   return state.waveOutcome === "clear"
     ? completeWaveOnServer()

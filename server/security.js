@@ -32,7 +32,10 @@ export function cookieName(kind, config) {
 }
 export function cookie(kind, value, config, maxAge) {
   const secure = cookieName(kind, config).startsWith('__Host-') ? '; Secure' : '';
-  return `${cookieName(kind, config)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.max(0, maxAge)}${secure}`;
+  // Only this short-lived browser binding crosses the GitHub redirect. The
+  // account session and completed-login result never need cross-site cookies.
+  const sameSite = kind === 'oauth_github' ? 'Lax' : 'Strict';
+  return `${cookieName(kind, config)}=${value}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${Math.max(0, maxAge)}${secure}`;
 }
 export function requireOrigin(request, config) {
   const url = new URL(request.url);

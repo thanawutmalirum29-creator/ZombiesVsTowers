@@ -2,13 +2,121 @@
 
 ตรวจสอบวันที่ 11 ธันวาคม 2026 จากโค้ดแคมเปญ Survival S2 ปัจจุบัน
 
-## ข้อสรุปที่ใช้กับรุ่นนี้
+## ข้อสรุปของ Online Alpha ที่กำลังพัฒนา
 
-**ยังไม่เปิดการเริ่มเวฟและการจ่ายรางวัลต่อสู้ออนไลน์ให้ผู้เล่นจริง** ตัวตรวจสอบใน `server/battle.js` ปิดไว้ในโค้ด การเปิด flag ใน Dashboard อย่างเดียวไม่สามารถเปลี่ยนผลการเล่นที่ยังตรวจสอบไม่ได้ให้เป็นรางวัลได้ ระบบบัญชีและคำสั่งเศรษฐกิจที่แยกทดสอบได้สามารถพัฒนาต่อใน Staging ได้ ส่วนเกม Local/Legacy ยังใช้การต่อสู้เดิม
+**ยังไม่เปิดการเริ่มเวฟและการจ่ายรางวัลต่อสู้ออนไลน์ให้ผู้เล่นจริง** ตัวแปร `BATTLE_VERIFICATION.available` ใน `server/battle.js` ยังเป็น `false` แม้ผู้ดูแลเปิด `BATTLES_ENABLED`, `LEADERBOARD_ENABLED` และสวิตช์ฐานข้อมูล ก็ไม่สามารถข้ามเงื่อนไขหลักฐานนี้ได้ Legacy ยังเล่นด้วยกติกาเดิมและเซฟเดิม
 
-มีต้นแบบจำลองจากคลาสจริงของเกมที่แบ่งประมวลผลเป็นช่วงและกู้สถานะจาก JSON ได้ ผลทดสอบในเครื่องช่วยยืนยันว่าแนวทางนี้มีทางพัฒนาต่อ แต่ยังไม่ผ่านเงื่อนไขการเปิดใช้งาน: ความตรงกันกับเบราว์เซอร์ทุกกรณี, replay คำสั่งผู้เล่น, การบันทึก checkpoint ที่เชื่อถือได้ และ CPU บน Cloudflare จริงยังไม่ยืนยัน
+รุ่น Alpha มีโค้ด replay ที่ใช้คลาสต่อสู้จริงแล้ว รวมคำสั่งผู้เล่น, checkpoint, การกู้คืนข้ามอุปกรณ์, reward transaction และ client prediction แต่ **การมีโค้ดไม่เท่ากับผ่านการเปิดใช้งาน** ผล Cloudflare Staging จริงชุดแรกวันที่ 11 ธันวาคม 2026 มี POST 14 รายการ ใช้ CPU 12–42 ms เกินกรอบ 10 ms ทุกตัวอย่าง ยังต้องปรับประสิทธิภาพ วัดเส้นทางเต็ม และทดสอบ parity เพิ่มเติมตามรายการท้ายหัวข้อนี้
 
-Battle ID, seed, hash, เวลาขั้นต่ำ และการตอบรับ checkpoint ช่วยจัดลำดับคำขอและป้องกันคำขอซ้ำ แต่ไม่มีสิ่งใดในรายการนี้พิสูจน์ว่าผู้เล่นฆ่าซอมบี้หรือผ่านเวฟได้ จึงไม่มีเส้นทางจ่ายเงิน เพชร EXP พิมพ์เขียว หรือรางวัลบางส่วนจากตัวเลขการฆ่าที่ Client ส่งมา
+Battle ID, seed, hash และเวลาไม่ถูกใช้เป็นหลักฐานให้รางวัลด้วยตัวเอง Client ส่งได้เฉพาะคำสั่ง focus/ยกเลิก focus, โหมดเล็งป้อม, ความเร็วที่บัญชีปลดล็อก และถอนกำลัง Server กู้ checkpoint ของตัวเองแล้วเดินเครื่องต่อสู้จริง จึงได้ kill order, HP, ความเสียหาย, ผลแพ้ชนะ และ active play time โดยไม่รับค่าพวกนี้จากผู้เล่น
+
+### โค้ดที่เพิ่มใน Alpha
+
+| ส่วน | หน้าที่และขอบเขตความเชื่อถือ |
+|---|---|
+| `scripts/build-battle-kernel.mjs` และ entry/bridge | Bundle คลาส Tower, Zombie, projectiles, survival, elemental, wave roster และกติกาเดิมเข้าฟังก์ชันแยก state/RNG; ไม่มี runtime eval และไม่แก้ global clock/RNG |
+| `scr/shared/battleKernel.generated.js` | Browser และ Worker ใช้ไฟล์เครื่องเดียวกัน; hash ครอบคลุม combat source, attack manifest และ generator; สร้างใหม่ก่อนเซ็น content manifest |
+| `server/battle.js` | สร้างทีม/roster จากบัญชีใน D1, ออก seed, replay สูงสุด 120 ticks ต่อคำขอ, ตรวจลำดับ/epoch/เวลา, เรียก economy เดิม |
+| `server/battleRepository.js` | บันทึก account + checkpoint + transaction + analytics + verified ranking ใน D1 batch เดียว โดยตรวจ session และ CAS ภายใน SQL |
+| `server/battleRoutes.js` | Route เริ่มเวฟ, checkpoint, resume, abandon, challenge และกระดานอันดับ; ไม่มี route อัปโหลดเซฟหรือผลชนะ |
+| `scr/services/onlineBattleClient.js` | เก็บเฉพาะคำสั่งค้างยืนยันใน journal แยกต่อ player ID; ส่งซ้ำด้วย key/revision/body เดิมหลัง response loss |
+| `scr/services/onlineBattleRuntime.js` | ใช้ kernel เดียวกับ Server, ส่งคำสั่งเป็นช่วง, วาดด้วย renderer เดิมผ่านสำเนา graph; visual RNG/UI ไม่เปลี่ยน state ใน kernel |
+| `zbVStwpre/server/battleVerification.js` ใน [repository ผู้ดูแลแยกต่างหาก](https://github.com/thanawutmalirum29-creator/zbVStwpre) | เครื่องมือ staging ใช้ independent owner session, fixture ตายตัว และตาราง `admin_battle_verification_runs`; ไม่ใช่ UI/route ของเกมผู้เล่น |
+
+RNG ของ loot ไม่เผยใน response และแยกจาก combat seed การให้ EXP, เงิน, blueprint, milestone, modules, supplies, prestige multiplier และรางวัล Challenge ยังคงเรียกสูตรเดิมผ่าน `createGameService` ตัวช่วย `applyVerifiedBattleProgress` อยู่บน service object ภายใน ไม่มีใน public command allowlist
+
+การเปลี่ยนบัญชีและ Legacy ยังแยกกัน ไม่มีการนำชื่อ เงิน หรือ inventory จาก localStorage มาเพิ่มให้บัญชีออนไลน์ ระหว่างมี active battle คำสั่งเศรษฐกิจใหม่ถูกปฏิเสธทั้งใน application guard และ SQL commit eligibility; receipt ของคำสั่งที่เคยสำเร็จยังอ่านคืนได้
+
+### หลักฐานและข้อจำกัดของชุดทดสอบใหม่
+
+คำสั่งที่ทำซ้ำได้:
+
+```sh
+node scripts/build-battle-kernel.mjs
+node --test tests/authoritative-battle.test.js tests/online-battle-client.test.js
+```
+
+เครื่องมือ `devtools/authoritative-battle-benchmark.mjs` ย้ายไป repository `zbVStwpre` แล้ว รันจาก repository ผู้ดูแลหลัง build snapshot ที่ pin ไว้; ผล local CPU เดิมที่อ้างด้านล่างเป็นหลักฐานประวัติ ไม่ใช่ผล invocation ของ Cloudflare
+
+ชุดทดสอบใหม่ตรวจทุก tower type แบบสลับ instance/JSON restore, replay input, active-play deadline รวม 2x, economy batch เทียบกับ kill/heartbeat เดิม, starter wave ที่เครื่องจำลองผ่านจริง, concurrent service isolation, real D1 idempotency/ownership/recovery, client response loss และการแยก Legacy bytes ชุด browser อยู่ใน `tests/authoritative-battle.spec.js` และใช้ authenticated fixture เฉพาะใน test; ไม่ได้เพิ่ม bypass เข้า Worker จริง การทดสอบ account provider/content signature มีชุดแยกต่างหาก
+
+ผลตรวจล่าสุดใน worktree Alpha: **13/13 Node tests ใหม่ผ่าน** รวม transaction rollback, session ถูกเพิกถอนระหว่าง commit, pruning ที่ 512 receipts, per-admin cap เมื่อเริ่มพร้อมกัน และการเปลี่ยนบัญชีระหว่างคำสั่งค้าง ส่วน **2/2 browser tests ผ่าน** บน Chromium desktop และ viewport มือถือ (16.5 และ 15.6 วินาที) ตรวจภาพเกมจริง, เปลี่ยนโหมดเล็งผ่าน UI, checkpoint response loss/retry และ Legacy bytes ไม่เปลี่ยน ชุด browser นี้จำลองเฉพาะ bootstrap/provider boundary เพื่อแยกทดสอบ combat; ไม่ใช่ผล Google/GitHub จริงหรือ Cloudflare production
+
+หลักฐานนี้ยัง **ไม่ครอบคลุมทุกชุดผสม** ของ tower/module/research/skin/condition/challenge และยังไม่พิสูจน์ WebKit/Safari หรือ browser ทุกเวอร์ชัน การใช้คลาสและสูตรเดียวกันลดความเสี่ยง แต่ไม่ทดแทน golden fixtures ของทุกกลไก รวมถึง simultaneous last enemy/last tower, brute poison, reconstruction, rewind, firewall, projectile overshoot และ timed settlement
+
+### ผล CPU ของ implementation ใหม่ในเครื่อง
+
+ข้อมูลดิบ: [authoritative-battle-local-cpu.json](validation/authoritative-battle-local-cpu.json)
+
+การวัดใช้ `process.cpuUsage()` ของ Node v24.24.0 รวม replay, economy และการ serialize ผล ไม่รวม HTTP/auth/D1 และ **ไม่ใช่ CPU ที่ Cloudflare คิดจริง** แต่ละ scenario อุ่นเครื่องหนึ่งรอบแล้วเก็บอีกสองรอบ ทีมใช้เลเวลสูงสุดที่มีใน catalog ไม่มี upper-stat envelope เพิ่มพลัง สถานการณ์ทั้งหกจบด้วยการจำลองจริง
+
+| Scenario | P99 ที่ 30 ticks (ms) | P99 ที่ 60 ticks (ms) | P99 ที่ 120 ticks (ms) |
+|---|---:|---:|---:|
+| Starter wave 1 | 6.183 | 3.261 | 2.674 |
+| Mixed wave 50 | 12.426 | 4.656 | 6.699 |
+| Mixed wave 140 | 11.097 | 9.722 | 21.613 |
+| Mixed wave 1010 | 17.424 | 20.386 | 18.158 |
+| Elemental wave 140 | 7.317 | 8.402 | 11.517 |
+| Speedrun level 20 | 3.005 | 3.145 | 7.460 |
+
+JSON ที่ persist ในการวัดมีขนาดสูงสุดประมาณ 15–78 KB ตาม scenario ความผันผวนของ JIT/GC และเครื่องทำให้ลดจำนวน ticks แล้ว P99 ไม่จำเป็นต้องลดตามสัดส่วน ผลนี้ยังไม่พอสำหรับการเปิดเล่นบน Workers Free
+
+### เครื่องมือวัด Staging ของเจ้าของ
+
+เครื่องมืออยู่ที่ origin ผู้ดูแล `https://zombiesvstowers-admin-staging.thanawutmalirum29.workers.dev` ใน repository `zbVStwpre` ต้องใช้ `ENVIRONMENT=staging` และ independent owner session ของ control Worker ซึ่งให้ `auth.isAdmin === true` ไม่ใช้ session ผู้เล่นหรือคอลัมน์ role เก่าในฐานข้อมูล ไม่มีเครื่องมือผู้ดูแลใน bundle ของเกม และ Production ไม่เปิด harness นี้ ไม่มีช่องรับ seed, ทีม, HP, kills, rewards หรือผลที่ Client อ้าง
+
+- `GET /api/admin/battle-verification` แสดง scenario ที่ตายตัวและขอบเขตเครื่องมือ
+- `POST /api/admin/battle-verification/start` รับ `{scenario,idempotencyKey}`
+- `POST /api/admin/battle-verification/step` รับ `{runId,sequence,ticks,idempotencyKey}` โดย ticks เป็น 30, 60 หรือ 120
+
+เครื่องมือนี้จำกัด 500 คำขอต่อวันและไม่เกิน 12 รอบต่อ admin ต่อวัน เก็บ record 24 ชั่วโมง การ retry ของ step ล่าสุดใช้ key/body เดิม ข้อมูลอยู่ในตารางทดสอบแยก ไม่มี transaction ที่เพิ่มเงินบัญชีจริง ไม่มีอันดับหรือเศรษฐกิจจริงเปลี่ยน
+
+`measurements.wallMs` เริ่มจับเวลาภายใน route หลัง middleware และรวมเวลารอ D1 ของ route ส่วน `cpuMs` จงใจเป็น `null` ต้องใช้ CPU ของ invocation ที่ Cloudflare รายงาน ค่า `rowsRead`/`rowsWritten` เป็น D1 meta จริงของ query/batch ภายใน harness รวม run record, quota และ active-session SQL predicates ใน batch แต่ **ไม่รวม query ของ auth/session/settings middleware ก่อนเข้า route และไม่รวม reward/ranking transaction ของผู้เล่น** จึงต้องวัดเส้นทางเต็มแยกกันก่อนสรุปค่าใช้จ่าย
+
+### ผล Cloudflare Staging จริง — 11 ธันวาคม 2026
+
+วัดบน `zombiesvstowers-admin-staging`, Cloudflare version prefix `cb70ae0c`, admin commit prefix `2d694f` ใช้ authority source `9dd146fd58adb4b1c8dd4068b7119fbdd5041899` และ snapshot `online-alpha-content-1` โดย kernel hash คือ `56704945dd2ea5cd21b10f968528a63fe0cc02d3a96faeb85642dcba38054ae1`
+
+JSON ที่ดาวน์โหลดจริงเวลา `2026-12-11T15:02:54.301Z` มี **14 samples จาก 2 runs**: starter start + 60-tick checkpoint หนึ่งครั้ง และ mixed_1010 start + 120-tick checkpoint 11 ครั้ง ถึง tick 1,320 ทั้งสอง run ยังเป็น `ongoing` ไม่มี terminal settlement และไม่มีการจ่ายรางวัลผู้เล่น รวมเป็น 2 starts + 12 steps ไม่ใช่ 14 เวฟที่ทดสอบจบ
+
+Cloudflare Dashboard ในช่วง `14:59–15:03 UTC` แสดง **15 invocations สำเร็จ / 0 errors**: GET metadata 1 รายการ และ POST 14 รายการ ตัวเลข CPU/wall ถอดจาก UI จริงโดยเจ้าของงาน; ไม่ใช่ CPU ที่ประมาณจาก wall หรือ Node ค่า GET metadata เป็น CPU 2 ms / wall 477 ms และแยกออกจากตาราง POST ด้านล่าง
+
+| ตัววัดของ POST 14 รายการ | ต่ำสุด–สูงสุด | P50 | P95 | P99 |
+|---|---:|---:|---:|---:|
+| Cloudflare CPU ทั้ง invocation (ms) | 12–42 | 18.50 | 41.35 | 41.87 |
+| Cloudflare wall ทั้ง invocation (ms) | 1,193–1,608 | 1,433.50 | 1,524.15 | 1,591.23 |
+| Harness route wall (ms) | 714–1,120 | 936.00 | 1,039.40 | 1,103.88 |
+
+Percentile ใช้ linear interpolation แบบ Hyndman–Fan type 7: เรียง n ค่าแล้วใช้ตำแหน่ง zero-based `(n−1)×p` ค่า P50 เป็น median ปกติ ตัวเลขทศนิยมเกิดจาก interpolation; UI ต้นทางแสดง integer ms **เป็น descriptive percentile ของตัวอย่างเล็กชุดนี้ ไม่ใช่ P95/P99 ที่รับรอง Production หรือจำนวนผู้เล่น**
+
+เฉพาะ checkpoint 12 รายการมี CPU P50/P95/P99 = **19.50 / 41.45 / 41.89 ms** ช่วง 12–42 ms โดย starter 60 ticks วัดเพียงครั้งเดียวได้ 12 ms ส่วน mixed_1010 120 ticks 11 ครั้งได้ 15–42 ms ยังใช้เปรียบเทียบผลของ tick size ไม่ได้เพราะเป็นคนละ scenario และจำนวนตัวอย่างไม่สมดุล
+
+D1 ภายใน harness รวม **126 rows read / 36 rows written**: starts สองรายการรวม 18/12 และ steps 12 รายการรวม 108/24 ทุก step ในชุดนี้เป็น 9 reads / 2 writes ตัวเลขนี้ **ไม่ใช่ต้นทุน checkpoint ของผู้เล่นจริง** เพราะไม่รวม middleware และ production reward transaction ขนาด serialized kernel snapshot ที่วัดทุก sample อยู่ที่ 4,693–54,790 bytes; ไม่ใช่ขนาดฐานข้อมูลที่เก็บรวมทั้งหมด
+
+การจับคู่แต่ละ POST กับ sample ใช้ลำดับเวลาและ action ที่สังเกต ไม่มี common invocation ID ในไฟล์ จึงเป็น order-based association; aggregate ของ POST ทั้งหมดไม่ขึ้นกับการจับคู่รายแถว เวลาของ Cloudflare เป็นทั้ง invocation ขณะที่เวลา harness เป็นเฉพาะ route ไม่ได้นำผลต่างไปเรียกว่า middleware CPU
+
+**ผลตัดสินยังปิด gate:** POST ทั้ง 14 รายการสูงกว่าเป้าหมาย [Workers Free 10 ms CPU ต่อ HTTP request](https://developers.cloudflare.com/workers/platform/limits/) หรือ 1.2–4.2 เท่า การที่คำขอสำเร็จในชุดเล็กไม่รับรองงบต่อเนื่อง Cloudflare ระบุว่าบาง isolate ยอมให้เกินได้เป็นครั้งคราว หลักฐานนี้ยังไม่ครอบคลุมทุก scenario, cold/warm, 2x, concurrency, retry, การจบเวฟ หรือ full reward transaction และการเปิด harness จาก browser ไม่ใช่การเทียบ browser simulation กับ Worker จึงไม่ใช่ parity proof
+
+เก็บไฟล์ต้นฉบับ, UI observations, analysis JSON และรายงานแยกไว้ให้เจ้าของภายใต้ชื่อ `zvt-staging-battle-20261211-150254-*` โดยไม่ใส่ raw harness response หรือข้อมูลการยืนยันตัวตนลง repository สำเนา JSON ต้นฉบับมี 38,815 bytes และ SHA-256 `0a595c8d1e16ba973f8dc79fb815b53a9a13d64bf56ea2d90e62b3c6decf27ed` ไม่มีการเปลี่ยน `BATTLE_VERIFICATION.available=false`, `BATTLES_ENABLED=false` หรือ `LEADERBOARD_ENABLED=false` จากผลวัดนี้
+
+### โควตาและเงื่อนไขเปิดจริง
+
+ค่าปัจจุบันจำกัด checkpoint/การเปลี่ยน battle รวม 5,000 ครั้งต่อวันทั้งเกม และ reserve recovery แยก 500 ครั้ง ไม่ใช่สัญญารองรับผู้เล่นจำนวนใด การส่ง 120 ticks เท่ากับประมาณหนึ่งคำขอต่อสองวินาทีที่ 1x หรือหนึ่งวินาทีที่ 2x; ไม่มี per-kill request และไม่มี heartbeat ที่เพิ่มเงิน การพัก/ซ่อนหน้าจอไม่จำลองต่อและไม่กินเวลาภารกิจ
+
+ต้องตรวจ actual indexed D1 writes, analytics/auth/cleanup overhead, storage retention และ peak concurrency ด้วย โดยถ้าใช้ chunk 30/60 ticks ต้องปรับทั้ง request budget และ per-player rate limit ให้สอดคล้องก่อนเปิด ไม่ใช่เปลี่ยน ticks อย่างเดียว
+
+ใน real local D1 ของ regression หลังเพิ่ม index สำหรับ transaction FK วัดได้: start 20 writes, checkpoint ปกติ 13, checkpoint ที่ prune receipt เก่า 14, resume 15, terminal checkpoint พร้อม ranking 15 และ duplicate receipt 0 writes จำนวน read ของ action ใน fixture อยู่ประมาณ 17–31 rows ตัวเลขนี้เป็น metadata ของ D1 emulator; ต้องวัด Cloudflare จริงอีกครั้ง โดย 5,000 checkpoints ที่ระดับ 14 writes ก็ใช้ประมาณ 70,000 writes ก่อนบวก login/คำสั่งอื่น/recovery/cleanup แล้ว
+
+Receipt จำกัด 512 รายการต่อบัญชีด้วยเงื่อนไข revision ใน batch เดียว; key ที่เก่ากว่าขอบเขตนี้ไม่สามารถชำระซ้ำได้เพราะยังส่ง expectedRevision เก่า Ranking เก็บ identifier และ compact proof ของผลที่ Server ตรวจแล้วในตัว record จึงไม่หายเมื่อ cleanup ลบ snapshot ต่อสู้ขนาดใหญ่
+
+เงื่อนไขที่ยังไม่ผ่านสำหรับเปิด public battle:
+
+1. หลักฐาน browser/Worker replay parity ที่ครอบคลุมกติกา/skin/module/condition/challenge ตามเกมจริงและใช้ content รุ่นเดียวกัน
+2. ผล Cloudflare staging CPU, D1 และ error rate รวม cold/warm/late-wave/2x ที่อยู่ในงบจริง; ไม่ใช้ตัวเลข Node แทน
+3. Adversarial และ concurrency tests ครอบคลุม loss/retreat/timeout, duplicate terminal settlement, revoked sessions, cross-device CAS และการเปลี่ยนบัญชี
+4. การตรวจ migration/backup/rollback โดยเจ้าของ และการตั้งสวิตช์ทั้ง compiled evidence gate, environment และ DB settings โดยไม่ข้ามขั้น
+
+ส่วนด้านล่างเก็บข้อค้นพบและหลักฐานต้นแบบก่อน Alpha ไว้เป็นประวัติ ไม่ใช่สถานะว่าโค้ด replay ใหม่ยังไม่มี
 
 ## สิ่งที่ตรวจพบในเกมเดิม
 

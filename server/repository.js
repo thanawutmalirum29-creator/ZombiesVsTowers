@@ -1,5 +1,6 @@
 import { ApiError, requireValue } from './errors.js';
 import { STATE_SCHEMA_VERSION } from './config.js';
+import { accountExportState } from './statePrivacy.js';
 
 const DAY = 86400000;
 export const dayOf = now => new Date(now).toISOString().slice(0, 10);
@@ -35,7 +36,7 @@ export class Repository {
     requireValue(row, 'MIGRATION_REQUIRED', 'ยังไม่ได้ติดตั้งโครงสร้างฐานข้อมูล', 503);
     return { ...JSON.parse(row.value_json), revision: row.revision, updatedAt: row.updated_at };
   }
-  async createNonce({ nonceHash, csrfHash, addressKey, now }) {
+  async createNonce({ nonceHash, csrfHash, addressKey, now, oauth }) {
     const key = 'login:' + dayOf(now);
     const current = await this.first('SELECT count FROM quota_counters WHERE key=?', key);
     if ((current?.count || 0) >= 2000) throw new ApiError('LOGIN_BUDGET', 'จำนวนคำขอเข้าสู่ระบบประจำวันถึงขีดจำกัด กรุณากลับมาใหม่', 429);
@@ -50,36 +51,66 @@ export class Repository {
       this.statement(`INSERT INTO auth_nonces(nonce_hash,csrf_hash,address_key,created_at,expires_at)
         SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM quota_counters WHERE key=? AND last_event=?)`,
       nonceHash, csrfHash, addressKey, now, now + 300000, key, nonceHash),
+      ...(oauth ? [this.statement(`INSERT INTO oauth_requests(state_hash,binding_hash,code_verifier,redirect_uri,expires_at)
+        SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM auth_nonces WHERE nonce_hash=?)`,
+      nonceHash, csrfHash, oauth.codeVerifier, oauth.redirectUri, now + 300000, nonceHash)] : []),
     ]);
     if (!results[1].meta.changes) throw new ApiError('RATE_LIMITED', 'เข้าสู่ระบบถี่เกินไป กรุณารอสักครู่', 429);
   }
   readNonce(hash) { return this.first('SELECT csrf_hash, expires_at, consumed_by FROM auth_nonces WHERE nonce_hash=?', hash); }
 
-  async signIn({ nonceHash, tokenHash, subject, playerId, role, now, expiresAt, registrationAllowed, initialState, maxPlayers = 250 }) {
+  readOAuthState(hash) {
+    return this.first(`SELECT o.state_hash,o.binding_hash,o.code_verifier,o.redirect_uri,n.expires_at,n.consumed_by
+      FROM oauth_requests o JOIN auth_nonces n ON n.nonce_hash=o.state_hash WHERE o.state_hash=?`, hash);
+  }
+  async consumeOAuthState({ stateHash, bindingHash, tokenHash, now }) {
+    const result = await this.batch([
+      this.statement(`UPDATE auth_nonces SET consumed_by=? WHERE nonce_hash=? AND csrf_hash=?
+        AND consumed_by IS NULL AND expires_at>?`, tokenHash, stateHash, bindingHash, now),
+      // The winner keeps the verifier in its request-local memory. Retained
+      // database rows and backups no longer contain it after callback claim.
+      this.statement(`UPDATE oauth_requests SET code_verifier=NULL WHERE state_hash=?
+        AND EXISTS(SELECT 1 FROM auth_nonces WHERE nonce_hash=? AND consumed_by=?)`, stateHash, stateHash, tokenHash),
+    ]);
+    return result[0].meta.changes === 1;
+  }
+  completeOAuthResult(stateHash, tokenHash, result, now) {
+    return this.run(`UPDATE oauth_requests SET result_json=?,expires_at=? WHERE state_hash=?
+      AND EXISTS(SELECT 1 FROM auth_nonces WHERE nonce_hash=? AND consumed_by=?)`,
+    JSON.stringify(result), now + 300000, stateHash, stateHash, tokenHash);
+  }
+  async takeOAuthResult(bindingHash, now) {
+    const row = await this.first(`DELETE FROM oauth_requests WHERE binding_hash=? AND result_json IS NOT NULL
+      AND expires_at>? RETURNING result_json`, bindingHash, now);
+    return row ? JSON.parse(row.result_json) : null;
+  }
+
+  async signIn({ nonceHash, tokenHash, provider = 'google', subject, playerId, now, expiresAt, registrationAllowed, initialState, maxPlayers = 250 }) {
+    requireValue(['google', 'github'].includes(provider), 'INVALID_PROVIDER', 'ผู้ให้บริการบัญชีไม่ถูกต้อง', 400);
     const stateJson = JSON.stringify(initialState);
     const consumed = 'EXISTS(SELECT 1 FROM auth_nonces WHERE nonce_hash=? AND consumed_by=?)';
     const signupKey = 'signup:' + dayOf(now);
     await this.batch([
       this.statement('UPDATE auth_nonces SET consumed_by=? WHERE nonce_hash=? AND consumed_by IS NULL AND expires_at>?', tokenHash, nonceHash, now),
       this.statement(`INSERT INTO quota_counters(key,count,last_event,expires_at)
-        SELECT ?,1,?,? WHERE ${consumed} AND NOT EXISTS(SELECT 1 FROM auth_identities WHERE provider='google' AND subject=?)
-        AND (?=1 OR ?='admin') AND (?='admin' OR (SELECT COUNT(*) FROM players)<?)
-        ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event WHERE count<100 OR ?='admin'`,
-      signupKey, tokenHash, now + 90 * DAY, nonceHash, tokenHash, subject, registrationAllowed ? 1 : 0, role, role, maxPlayers, role),
-      this.statement(`INSERT INTO players(id,display_name,created_at,role)
-        SELECT ?,'Player',?,? WHERE ${consumed}
-        AND NOT EXISTS(SELECT 1 FROM auth_identities WHERE provider='google' AND subject=?)
+        SELECT ?,1,?,? WHERE ${consumed} AND NOT EXISTS(SELECT 1 FROM auth_identities WHERE provider=? AND subject=?)
+        AND ?=1 AND (SELECT COUNT(*) FROM players)<?
+        ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event WHERE count<100`,
+      signupKey, tokenHash, now + 90 * DAY, nonceHash, tokenHash, provider, subject, registrationAllowed ? 1 : 0, maxPlayers),
+      this.statement(`INSERT INTO players(id,display_name,created_at)
+        SELECT ?,'Player',? WHERE ${consumed}
+        AND NOT EXISTS(SELECT 1 FROM auth_identities WHERE provider=? AND subject=?)
         AND EXISTS(SELECT 1 FROM quota_counters WHERE key=? AND last_event=?)`,
-      playerId, now, role, nonceHash, tokenHash, subject, signupKey, tokenHash),
+      playerId, now, nonceHash, tokenHash, provider, subject, signupKey, tokenHash),
       this.statement(`INSERT INTO auth_identities(provider,subject,player_id,created_at)
-        SELECT 'google',?,?,? WHERE EXISTS(SELECT 1 FROM players WHERE id=?) AND ${consumed}`,
-      subject, playerId, now, playerId, nonceHash, tokenHash),
+        SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM players WHERE id=?) AND ${consumed}`,
+      provider, subject, playerId, now, playerId, nonceHash, tokenHash),
       this.statement(`INSERT INTO player_state(player_id,state_json,updated_at)
         SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM players WHERE id=?) AND ${consumed}`, playerId, stateJson, now, playerId, nonceHash, tokenHash),
       this.statement(`INSERT INTO sessions(token_hash,player_id,issued_at,expires_at)
         SELECT ?,p.id,?,? FROM auth_identities i JOIN players p ON p.id=i.player_id
-        WHERE i.provider='google' AND i.subject=? AND p.status='active' AND ${consumed}`,
-      tokenHash, now, expiresAt, subject, nonceHash, tokenHash),
+        WHERE i.provider=? AND i.subject=? AND p.status='active' AND ${consumed}`,
+      tokenHash, now, expiresAt, provider, subject, nonceHash, tokenHash),
       this.statement(`UPDATE sessions SET revoked_at=? WHERE token_hash IN (
         SELECT token_hash FROM sessions WHERE player_id=(SELECT player_id FROM sessions WHERE token_hash=?)
         AND token_hash!=? AND revoked_at IS NULL ORDER BY issued_at DESC, token_hash DESC LIMIT -1 OFFSET 4)`, now, tokenHash, tokenHash),
@@ -90,11 +121,15 @@ export class Repository {
     return this.readSession(tokenHash, now);
   }
 
-  readSession(hash, now) {
-    return this.first(`SELECT s.player_id,s.expires_at,p.display_name,p.role,
-      (SELECT subject FROM auth_identities WHERE player_id=p.id AND provider='google' LIMIT 1) AS google_subject
+  async readSession(hash, now) {
+    const session = await this.first(`SELECT s.player_id,s.expires_at,p.display_name,
+      (SELECT json_group_array(json_object('provider',provider,'subject',subject)) FROM auth_identities WHERE player_id=p.id) AS identities_json
       FROM sessions s JOIN players p ON p.id=s.player_id
       WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND p.status='active'`, hash, now);
+    if (!session) return null;
+    const identities = JSON.parse(session.identities_json);
+    delete session.identities_json;
+    return { ...session, identities };
   }
   revokeSession(auth, now, all = false) {
     return this.run(`UPDATE sessions SET revoked_at=? WHERE ${all ? 'player_id' : 'token_hash'}=? AND revoked_at IS NULL`, now, all ? auth.player_id : auth.tokenHash);
@@ -120,6 +155,7 @@ export class Repository {
       results = await this.batch([
         this.statement(`INSERT INTO transactions(id,player_id,idempotency_key,intent_hash,command,base_revision,result_revision,result_json,created_at)
           SELECT ?,player_id,?,?,?,?,revision+1,?,? FROM player_state WHERE player_id=? AND revision=?
+          AND NOT EXISTS(SELECT 1 FROM battle_sessions WHERE player_id=player_state.player_id AND status='active')
           AND EXISTS(SELECT 1 FROM sessions s JOIN players p ON p.id=s.player_id
             WHERE s.token_hash=? AND s.player_id=? AND s.revoked_at IS NULL AND s.expires_at>? AND p.status='active')
           AND (SELECT COUNT(*) FROM transactions WHERE player_id=? AND created_at>?) < 60`,
@@ -154,6 +190,8 @@ export class Repository {
       const current = await this.state(auth.player_id);
       if (current.revision !== expectedRevision) throw new ApiError('REVISION_CONFLICT', 'บัญชีเปลี่ยนจากอีกหน้าจอ กรุณาตรวจสอบข้อมูลล่าสุดแล้วลองใหม่', 409, { revision: current.revision });
       if (!(await this.readSession(auth.tokenHash, now))) throw new ApiError('SESSION_EXPIRED', 'เซสชันถูกเพิกถอนแล้ว', 401);
+      if (await this.first("SELECT id FROM battle_sessions WHERE player_id=? AND status='active'", auth.player_id))
+        throw new ApiError('BATTLE_ACTIVE', 'มีการต่อสู้ที่ยังไม่จบ กรุณากลับไปเล่นต่อหรือยุติก่อนจัดการบัญชี', 409);
       throw new ApiError('RATE_LIMITED', 'ทำรายการถี่เกินไป กรุณารอสักครู่', 429);
     }
     return { receipt: { id, intent_hash: intentHash, command, result_json: resultJson, result_revision: expectedRevision + 1, created_at: now }, replayed: false };
@@ -167,26 +205,21 @@ export class Repository {
       this.all('SELECT id,command,result_revision,result_json,created_at FROM transactions WHERE player_id=? ORDER BY created_at DESC LIMIT 1000', playerId),
       this.all('SELECT product_id,provider,provider_transaction_id,status,granted_at FROM purchase_entitlements WHERE player_id=?', playerId),
     ]);
-    return { format: 'zvt-account-export-v1', player, identities, ...state, transactions, entitlements,
-      note: 'Personal export is not an import authorization. Full database backups use D1 export/Time Travel.' };
+    return { format: 'zvt-account-export-v1', player, identities, ...state, state: accountExportState(state.state), transactions, entitlements,
+      note: 'Personal export is not an import authorization. Unclaimed battle reward rolls are omitted; earned rewards and progress are retained. Full database backups use D1 export/Time Travel.' };
   }
   async deleteAccount(auth, now) {
     // No active purchases exist in this release. Add legal retention handling
     // before enabling money; do not silently retain deleted authentication IDs.
-    const operation = crypto.randomUUID();
-    const guard = 'EXISTS(SELECT 1 FROM admin_audit_logs WHERE id=?)';
-    const results = await this.batch([
-      this.statement(`INSERT INTO admin_audit_logs(id,action,details_json,created_at) SELECT ?,'account_deleted','{}',? WHERE ${activeSessionSql}`,
-        operation, now, ...activeSessionArgs(auth, now)),
-      this.statement(`UPDATE admin_audit_logs SET actor_id=NULL,target_id=NULL,details_json='{"redacted":true}' WHERE (actor_id=? OR target_id=?) AND ${guard}`, auth.player_id, auth.player_id, operation),
-      this.statement(`DELETE FROM players WHERE id=? AND ${guard}`, auth.player_id, operation),
-    ]);
-    requireValue(results[0].meta.changes === 1, 'SESSION_EXPIRED', 'เซสชันถูกเพิกถอนก่อนบันทึกคำขอลบ', 401);
+    const result = await this.first(`DELETE FROM players WHERE id=? AND ${activeSessionSql} RETURNING id`,
+      auth.player_id, ...activeSessionArgs(auth, now));
+    requireValue(result?.id === auth.player_id, 'SESSION_EXPIRED', 'เซสชันถูกเพิกถอนก่อนบันทึกคำขอลบ', 401);
   }
 
   async purgeExpired(now) {
     // Bounded maintenance: avoid full scans and unbounded daily write spikes.
     const plans = [
+      ['oauth_requests', 'state_hash', 'expires_at', now],
       ['auth_nonces', 'nonce_hash', 'expires_at', now - DAY],
       ['sessions', 'token_hash', 'expires_at', now - DAY],
       ['transactions', 'id', 'created_at', now - 30 * DAY],

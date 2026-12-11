@@ -28,7 +28,7 @@ test("reloading while the startup module is pending cannot start the obsolete do
   })));
   await page.reload();
   await expect(page.locator("#deployBtn")).toBeEnabled();
-  await expect(page.locator(".boot-error")).toHaveCount(0);
+  await expect(page.locator("#contentGate")).toBeHidden();
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem("tvz_local_player")));
   expect([save.name, save.wave, save.money, save.diamonds]).toEqual(["Reload survivor", 34, 4321, 85]);
   expect(errors).toEqual([]);
@@ -62,7 +62,7 @@ test("reloading during the manifest request cancels startup and preserves the ne
     await page.reload();
     release();
     await expect(page.locator("#deployBtn")).toBeEnabled();
-    await expect(page.locator(".boot-error")).toHaveCount(0);
+    await expect(page.locator("#contentGate")).toBeHidden();
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem("tvz_local_player")));
     expect([save.name, save.wave, save.money, save.diamonds]).toEqual(["Manifest survivor", 34, 4321, 85]);
     expect(errors).toEqual([]);
@@ -78,11 +78,12 @@ test("a live manifest failure stays visible and the retry action recovers startu
     return route.continue();
   });
   await page.goto("/");
-  await expect(page.locator(".boot-error")).toContainText("Cannot load zombie attack manifest");
+  await expect(page.locator("#contentGate")).toBeVisible();
+  await expect(page.locator("#contentMessage")).toContainText("Cannot load zombie attack manifest");
   await expect(page.locator("#deployBtn")).toBeDisabled();
-  await page.locator(".boot-error").getByRole("button", { name: "ลองอีกครั้ง" }).click();
+  await page.locator("#contentRetry").click();
   await expect(page.locator("#deployBtn")).toBeEnabled();
-  await expect(page.locator(".boot-error")).toHaveCount(0);
+  await expect(page.locator("#contentGate")).toBeHidden();
   expect(requests).toBe(2);
   expect(errors).toEqual([]);
 });

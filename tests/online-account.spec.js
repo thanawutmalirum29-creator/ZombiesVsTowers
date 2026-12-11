@@ -1,11 +1,41 @@
-import { test, expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
 import { createGameService } from "../scr/systems/gameService.js";
+import { readFile } from "node:fs/promises";
+import { createOnlineHttpFixture } from "./helpers/online-http-fixture.mjs";
+
+const test = base.extend({
+  onlineApi: async ({ baseURL }, use) => {
+    let fixture;
+    try {
+      await use(async handler => {
+        if (fixture) throw Error("Create only one local online API per test");
+        fixture = await createOnlineHttpFixture(baseURL, handler);
+        return fixture;
+      });
+    } finally { await fixture?.close(); }
+  },
+});
 
 const config = { environment: "staging", onlineEnabled: true, configured: true, googleClientId: "test-client",
+  authProviders: { google: true, github: false },
   turnstileSiteKey: "test-site", features: { battles: false, leaderboard: false, purchases: false }, ads: { mode: "OFF" } };
 const json = (route, value, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(value) });
+async function signedContentStatus() {
+  // The real production-pinned signature is used. Only API state is mocked here.
+  const { manifest } = JSON.parse(await readFile(new URL("../content/manifest.json", import.meta.url), "utf8"));
+  return { ok: true, onlineEnabled: true, configured: true, maintenance: false, appMinVersion: manifest.appBuildMin,
+    apiVersion: manifest.apiVersion, rulesetVersion: manifest.rulesetVersion, contentVersion: manifest.version,
+    contentManifestUrl: "/content/manifest.json", endpoints: { state: true, commands: true, battles: false, leaderboard: false } };
+}
+async function openVerifiedOnline(page, origin) {
+  test.setTimeout(60000);
+  await page.goto(origin + "/");
+  await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 20000 });
+  await page.locator("#contentDownload").click();
+  await expect(page.locator("#deployBtn")).toBeEnabled({ timeout: 30000 });
+}
 
-test("disabled online mode leaves the existing game and profile unchanged without loading providers", async ({ page }) => {
+test("offline play starts immediately and the profile opens account choices without loading providers", async ({ page }) => {
   const requests = [];
   page.on("request", request => requests.push(request.url()));
   await page.route("**/api/**", route => json(route, { ...config, onlineEnabled: false, configured: false }));
@@ -13,7 +43,13 @@ test("disabled online mode leaves the existing game and profile unchanged withou
   await expect(page.locator("#deployBtn")).toBeEnabled();
   await expect(page.locator("#accountPage")).toHaveCount(0);
   await page.getByRole("button", { name: "โปรไฟล์ผู้เล่น", exact: true }).click();
-  await expect(page.locator("#openAccountBtn")).toHaveCount(0);
+  await page.getByRole("button", { name: "บัญชีผู้เล่น", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "เข้าสู่เกม" })).toBeVisible();
+  await expect(page.locator(".login-google")).toBeHidden();
+  await expect(page.locator(".login-github")).toBeHidden();
+  await expect(page.getByRole("button", { name: "เล่นเซฟในเครื่อง", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "ปิด", exact: true }).click();
+  await expect(page.locator("#openAccountBtn")).toBeFocused();
   expect(requests.filter(url => /accounts\.google|challenges\.cloudflare/.test(url))).toEqual([]);
   expect(requests.filter(url => /\/api\//.test(url))).toHaveLength(1);
 });
@@ -24,7 +60,7 @@ test("online welcome requires an explicit choice and can open legacy play on a n
   await page.route("**/api/config", route => json(route, config));
   await page.setViewportSize({ width: 280, height: 520 });
   await page.goto("/");
-  await expect(page.getByRole("dialog", { name: "Zombies vs Towers" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "เข้าสู่เกม" })).toBeVisible();
   await expect(page.locator("#deployBtn")).toBeDisabled();
   const overflow = await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth);
   expect(overflow).toBe(false);
@@ -38,20 +74,25 @@ test("online welcome requires an explicit choice and can open legacy play on a n
 test("a remembered online account fails closed during an outage until legacy is explicitly chosen", async ({ page }) => {
   const original = JSON.stringify({ money: 777, diamonds: 3, name: "Original" });
   await page.addInitScript(raw => {
-    localStorage.setItem("tvz_play_mode", "online");
+    if (!localStorage.getItem("tvz_play_mode")) localStorage.setItem("tvz_play_mode", "online");
     localStorage.setItem("tvz_local_player", raw);
   }, original);
   await page.route("**/api/config", route => json(route, { error: { code: "MAINTENANCE", message: "กำลังดูแลระบบ" } }, 503));
+  await page.route("**/api/status", route => json(route, { ok: true, onlineEnabled: false, configured: false, maintenance: true }));
   await page.goto("/");
-  await expect(page.locator("#accountPage")).toContainText("กำลังดูแลระบบ");
+  await expect(page.locator("#contentGate")).toContainText("Online Alpha ยังไม่พร้อมให้บริการ");
   await expect(page.locator("#deployBtn")).toBeDisabled();
   expect(await page.evaluate(() => localStorage.getItem("tvz_local_player"))).toBe(original);
-  await page.getByRole("button", { name: "เล่นเซฟในเครื่อง", exact: true }).click();
+  await page.locator("#contentLegacy").click();
   await expect(page.locator("#deployBtn")).toBeEnabled();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tvz_local_player")).money)).toBe(777);
 });
 
-test("signed-in play uses server state, keeps legacy bytes intact, and sends versioned name changes", async ({ page }) => {
+test("signed-in play uses server state, keeps legacy bytes intact, and sends versioned name changes", async ({ page, onlineApi }) => {
+  const providerRequests = [];
+  page.on("request", request => {
+    if (/accounts\.google|challenges\.cloudflare/.test(request.url())) providerRequests.push(request.url());
+  });
   const original = {
     tvz_local_player: JSON.stringify({ name: "Legacy", money: 999999, diamonds: 99999 }),
     tvz_fullsave: "original mirror bytes",
@@ -69,13 +110,19 @@ test("signed-in play uses server state, keeps legacy bytes intact, and sends ver
   }, original);
   const service = createGameService({ playerId: "online-player", authoritative: true });
   await service.api.renamePlayer("Cloud");
-  let revision = 0, authenticated = true;
+  let revision = 0, authenticated = true, unauthenticatedSessionChecks = 0;
   const commands = [];
-  await page.route("**/api/**", async route => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
+    if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, config);
-    if (path === "/api/auth/session") return json(route, authenticated ?
-      { authenticated: true, player: { id: "online-player", name: "Cloud", role: "player" }, csrfToken: "csrf-online" } : { authenticated: false });
+    if (path === "/api/auth/session") {
+      if (!authenticated) unauthenticatedSessionChecks++;
+      return json(route, authenticated ?
+        { authenticated: true, player: { id: "online-player", name: "Cloud", role: "player" }, csrfToken: "csrf-online" } : { authenticated: false });
+    }
+    if (path === "/api/events") return json(route, { events: [], serverTime: Date.now() });
     expect(request.headers()["x-player-id"]).toBe("online-player");
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision, playerId: "online-player" });
     if (path === "/api/query") return json(route, { result: { quests: [] } });
@@ -91,8 +138,12 @@ test("signed-in play uses server state, keeps legacy bytes intact, and sends ver
     if (path === "/api/auth/logout") { authenticated = false; return json(route, { ok: true }); }
     return json(route, { error: { code: "NOT_FOUND", message: "unexpected request" } }, 404);
   });
-  await page.goto("/");
-  await expect(page.locator("#deployBtn")).toBeEnabled();
+  await openVerifiedOnline(page, backend.origin);
+  // This scenario performs two complete signed-content startups: first login
+  // and the reload after logout. Each startup retains its own bounded wait.
+  test.setTimeout(90000);
+  expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  expect(backend.requests.filter(request => request.path === "/api/status").length).toBeGreaterThanOrEqual(2);
   await page.getByRole("button", { name: "โปรไฟล์ผู้เล่น", exact: true }).click();
   await expect(page.locator("#profileNameDisplay")).toHaveText("Cloud");
   await page.locator("#editNameBtn").click();
@@ -109,7 +160,18 @@ test("signed-in play uses server state, keeps legacy bytes intact, and sends ver
   await page.locator("#closeLeaderboardBtn").click();
   await page.locator("#openAccountBtn").click();
   await page.getByRole("button", { name: "ออกจากระบบ", exact: true }).click();
+  // A cached release is re-hashed and pinned before account initialization.
+  // Wait for that real startup, as above, before inspecting provider choices.
+  await expect(page.getByRole("dialog", { name: "เข้าสู่เกม", exact: true })).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("#contentGate")).toBeHidden();
+  await expect(page.locator("#deployBtn")).toBeDisabled();
+  expect(unauthenticatedSessionChecks).toBeGreaterThan(0);
+  expect(await page.evaluate(async () => ({
+    controlled: Boolean(navigator.serviceWorker.controller),
+    session: (await import("/scr/services/onlineTransport.js")).online.session,
+  }))).toEqual({ controlled: true, session: null });
   await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true })).toBeVisible();
+  expect(providerRequests).toEqual([]);
   expect(await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])), Object.keys(original))).toEqual(original);
 });
 
@@ -133,7 +195,7 @@ test("leaderboard names render as text and own-row highlighting uses player IDs"
   expect(await page.evaluate(() => window.nameInjected)).toBeUndefined();
 });
 
-test("staging test ads require opt-in, keep normal rewards, and recover cleanly from no-fill", async ({ page }) => {
+test("staging test ads require opt-in, keep normal rewards, and recover cleanly from no-fill", async ({ page, onlineApi }) => {
   await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
   const ads = { mode: "TEST", provider: "mock", dailyLimit: 3, placements: {
     daily_reward_bonus: true, shop_free_reward: true, wave_reward_bonus: true, return_to_base: false,
@@ -142,10 +204,13 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
   let revision = 0;
   const claims = [], providers = [];
   page.on("request", request => { if (/googlesyndication/.test(request.url())) providers.push(request.url()); });
-  await page.route("**/api/**", async route => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
+    if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, { ...config, ads });
     if (path === "/api/auth/session") return json(route, { authenticated: true, player: { id: "test-ads-player", name: "Tester" }, csrfToken: "csrf-test" });
+    if (path === "/api/events") return json(route, { events: [], serverTime: Date.now() });
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision, playerId: "test-ads-player" });
     if (path === "/api/commands") {
       const body = request.postDataJSON();
@@ -160,8 +225,7 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
     if (path === "/api/analytics") return json(route, { accepted: true });
     return json(route, { result: {} });
   });
-  await page.goto("/");
-  await expect(page.locator("#deployBtn")).toBeEnabled();
+  await openVerifiedOnline(page, backend.origin);
   await page.locator("#dailyGift").click();
   await expect(page.locator('[data-ad-placement="daily_reward_bonus"]')).toHaveCount(0);
   await page.locator("#dailyRewardClaimBtn").click();
@@ -194,19 +258,384 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
   expect(claims.map(claim => claim.placementId)).toEqual(["daily_reward_bonus", "shop_free_reward"]);
 });
 
-test("production cannot render mock ad placements even when its supplied config requests TEST", async ({ page }) => {
+test("production cannot render mock ad placements even when its supplied config requests TEST", async ({ page, onlineApi }) => {
   await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
   const service = createGameService({ playerId: "production-player", authoritative: true });
-  await page.route("**/api/**", async route => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(async route => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, { ...config, environment: "production",
       ads: { mode: "TEST", provider: "mock", placements: { shop_free_reward: true } } });
     if (path === "/api/auth/session") return json(route, { authenticated: true, player: { id: "production-player", name: "Production" }, csrfToken: "csrf" });
+    if (path === "/api/events") return json(route, { events: [], serverTime: Date.now() });
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision: 0, playerId: "production-player" });
     return json(route, {});
   });
-  await page.goto("/");
-  await expect(page.locator("#deployBtn")).toBeEnabled();
+  await openVerifiedOnline(page, backend.origin);
   await page.locator("#workshopBtn").click();
   await expect(page.locator("[data-ad-placement]")).toHaveCount(0);
+});
+
+const githubOnlyConfig = { ...config, googleClientId: "", authProviders: { github: true, google: false }, accountLinking: false };
+const fakeTurnstile = `window.turnstile = {
+  render: (target, options) => {
+    const box = document.createElement('div');
+    box.style.width = options.size === 'compact' ? '150px' : '300px';
+    box.style.height = options.size === 'compact' ? '140px' : '65px';
+    target.append(box);
+    setTimeout(() => options.callback('unit-turnstile'), 0); return 1;
+  },
+  remove: () => {}, reset: () => {}
+};`;
+async function openAccountHarness(page, suffix = "") {
+  // The actual account modules are exercised independently from the content
+  // bootstrap. Every provider/API response in these tests is a local fixture.
+  await page.goto("/privacy.html" + suffix);
+  await page.evaluate(() => {
+    window.accountInitialization = import("/scr/ui/accountUI.js").then(module => module.initializeAccount());
+    window.accountInitialization.then(() => { window.accountReady = true; }, error => { window.accountInitError = error.message; });
+  });
+}
+
+test("GitHub account UI hides unconfigured Google and only starts OAuth after the player confirms", async ({ page }) => {
+  const providerRequests = [], starts = [];
+  page.on("request", request => { if (/accounts\.google|challenges\.cloudflare|github\.com/.test(request.url())) providerRequests.push(request.url()); });
+  await page.route("**/api/config", route => json(route, githubOnlyConfig));
+  await page.route("**/api/auth/session", route => json(route, { authenticated: false }));
+  await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", route => route.fulfill({ contentType: "application/javascript", body: fakeTurnstile }));
+  await page.route("**/api/auth/github/start", route => {
+    starts.push(route.request().postDataJSON());
+    return json(route, { authorizationUrl: "https://github.com/login/oauth/authorize?client_id=unit&scope=&state=unit-state&code_challenge=unit-challenge&code_challenge_method=S256", expiresAt: Date.now() + 300000 });
+  });
+  await page.route("https://github.com/login/oauth/authorize**", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Unit provider fixture</title>Mock GitHub page; no external authorization performed." }));
+  await page.setViewportSize({ width: 280, height: 520 });
+  await openAccountHarness(page);
+  await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true })).toBeVisible();
+  await expect(page.locator(".login-google")).toBeHidden();
+  await expect(page.locator("#loginAvailability")).toContainText("GitHub · Google ยังไม่เปิด");
+  expect(providerRequests).toEqual([]);
+  expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
+  await page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true }).click();
+  await expect(page.getByRole("button", { name: "ดำเนินการด้วย GitHub", exact: true })).toBeEnabled();
+  expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
+  expect(starts).toEqual([]);
+  await page.getByRole("button", { name: "ดำเนินการด้วย GitHub", exact: true }).click();
+  await expect(page).toHaveURL(/^https:\/\/github\.com\/login\/oauth\/authorize\?/);
+  expect(starts).toEqual([{ turnstileToken: "unit-turnstile" }]);
+  expect(providerRequests.some(url => url.includes("accounts.google"))).toBe(false);
+});
+
+test("GitHub callback cancellation and private beta identity render safely and remove callback markers", async ({ page }) => {
+  const injection = '<img src=x onerror="window.githubInjected=true">';
+  await page.route("**/api/config", route => json(route, githubOnlyConfig));
+  await page.route("**/api/auth/github/result", route => json(route, { authenticated: false, provider: "github", error: {
+    code: "BETA_ACCESS_REQUIRED", message: injection, status: 403, details: { provider: "github", subject: "100", identity: "github:100" },
+  } }));
+  await openAccountHarness(page, "?auth=github");
+  await expect(page.locator("#accountPage .account-status")).toContainText(injection);
+  await expect(page.locator("#accountPage .account-status code")).toHaveText("github:100");
+  await expect(page.getByRole("button", { name: "คัดลอกรหัสบัญชี", exact: true })).toBeVisible();
+  await expect(page.locator("#accountPage .account-status img")).toHaveCount(0);
+  expect(await page.evaluate(() => window.githubInjected)).toBeUndefined();
+  expect(new URL(page.url()).searchParams.has("auth")).toBe(false);
+  await page.route("**/api/auth/github/result", route => json(route, { authenticated: false, provider: "github", error: {
+    code: "OAUTH_CANCELLED", message: "ยกเลิกการเข้าสู่ระบบด้วย GitHub แล้ว", status: 401,
+  } }));
+  await openAccountHarness(page, "?auth=github");
+  await expect(page.locator("#accountPage")).toContainText("ยกเลิกการเข้าสู่ระบบด้วย GitHub แล้ว");
+  await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "เล่นเซฟในเครื่อง", exact: true })).toBeEnabled();
+});
+
+test("GitHub offline start keeps the user in the game with an explicit legacy choice", async ({ page }) => {
+  await page.route("**/api/config", route => json(route, githubOnlyConfig));
+  await page.route("**/api/auth/session", route => json(route, { authenticated: false }));
+  await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", route => route.fulfill({ contentType: "application/javascript", body: fakeTurnstile }));
+  await page.route("**/api/auth/github/start", route => route.abort("internetdisconnected"));
+  await openAccountHarness(page);
+  await page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true }).click();
+  await page.getByRole("button", { name: "ดำเนินการด้วย GitHub", exact: true }).click();
+  await expect(page.locator("#accountPage")).toContainText("เชื่อมต่อบัญชีออนไลน์ไม่ได้");
+  expect(new URL(page.url()).pathname).toBe("/privacy.html");
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBeNull();
+  await page.getByRole("button", { name: "เล่นเซฟในเครื่อง", exact: true }).click();
+  await expect(page.locator("#accountPage")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBe("legacy");
+});
+
+test("expired GitHub session asks for login and does not silently load a legacy account", async ({ page }) => {
+  await page.route("**/api/auth/session", route => json(route, { authenticated: false }));
+  await page.goto("/privacy.html");
+  await page.evaluate(async configuration => {
+    localStorage.setItem("tvz_local_player", "untouched legacy bytes");
+    const { online } = await import("/scr/services/onlineTransport.js");
+    online.config = configuration;
+    online.mode = "online";
+    online.session = { authenticated: true, player: { id: "expired-player", name: "Expired", providers: ["github"] }, csrfToken: "expired-csrf" };
+    const { openAccountPage } = await import("/scr/ui/accountUI.js");
+    openAccountPage();
+  }, githubOnlyConfig);
+  await expect(page.locator("#accountPage")).toContainText("หมดเวลาเข้าสู่ระบบ");
+  await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("tvz_local_player"))).toBe("untouched legacy bytes");
+  expect(await page.evaluate(async () => (await import("/scr/services/onlineTransport.js")).online.mode)).toBe("online");
+});
+
+test("successful GitHub return enters the verified content session and awaits account then battle synchronization", async ({ page }) => {
+  await page.route("**/api/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/config") return json(route, githubOnlyConfig);
+    if (path === "/api/auth/github/result") return json(route, { authenticated: true, provider: "github" });
+    if (path === "/api/auth/session") return json(route, { authenticated: true,
+      player: { id: "github-synchronized", name: "Initial", providers: ["github"] }, csrfToken: "unit-csrf" });
+    if (path === "/api/state") {
+      expect(route.request().headers()["x-player-id"]).toBe("github-synchronized");
+      return json(route, { playerId: "github-synchronized", revision: 4, state: { money: 100, playerData: { name: "ชื่อจากเซิร์ฟเวอร์" } } });
+    }
+    return json(route, { error: { code: "NOT_FOUND" } }, 404);
+  });
+  await page.goto("/privacy.html?auth=github");
+  const result = await page.evaluate(async () => {
+    const events = [];
+    let synchronize;
+    window.zvtContent = {
+      ensureOnlineReady: async () => { events.push("content-ready"); },
+      registerSynchronizer: handler => { synchronize = handler; },
+    };
+    const { online, registerOnlineSynchronizer } = await import("/scr/services/onlineTransport.js");
+    registerOnlineSynchronizer(async ({ transport }) => {
+      events.push("battle-after-revision-" + transport.revision);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      events.push("battle-ready");
+    });
+    await (await import("/scr/ui/accountUI.js")).initializeAccount();
+    events.push("authenticated-" + online.session.player.id);
+    await synchronize();
+    events.push("safe-to-resume");
+    return { events, mode: online.mode, name: online.session.player.name, preference: online.preference() };
+  });
+  expect(result.events).toEqual(["content-ready", "authenticated-github-synchronized", "battle-after-revision-4", "battle-ready", "safe-to-resume"]);
+  expect(result.mode).toBe("online");
+  expect(result.preference).toBe("online");
+  expect(result.name).toBe("ชื่อจากเซิร์ฟเวอร์");
+  await expect(page.locator("#accountPage")).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.has("auth")).toBe(false);
+});
+
+async function googleLoginApi(page, authenticated = false) {
+  const requests = { nonces: 0, submissions: [], sessions: 0 };
+  const player = { id: "google-fixture-player", name: "Fixture", providers: ["google"] };
+  await page.route("**/api/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/config") return json(route, config);
+    if (path === "/api/auth/session") {
+      requests.sessions++;
+      return json(route, authenticated ? { authenticated, player, csrfToken: "fixture-session-csrf" } : { authenticated: false });
+    }
+    if (path === "/api/auth/nonce") {
+      requests.nonces++;
+      return json(route, { nonce: "fixture-nonce-" + requests.nonces, csrfToken: "fixture-login-csrf", expiresAt: Date.now() + 300000 });
+    }
+    if (path === "/api/auth/google") {
+      requests.submissions.push(route.request().postDataJSON());
+      authenticated = true;
+      return json(route, { authenticated: true });
+    }
+    return json(route, { error: { code: "NOT_FOUND", message: "Unexpected test request" } }, 404);
+  });
+  return requests;
+}
+
+const fakeGoogle = `window.google = { accounts: { id: {
+  initialize(options) { window.googleOptions = options; },
+  renderButton(host) {
+    const choice = document.createElement('button');
+    choice.textContent = 'เลือกบัญชีทดสอบ';
+    choice.onclick = () => window.googleOptions.callback({ credential: 'fixture-credential' });
+    host.append(choice);
+  },
+  cancel() { window.googleCancelled = (window.googleCancelled || 0) + 1; }
+} } };`;
+async function googleLoginProviders(page) {
+  await page.route("https://accounts.google.com/gsi/client", route => route.fulfill({ contentType: "application/javascript", body: fakeGoogle }));
+  await page.route("https://challenges.cloudflare.com/turnstile/**", route => route.fulfill({
+    contentType: "application/javascript", body: `window.turnstile = {
+      render(host, options) { window.widgetOptions = options; return 'fixture-widget'; },
+      remove() { window.widgetOptions = null; }
+    };`,
+  }));
+}
+
+test("a remembered valid session resumes at startup without a nonce or identity provider", async ({ page }) => {
+  const requests = await googleLoginApi(page, true), providers = [];
+  await page.addInitScript(() => {
+    localStorage.setItem("tvz_play_mode", "online");
+    localStorage.setItem("tvz_local_player", "unchanged legacy bytes");
+  });
+  page.on("request", request => { if (/accounts\.google|challenges\.cloudflare/.test(request.url())) providers.push(request.url()); });
+  await openAccountHarness(page);
+  await page.waitForFunction(() => window.accountReady === true);
+  await expect(page.locator("#accountPage")).toHaveCount(0);
+  expect(requests).toEqual({ nonces: 0, submissions: [], sessions: 1 });
+  expect(providers).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem("tvz_local_player"))).toBe("unchanged legacy bytes");
+  expect(await page.evaluate(async () => (await import("/scr/services/onlineTransport.js")).online.mode)).toBe("online");
+});
+
+test("an explicit provider choice reuses a valid session before loading any provider SDK", async ({ page }) => {
+  const requests = await googleLoginApi(page, true), providers = [];
+  page.on("request", request => { if (/accounts\.google|challenges\.cloudflare/.test(request.url())) providers.push(request.url()); });
+  await openAccountHarness(page);
+  await page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true }).click();
+  await page.waitForFunction(() => window.accountReady === true);
+  await expect(page.locator("#accountPage")).toHaveCount(0);
+  expect(requests).toEqual({ nonces: 0, submissions: [], sessions: 1 });
+  expect(providers).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBe("online");
+});
+
+test("session outage retries stay available until the remembered account can resume", async ({ page }) => {
+  const requests = await googleLoginApi(page, true), providers = [];
+  page.on("request", request => { if (/accounts\.google|challenges\.cloudflare/.test(request.url())) providers.push(request.url()); });
+  await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
+  await page.route("**/api/auth/session", route => json(route, { error: { code: "MAINTENANCE", message: "กำลังดูแลระบบ" } }, 503), { times: 2 });
+  await openAccountHarness(page);
+  const retry = page.getByRole("button", { name: "ตรวจสอบการเชื่อมต่ออีกครั้ง", exact: true });
+  await expect(page.locator(".account-status")).toContainText("กำลังดูแลระบบ");
+  await retry.click();
+  await expect(retry).toBeEnabled();
+  await expect(retry).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBe("online");
+  await retry.click();
+  await page.waitForFunction(() => window.accountReady === true);
+  await expect(page.locator("#accountPage")).toHaveCount(0);
+  expect(requests).toEqual({ nonces: 0, submissions: [], sessions: 1 });
+  expect(providers).toEqual([]);
+});
+
+test("fresh Google login selects an account before Turnstile and retries an expired challenge only on demand", async ({ page }) => {
+  const requests = await googleLoginApi(page), challengeLoads = [];
+  await googleLoginProviders(page);
+  page.on("request", request => { if (request.url().includes("challenges.cloudflare.com")) challengeLoads.push(request.url()); });
+  await page.setViewportSize({ width: 280, height: 520 });
+  await openAccountHarness(page);
+  const signIn = page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true });
+  const choose = page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true });
+  await signIn.click();
+  await expect(choose).toBeVisible();
+  expect(challengeLoads).toEqual([]);
+  expect(await page.evaluate(() => ({ nonce: window.googleOptions.nonce, autoSelect: window.googleOptions.auto_select })))
+    .toEqual({ nonce: "fixture-nonce-1", autoSelect: false });
+  await choose.click();
+  await page.waitForFunction(() => Boolean(window.widgetOptions));
+  const options = await page.evaluate(() => {
+    window.widgetOptions["before-interactive-callback"]();
+    return [window.widgetOptions.appearance, window.widgetOptions.action, window.widgetOptions.retry];
+  });
+  expect(options).toEqual(["interaction-only", "login", "never"]);
+  await expect(page.locator(".account-status")).toContainText("Cloudflare");
+  expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
+  await page.evaluate(() => window.widgetOptions["timeout-callback"]());
+  await expect(signIn).toBeVisible();
+  expect(requests).toEqual({ nonces: 1, submissions: [], sessions: 1 });
+  await signIn.click();
+  await choose.click();
+  await page.waitForFunction(() => Boolean(window.widgetOptions));
+  await page.evaluate(() => window.widgetOptions.callback("fixture-proof"));
+  await page.waitForFunction(() => window.accountReady === true);
+  expect(requests.submissions).toEqual([{ credential: "fixture-credential", nonce: "fixture-nonce-2",
+    csrfToken: "fixture-login-csrf", turnstileToken: "fixture-proof" }]);
+  expect(challengeLoads).toHaveLength(1);
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBe("online");
+});
+
+test("cancelled Google picker callbacks cannot complete a later login attempt", async ({ page }) => {
+  const requests = await googleLoginApi(page), challengeLoads = [];
+  await googleLoginProviders(page);
+  page.on("request", request => { if (request.url().includes("challenges.cloudflare.com")) challengeLoads.push(request.url()); });
+  await openAccountHarness(page);
+  const signIn = page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true });
+  await signIn.click();
+  await expect(page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true })).toBeVisible();
+  await page.evaluate(() => { window.oldGoogleCallback = window.googleOptions.callback; });
+  await page.getByRole("button", { name: "ยกเลิกการเข้าสู่ระบบ", exact: true }).click();
+  await expect(signIn).toBeVisible();
+  await signIn.click();
+  await expect(page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true })).toBeVisible();
+  await page.evaluate(() => window.oldGoogleCallback({ credential: "obsolete-credential" }));
+  await expect(page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true })).toBeVisible();
+  expect(requests).toEqual({ nonces: 2, submissions: [], sessions: 2 });
+  expect(challengeLoads).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBeNull();
+  await page.getByRole("button", { name: "ยกเลิกการเข้าสู่ระบบ", exact: true }).click();
+});
+
+test("choosing Legacy during verification discards the late provider callback and keeps local save bytes", async ({ page }) => {
+  const requests = await googleLoginApi(page);
+  await googleLoginProviders(page);
+  await page.addInitScript(() => localStorage.setItem("tvz_local_player", "original legacy bytes"));
+  await openAccountHarness(page);
+  await page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true }).click();
+  await page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true }).click();
+  await page.waitForFunction(() => Boolean(window.widgetOptions));
+  await page.evaluate(() => { window.delayedProof = window.widgetOptions.callback; });
+  await page.getByRole("button", { name: "เล่นเซฟในเครื่อง", exact: true }).click();
+  await page.waitForFunction(() => window.accountReady === true);
+  await page.evaluate(() => window.delayedProof("late-fixture-proof"));
+  await expect(page.locator("#accountPage")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBe("legacy");
+  expect(await page.evaluate(() => localStorage.getItem("tvz_local_player"))).toBe("original legacy bytes");
+  expect(requests.submissions).toEqual([]);
+});
+
+test("a provider script failure remains retryable without creating a login nonce in the failed attempt", async ({ page }) => {
+  const requests = await googleLoginApi(page);
+  await googleLoginProviders(page);
+  await page.route("https://accounts.google.com/gsi/client", route => route.abort("internetdisconnected"), { times: 1 });
+  await openAccountHarness(page);
+  const signIn = page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true });
+  await signIn.click();
+  await expect(page.locator(".account-status")).toContainText("โหลดบริการเข้าสู่ระบบไม่สำเร็จ");
+  await expect(signIn).toBeVisible();
+  expect(requests.nonces).toBe(0);
+  await signIn.click();
+  await expect(page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true })).toBeVisible();
+  expect(requests.nonces).toBe(1);
+  await page.getByRole("button", { name: "ยกเลิกการเข้าสู่ระบบ", exact: true }).click();
+});
+
+test("account actions re-enable after delayed network success and failure", async ({ page }) => {
+  await googleLoginApi(page, true);
+  await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  let release, failRequest = false, count = 0;
+  await page.route("**/api/account/export", async route => {
+    count++;
+    expect(route.request().headers()["x-player-id"]).toBe("google-fixture-player");
+    // Hold the actual browser request across tasks. An already resolved
+    // Promise can hide use of event.currentTarget after event dispatch ends.
+    await new Promise(resolve => { release = resolve; });
+    return failRequest
+      ? json(route, { error: { code: "MAINTENANCE", message: "ยังส่งออกไม่ได้ กรุณาลองใหม่" } }, 503)
+      : json(route, { exportVersion: 1, playerId: "google-fixture-player" });
+  });
+  await openAccountHarness(page);
+  await page.waitForFunction(() => window.accountReady === true);
+  await page.evaluate(async () => (await import("/scr/ui/accountUI.js")).openAccountPage());
+  const exportButton = page.getByRole("button", { name: "ดาวน์โหลดข้อมูลบัญชี", exact: true });
+  for (const shouldFail of [false, true]) {
+    failRequest = shouldFail; release = null;
+    await exportButton.click();
+    await expect(exportButton).toBeDisabled();
+    await expect.poll(() => typeof release).toBe("function");
+    const download = shouldFail ? null : page.waitForEvent("download");
+    release();
+    if (download) expect((await download).suggestedFilename()).toBe("ZombiesVsTowers-account.json");
+    else await expect(page.locator("#accountPage .account-status")).toContainText("ยังส่งออกไม่ได้ กรุณาลองใหม่");
+    await expect(exportButton).toBeEnabled();
+  }
+  expect(count).toBe(2);
+  expect(errors).toEqual([]);
 });

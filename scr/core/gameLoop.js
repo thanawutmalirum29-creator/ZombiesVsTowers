@@ -1,4 +1,6 @@
 import { state, SIMULATION_STEP } from "./state.js";
+import { onlineBattleActive, advanceOnlineBattle } from "../services/battleBridge.js";
+import { isOnlineMode } from "../services/onlineTransport.js";
 import { canvasRef } from "./canvasRef.js";
 import { recordPlayTime } from "./playTime.js";
 import { getBattleSpeed } from "../systems/playerData.js";
@@ -135,6 +137,7 @@ function trackCombatProgress() {
 
 // Both normal and accelerated play execute exactly the same 1/60-second combat steps.
 export function advanceBattleSimulation(elapsed) {
+  if (isOnlineMode()) return onlineBattleActive() ? advanceOnlineBattle(elapsed) : 0;
   if (state.planning || state.waveStarting || state.waveCompleting || state.isGameOver || state.waveOutcome !== "active") return 0;
   if (!Number.isFinite(elapsed) || elapsed <= 0) return 0;
   const seconds = Math.min(elapsed, .1);

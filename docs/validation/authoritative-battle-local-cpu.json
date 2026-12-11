@@ -1,0 +1,637 @@
+{
+  "scope": "Local Node process CPU, replay + exact economy + snapshot serialization; excludes D1, HTTP, authentication and Cloudflare accounting",
+  "node": "v24.24.0",
+  "releaseAvailable": false,
+  "rows": [
+    {
+      "scenario": "starter",
+      "ticksPerCheckpoint": 30,
+      "replayEconomySerializationCpuMs": {
+        "count": 48,
+        "p50": 1.508,
+        "p95": 4.363,
+        "p99": 6.183,
+        "max": 6.183
+      },
+      "persistedBytes": {
+        "count": 48,
+        "p50": 12979,
+        "p95": 14372,
+        "p99": 15423,
+        "max": 15423
+      },
+      "steps": [
+        {
+          "count": 24,
+          "outcome": "clear",
+          "ticks": 710
+        },
+        {
+          "count": 24,
+          "outcome": "clear",
+          "ticks": 710
+        },
+        {
+          "count": 24,
+          "outcome": "clear",
+          "ticks": 710
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_50",
+      "ticksPerCheckpoint": 30,
+      "replayEconomySerializationCpuMs": {
+        "count": 82,
+        "p50": 2.16,
+        "p95": 7.633,
+        "p99": 12.426,
+        "max": 12.426
+      },
+      "persistedBytes": {
+        "count": 82,
+        "p50": 34018,
+        "p95": 41104,
+        "p99": 45597,
+        "max": 45597
+      },
+      "steps": [
+        {
+          "count": 41,
+          "outcome": "clear",
+          "ticks": 1208
+        },
+        {
+          "count": 41,
+          "outcome": "clear",
+          "ticks": 1208
+        },
+        {
+          "count": 41,
+          "outcome": "clear",
+          "ticks": 1208
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_140",
+      "ticksPerCheckpoint": 30,
+      "replayEconomySerializationCpuMs": {
+        "count": 184,
+        "p50": 2.458,
+        "p95": 6.176,
+        "p99": 11.097,
+        "max": 12.479
+      },
+      "persistedBytes": {
+        "count": 184,
+        "p50": 45152,
+        "p95": 56408,
+        "p99": 59096,
+        "max": 59096
+      },
+      "steps": [
+        {
+          "count": 92,
+          "outcome": "clear",
+          "ticks": 2738
+        },
+        {
+          "count": 92,
+          "outcome": "clear",
+          "ticks": 2738
+        },
+        {
+          "count": 92,
+          "outcome": "clear",
+          "ticks": 2738
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_1010",
+      "ticksPerCheckpoint": 30,
+      "replayEconomySerializationCpuMs": {
+        "count": 286,
+        "p50": 2.949,
+        "p95": 8.584,
+        "p99": 17.424,
+        "max": 22.575
+      },
+      "persistedBytes": {
+        "count": 286,
+        "p50": 60656,
+        "p95": 73181,
+        "p99": 75512,
+        "max": 77790
+      },
+      "steps": [
+        {
+          "count": 143,
+          "outcome": "clear",
+          "ticks": 4281
+        },
+        {
+          "count": 143,
+          "outcome": "clear",
+          "ticks": 4281
+        },
+        {
+          "count": 143,
+          "outcome": "clear",
+          "ticks": 4281
+        }
+      ]
+    },
+    {
+      "scenario": "elemental_140",
+      "ticksPerCheckpoint": 30,
+      "replayEconomySerializationCpuMs": {
+        "count": 484,
+        "p50": 2.446,
+        "p95": 4.446,
+        "p99": 7.317,
+        "max": 10.719
+      },
+      "persistedBytes": {
+        "count": 484,
+        "p50": 48247,
+        "p95": 65701,
+        "p99": 72091,
+        "max": 73990
+      },
+      "steps": [
+        {
+          "count": 242,
+          "outcome": "clear",
+          "ticks": 7255
+        },
+        {
+          "count": 242,
+          "outcome": "clear",
+          "ticks": 7255
+        },
+        {
+          "count": 242,
+          "outcome": "clear",
+          "ticks": 7255
+        }
+      ]
+    },
+    {
+      "scenario": "challenge_speedrun",
+      "ticksPerCheckpoint": 30,
+      "replayEconomySerializationCpuMs": {
+        "count": 54,
+        "p50": 1.578,
+        "p95": 2.4,
+        "p99": 3.005,
+        "max": 3.005
+      },
+      "persistedBytes": {
+        "count": 54,
+        "p50": 27821,
+        "p95": 32627,
+        "p99": 35726,
+        "max": 35726
+      },
+      "steps": [
+        {
+          "count": 27,
+          "outcome": "clear",
+          "ticks": 800
+        },
+        {
+          "count": 27,
+          "outcome": "clear",
+          "ticks": 800
+        },
+        {
+          "count": 27,
+          "outcome": "clear",
+          "ticks": 800
+        }
+      ]
+    },
+    {
+      "scenario": "starter",
+      "ticksPerCheckpoint": 60,
+      "replayEconomySerializationCpuMs": {
+        "count": 24,
+        "p50": 1.102,
+        "p95": 1.394,
+        "p99": 3.261,
+        "max": 3.261
+      },
+      "persistedBytes": {
+        "count": 24,
+        "p50": 12973,
+        "p95": 15423,
+        "p99": 15423,
+        "max": 15423
+      },
+      "steps": [
+        {
+          "count": 12,
+          "outcome": "clear",
+          "ticks": 710
+        },
+        {
+          "count": 12,
+          "outcome": "clear",
+          "ticks": 710
+        },
+        {
+          "count": 12,
+          "outcome": "clear",
+          "ticks": 710
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_50",
+      "ticksPerCheckpoint": 60,
+      "replayEconomySerializationCpuMs": {
+        "count": 42,
+        "p50": 2.21,
+        "p95": 3.683,
+        "p99": 4.656,
+        "max": 4.656
+      },
+      "persistedBytes": {
+        "count": 42,
+        "p50": 33513,
+        "p95": 41104,
+        "p99": 45595,
+        "max": 45595
+      },
+      "steps": [
+        {
+          "count": 21,
+          "outcome": "clear",
+          "ticks": 1208
+        },
+        {
+          "count": 21,
+          "outcome": "clear",
+          "ticks": 1208
+        },
+        {
+          "count": 21,
+          "outcome": "clear",
+          "ticks": 1208
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_140",
+      "ticksPerCheckpoint": 60,
+      "replayEconomySerializationCpuMs": {
+        "count": 92,
+        "p50": 3.278,
+        "p95": 7.184,
+        "p99": 9.722,
+        "max": 9.722
+      },
+      "persistedBytes": {
+        "count": 92,
+        "p50": 44889,
+        "p95": 56406,
+        "p99": 59096,
+        "max": 59096
+      },
+      "steps": [
+        {
+          "count": 46,
+          "outcome": "clear",
+          "ticks": 2738
+        },
+        {
+          "count": 46,
+          "outcome": "clear",
+          "ticks": 2738
+        },
+        {
+          "count": 46,
+          "outcome": "clear",
+          "ticks": 2738
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_1010",
+      "ticksPerCheckpoint": 60,
+      "replayEconomySerializationCpuMs": {
+        "count": 144,
+        "p50": 4.032,
+        "p95": 14.873,
+        "p99": 20.386,
+        "max": 27.707
+      },
+      "persistedBytes": {
+        "count": 144,
+        "p50": 60656,
+        "p95": 73402,
+        "p99": 75512,
+        "max": 75512
+      },
+      "steps": [
+        {
+          "count": 72,
+          "outcome": "clear",
+          "ticks": 4281
+        },
+        {
+          "count": 72,
+          "outcome": "clear",
+          "ticks": 4281
+        },
+        {
+          "count": 72,
+          "outcome": "clear",
+          "ticks": 4281
+        }
+      ]
+    },
+    {
+      "scenario": "elemental_140",
+      "ticksPerCheckpoint": 60,
+      "replayEconomySerializationCpuMs": {
+        "count": 242,
+        "p50": 2.965,
+        "p95": 5.42,
+        "p99": 8.402,
+        "max": 9.178
+      },
+      "persistedBytes": {
+        "count": 242,
+        "p50": 48245,
+        "p95": 65701,
+        "p99": 72091,
+        "max": 73799
+      },
+      "steps": [
+        {
+          "count": 121,
+          "outcome": "clear",
+          "ticks": 7255
+        },
+        {
+          "count": 121,
+          "outcome": "clear",
+          "ticks": 7255
+        },
+        {
+          "count": 121,
+          "outcome": "clear",
+          "ticks": 7255
+        }
+      ]
+    },
+    {
+      "scenario": "challenge_speedrun",
+      "ticksPerCheckpoint": 60,
+      "replayEconomySerializationCpuMs": {
+        "count": 28,
+        "p50": 1.929,
+        "p95": 2.654,
+        "p99": 3.145,
+        "max": 3.145
+      },
+      "persistedBytes": {
+        "count": 28,
+        "p50": 27821,
+        "p95": 35726,
+        "p99": 35726,
+        "max": 35726
+      },
+      "steps": [
+        {
+          "count": 14,
+          "outcome": "clear",
+          "ticks": 800
+        },
+        {
+          "count": 14,
+          "outcome": "clear",
+          "ticks": 800
+        },
+        {
+          "count": 14,
+          "outcome": "clear",
+          "ticks": 800
+        }
+      ]
+    },
+    {
+      "scenario": "starter",
+      "ticksPerCheckpoint": 120,
+      "replayEconomySerializationCpuMs": {
+        "count": 12,
+        "p50": 1.689,
+        "p95": 2.674,
+        "p99": 2.674,
+        "max": 2.674
+      },
+      "persistedBytes": {
+        "count": 12,
+        "p50": 12972,
+        "p95": 15421,
+        "p99": 15421,
+        "max": 15421
+      },
+      "steps": [
+        {
+          "count": 6,
+          "outcome": "clear",
+          "ticks": 710
+        },
+        {
+          "count": 6,
+          "outcome": "clear",
+          "ticks": 710
+        },
+        {
+          "count": 6,
+          "outcome": "clear",
+          "ticks": 710
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_50",
+      "ticksPerCheckpoint": 120,
+      "replayEconomySerializationCpuMs": {
+        "count": 22,
+        "p50": 3.613,
+        "p95": 5.683,
+        "p99": 6.699,
+        "max": 6.699
+      },
+      "persistedBytes": {
+        "count": 22,
+        "p50": 34799,
+        "p95": 45595,
+        "p99": 45595,
+        "max": 45595
+      },
+      "steps": [
+        {
+          "count": 11,
+          "outcome": "clear",
+          "ticks": 1208
+        },
+        {
+          "count": 11,
+          "outcome": "clear",
+          "ticks": 1208
+        },
+        {
+          "count": 11,
+          "outcome": "clear",
+          "ticks": 1208
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_140",
+      "ticksPerCheckpoint": 120,
+      "replayEconomySerializationCpuMs": {
+        "count": 46,
+        "p50": 3.982,
+        "p95": 12.68,
+        "p99": 21.613,
+        "max": 21.613
+      },
+      "persistedBytes": {
+        "count": 46,
+        "p50": 44889,
+        "p95": 53299,
+        "p99": 59096,
+        "max": 59096
+      },
+      "steps": [
+        {
+          "count": 23,
+          "outcome": "clear",
+          "ticks": 2738
+        },
+        {
+          "count": 23,
+          "outcome": "clear",
+          "ticks": 2738
+        },
+        {
+          "count": 23,
+          "outcome": "clear",
+          "ticks": 2738
+        }
+      ]
+    },
+    {
+      "scenario": "mixed_1010",
+      "ticksPerCheckpoint": 120,
+      "replayEconomySerializationCpuMs": {
+        "count": 72,
+        "p50": 5.121,
+        "p95": 8.204,
+        "p99": 18.158,
+        "max": 18.158
+      },
+      "persistedBytes": {
+        "count": 72,
+        "p50": 60654,
+        "p95": 72910,
+        "p99": 74190,
+        "max": 74190
+      },
+      "steps": [
+        {
+          "count": 36,
+          "outcome": "clear",
+          "ticks": 4281
+        },
+        {
+          "count": 36,
+          "outcome": "clear",
+          "ticks": 4281
+        },
+        {
+          "count": 36,
+          "outcome": "clear",
+          "ticks": 4281
+        }
+      ]
+    },
+    {
+      "scenario": "elemental_140",
+      "ticksPerCheckpoint": 120,
+      "replayEconomySerializationCpuMs": {
+        "count": 122,
+        "p50": 4.322,
+        "p95": 8.618,
+        "p99": 11.517,
+        "max": 13.624
+      },
+      "persistedBytes": {
+        "count": 122,
+        "p50": 48046,
+        "p95": 62963,
+        "p99": 73799,
+        "max": 73799
+      },
+      "steps": [
+        {
+          "count": 61,
+          "outcome": "clear",
+          "ticks": 7255
+        },
+        {
+          "count": 61,
+          "outcome": "clear",
+          "ticks": 7255
+        },
+        {
+          "count": 61,
+          "outcome": "clear",
+          "ticks": 7255
+        }
+      ]
+    },
+    {
+      "scenario": "challenge_speedrun",
+      "ticksPerCheckpoint": 120,
+      "replayEconomySerializationCpuMs": {
+        "count": 14,
+        "p50": 2.409,
+        "p95": 7.46,
+        "p99": 7.46,
+        "max": 7.46
+      },
+      "persistedBytes": {
+        "count": 14,
+        "p50": 28471,
+        "p95": 35726,
+        "p99": 35726,
+        "max": 35726
+      },
+      "steps": [
+        {
+          "count": 7,
+          "outcome": "clear",
+          "ticks": 800
+        },
+        {
+          "count": 7,
+          "outcome": "clear",
+          "ticks": 800
+        },
+        {
+          "count": 7,
+          "outcome": "clear",
+          "ticks": 800
+        }
+      ]
+    }
+  ]
+}

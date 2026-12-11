@@ -1,0 +1,163 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { browserFixture } from './helpers/content-browser-fixture.mjs';
+
+test('real browser installs with canonical HTML redirects and never caches account/API responses', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open();
+  assert.equal(item.requests.some(row => row.rawPath === '/index.html'), false);
+  assert.equal((await fetch(item.origin + '/index.html', { redirect: 'manual' })).status, 307);
+  assert.equal(await item.page.locator('#deployBtn').isDisabled(), true);
+  assert.match(await item.page.locator('#contentMessage').innerText(), /ดาวน์โหลดเพิ่ม/);
+  await item.install(); assert.equal(await item.page.getAttribute('html', 'data-game-ready'), '1');
+  assert.equal((await item.state()).active, item.release.id);
+  await item.page.evaluate(async () => { await fetch('/api/auth/session'); await fetch('/api/admin/players'); await fetch('/auth/callback?code=synthetic-unit'); });
+  const cached = await item.page.evaluate(async () => {
+    const result = []; for (const name of await caches.keys()) for (const request of await (await caches.open(name)).keys()) result.push(new URL(request.url).pathname + new URL(request.url).search);
+    return result;
+  });
+  assert.equal(cached.some(path => /api|auth|session|admin|\?/.test(path)), false);
+  assert.equal(cached.filter(path => path.startsWith('/__zvt_content__/sha256/')).length, 2);
+  const priorDownloads = item.requests.filter(row => row.query.startsWith('?__zvt_content=')).length;
+  await item.page.reload(); await item.page.waitForFunction(() => document.documentElement.dataset.gameReady === '1');
+  assert.equal(item.requests.filter(row => row.query.startsWith('?__zvt_content=')).length, priorDownloads);
+});
+
+test('offline Online startup is blocked while an explicit Legacy choice uses complete cached files', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install();
+  await item.page.evaluate(() => localStorage.setItem('tvz_play_mode', 'online'));
+  await item.context.setOffline(true); await item.page.reload();
+  await item.page.waitForFunction(() => !document.getElementById('contentRetry').hidden);
+  assert.equal(await item.page.locator('#deployBtn').isDisabled(), true);
+  assert.equal(await item.page.getAttribute('html', 'data-game-ready'), null);
+  assert.match(await item.page.locator('#contentMessage').innerText(), /เชื่อมต่อเซิร์ฟเวอร์จริง/);
+  await item.page.locator('#contentLegacy').click();
+  await item.page.waitForFunction(() => document.documentElement.dataset.gameReady === '1');
+  assert.equal(await item.page.evaluate(() => localStorage.getItem('tvz_play_mode')), 'legacy');
+  assert.equal(await item.page.evaluate(() => window.zvtContent.managed), false);
+});
+
+test('reconnect stays paused until both account and battle synchronizers complete', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install();
+  await item.page.evaluate(() => {
+    window.recoveryOrder = []; window.readyCount = 0;
+    window.addEventListener('zvt:content-network-ready', () => window.readyCount++);
+    window.zvtContent.registerSynchronizer(() => new Promise(resolve => { window.recoveryOrder.push('account'); window.finishAccount = resolve; }));
+    window.zvtContent.registerSynchronizer(() => new Promise(resolve => { window.recoveryOrder.push('battle'); window.finishBattle = resolve; }));
+  });
+  await item.context.setOffline(true); await item.page.waitForFunction(() => !document.getElementById('contentGate').hidden);
+  await item.context.setOffline(false);
+  // Network emulation can emit the page's online event before the SW's network
+  // is restored. A failed real health check must remain blocked; follow its
+  // explicit Retry UI instead of assuming navigator.onLine proves connectivity.
+  await item.page.waitForFunction(() => Boolean(window.finishAccount) || (
+    !document.getElementById('contentRetry').hidden && !document.getElementById('contentRetry').disabled
+    && document.getElementById('contentMessage').textContent.includes('ต้องเชื่อมต่อเซิร์ฟเวอร์จริง')));
+  if (!await item.page.evaluate(() => Boolean(window.finishAccount))) {
+    assert.equal(await item.page.locator('#contentGate').isVisible(), true);
+    assert.equal(await item.page.evaluate(() => window.readyCount), 0);
+    await item.page.locator('#contentRetry').click();
+  }
+  await item.page.waitForFunction(() => Boolean(window.finishAccount));
+  assert.equal(await item.page.locator('#contentGate').isVisible(), true);
+  assert.equal(await item.page.evaluate(() => window.readyCount), 0);
+  await item.page.evaluate(() => window.finishAccount()); await item.page.waitForFunction(() => Boolean(window.finishBattle));
+  assert.equal(await item.page.locator('#contentGate').isVisible(), true);
+  await item.page.evaluate(() => window.finishBattle()); await item.page.waitForFunction(() => document.getElementById('contentGate').hidden);
+  assert.deepEqual(await item.page.evaluate(() => window.recoveryOrder), ['account', 'battle']);
+  assert.equal(await item.page.evaluate(() => window.readyCount), 1);
+});
+
+test('a restored Online document reloads and rechecks live health before allowing play', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install();
+  item.setOnline(false);
+  const navigated = item.page.waitForEvent('framenavigated', { predicate: frame => frame === item.page.mainFrame() });
+  await item.page.evaluate(() => {
+    window.cachedDocumentMarker = 'old-online-document';
+    setTimeout(() => {
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    }, 0);
+  });
+  await navigated;
+  await item.page.waitForFunction(() => !document.getElementById('contentRetry').hidden);
+  assert.equal(await item.page.evaluate(() => window.cachedDocumentMarker), undefined);
+  assert.equal(await item.page.locator('#contentGate').isVisible(), true);
+  assert.equal(await item.page.locator('#deployBtn').isDisabled(), true);
+  assert.equal(await item.page.getAttribute('html', 'data-game-ready'), null);
+  assert.match(await item.page.locator('#contentMessage').innerText(), /Online Alpha ยังไม่พร้อม/);
+});
+
+test('a corrupt cached game file fails closed and cannot fall back to unsigned network bytes', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install();
+  const result = await item.page.evaluate(async hash => {
+    const { BLOB_CACHE_NAME } = await import('/assets/content-loader/store.js');
+    const cache = await caches.open(BLOB_CACHE_NAME);
+    await cache.put(location.origin + '/__zvt_content__/sha256/' + hash, new Response('corrupted cached bytes'));
+    return (await fetch('/scr/main.js')).status;
+  }, item.release.files.find(file => file.url === '/scr/main.js').sha256);
+  assert.equal(result, 503);
+  await item.page.waitForFunction(() => !document.getElementById('contentGate').hidden);
+  assert.match(await item.page.locator('#contentRetry').innerText(), /โหลดใหม่/);
+  assert.equal(item.requests.filter(row => row.path === '/scr/main.js' && !row.query).length, 0);
+});
+
+test('failed updates preserve the old active version and failed signed startup rolls back atomically', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install(); const original = item.release.id;
+  await item.setContent(2, { failBoot: true }); item.setBadPath('/scr/main.js');
+  await item.page.reload(); await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden); await item.install();
+  assert.equal((await item.state()).active, original);
+  assert.equal((await item.state()).highestSequence, 1);
+  item.setBadPath(null); await item.page.locator('#contentRetry').click();
+  await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden); await item.install();
+  await item.page.waitForFunction(() => document.getElementById('contentMessage').textContent.includes('คืนชุด'));
+  const state = await item.state(); assert.equal(state.active, original); assert.equal(state.highestSequence, 2);
+  assert.equal(state.previous, item.release.id);
+  await item.page.locator('#contentLegacy').click(); await item.page.waitForFunction(() => document.documentElement.dataset.gameReady === '1');
+});
+
+test('an interrupted large download persists in actual IDB and resumes with an HTTP Range request', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.setContent(1, { large: true }); item.interruptOnce('/scr/main.js');
+  await item.open(); await item.install();
+  const partial = await item.page.evaluate(async () => {
+    const { ContentStore } = await import('/assets/content-loader/store.js');
+    const saved = (await new ContentStore().all('partials'))[0];
+    return { received: saved?.received || 0, arrayBuffer: saved?.bytes instanceof ArrayBuffer, hasBlob: Boolean(saved?.blob) };
+  });
+  const { received } = partial;
+  assert.ok(received >= 524288); assert.equal((await item.state()).active, null);
+  assert.equal(partial.arrayBuffer, true); assert.equal(partial.hasBlob, false);
+  await item.page.locator('#contentRetry').click(); await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);
+  assert.match(await item.page.locator('#contentMessage').innerText(), /ดาวน์โหลดต่อ/);
+  await item.install(); assert.equal(await item.page.getAttribute('html', 'data-game-ready'), '1');
+  assert.ok(item.requests.some(row => row.path === '/scr/main.js' && row.range === `bytes=${received}-`));
+  assert.equal((await item.state()).active, item.release.id);
+  assert.equal(await item.page.evaluate(async () => {
+    const { ContentStore } = await import('/assets/content-loader/store.js'); return (await new ContentStore().all('partials')).length;
+  }), 0);
+});
+
+test('a real IDB request failure rolls back the active pointer before its original error is reported', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install();
+  const outcome = await item.page.evaluate(async () => {
+    const { ContentStore } = await import('/assets/content-loader/store.js'); const store = new ContentStore();
+    let aborted = false, requestError, transactionError;
+    try {
+      await store.transaction(['meta'], 'readwrite', tx => {
+        tx.addEventListener('error', event => { requestError = event.target.error?.name; transactionError = tx.error?.name ?? null; });
+        // Record entry to the actual abort handler before it rejects. Browsers
+        // differ in whether promise continuations run before later listeners.
+        const reportAbort = tx.onabort;
+        tx.onabort = event => { aborted = true; reportAbort.call(tx, event); };
+        const meta = tx.objectStore('meta');
+        meta.put({ active: 'incomplete-version', highestSequence: 999 }, 'state');
+        meta.add('duplicate key deliberately aborts the transaction', 'state');
+      });
+      return { unexpectedlyCommitted: true };
+    } catch (error) {
+      return { name: error?.name ?? null, message: error?.message ?? null, aborted, requestError, transactionError, state: await store.state() };
+    }
+  });
+  assert.equal(outcome.name, 'ConstraintError'); assert.equal(outcome.requestError, 'ConstraintError');
+  assert.equal(outcome.transactionError, null); assert.equal(outcome.aborted, true);
+  assert.equal(outcome.state.active, item.release.id); assert.equal(outcome.state.highestSequence, 1);
+});

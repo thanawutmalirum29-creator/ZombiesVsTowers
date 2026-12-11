@@ -31,32 +31,3 @@ export async function recordClientEvents(body, { repository, auth, now }) {
   });
   return { accepted: true, trust: 'client_reported', economicEffect: false };
 }
-
-export async function overview(repository, now) {
-  const day = dayOf(now), week = dayOf(now - 6 * 86400000), month = dayOf(now - 29 * 86400000);
-  const [activity, newPlayers, today, cohortRows, backup] = await Promise.all([
-    repository.first(`SELECT COUNT(DISTINCT CASE WHEN a.day=? THEN a.player_id END) AS dau,
-      COUNT(DISTINCT CASE WHEN a.day>=? THEN a.player_id END) AS wau,COUNT(DISTINCT a.player_id) AS mau,
-      COUNT(DISTINCT CASE WHEN a.day=? AND p.created_at<? THEN a.player_id END) AS returningPlayers
-      FROM analytics_daily a JOIN players p ON p.id=a.player_id WHERE a.day>=?`, day, week, day, Date.parse(day + 'T00:00:00Z'), month),
-    repository.first("SELECT COALESCE((SELECT count FROM quota_counters WHERE key=?),0) AS count", 'signup:' + day),
-    repository.first(`SELECT COUNT(*) AS active,SUM(commands) AS commands,SUM(waves) AS waves,SUM(money_earned) AS moneyEarned,
-      SUM(money_spent) AS moneySpent,SUM(diamonds_earned) AS diamondsEarned,SUM(diamonds_spent) AS diamondsSpent,
-      SUM(client_batches) AS clientBatches FROM analytics_daily WHERE day=?`, day),
-    Promise.all([1, 7, 30].map(async offset => {
-      const cohortDay = dayOf(now - offset * 86400000), start = Date.parse(cohortDay + 'T00:00:00Z');
-      const row = await repository.first(`SELECT COUNT(*) AS cohort,SUM(CASE WHEN EXISTS(SELECT 1 FROM analytics_daily a WHERE a.player_id=p.id AND a.day=?) THEN 1 ELSE 0 END) AS returned
-        FROM players p WHERE p.created_at>=? AND p.created_at<?`, day, start, start + 86400000);
-      return { day: offset, cohortDay, cohort: row.cohort, returned: row.returned || 0, rate: row.cohort ? (row.returned || 0) / row.cohort : null };
-    })),
-    repository.first("SELECT value_json,updated_at FROM operations_state WHERE key='last_backup'"),
-  ]);
-  const adCounts = await repository.all(`SELECT mode,status,provider_verification,COUNT(*) AS count FROM advertisement_claims WHERE day=? GROUP BY mode,status,provider_verification`, day);
-  return { asOf: now, source: 'server_database', day, activity, newPlayers: newPlayers.count,
-    returningPlayers: activity.returningPlayers || 0, economy: today, retention: cohortRows,
-    advertisements: { claims: adCounts, confirmedRevenue: null, currency: null, note: 'ยังไม่ได้เชื่อมรายงานรายได้ของผู้ให้บริการ' },
-    platform: { workerRequests: null, rowsRead: null, rowsWritten: null, cpu: null, latency: null, errors: null,
-      note: 'ยังไม่ได้เชื่อม Metrics API ดูค่าจริงใน Cloudflare Dashboard ข้อมูลอาจล่าช้า' },
-    backup: backup ? { ...JSON.parse(backup.value_json), asOf: backup.updated_at } : { verified: false, note: 'ยังไม่มีหลักฐานการสำรองและกู้คืนบน Cloudflare' },
-    clientMetrics: { trust: 'client_reported', note: 'สถิติจากเบราว์เซอร์ไม่ใช้ยืนยันผลต่อสู้หรือรายได้' } };
-}

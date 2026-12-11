@@ -30,7 +30,7 @@ jobs:
     # Keep browser dependency installation on a stable, supported Ubuntu release.
     # ubuntu-latest can roll to a new image with unavailable apt font packages.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       # Keep every result and failure trace, rather than cancelling other shards.
       fail-fast: false
@@ -54,7 +54,14 @@ jobs:
       # Each shard builds and serves the actual game via Playwright's webServer.
       # Only install the browser required by this project.
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
+      # Exercise actual service-worker/IndexedDB storage once per browser engine.
+      # WebKit's ephemeral storage has different Blob support from Chromium.
+      - name: Verify signed content in ${{ matrix.browser }}
+        if: (matrix.project == 'desktop' || matrix.project == 'ipad') && matrix.shard == 1
+        env:
+          CONTENT_BROWSER: ${{ matrix.browser }}
+        run: node --test tests/content-browser.test.js
+      - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2 --reporter=line
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
