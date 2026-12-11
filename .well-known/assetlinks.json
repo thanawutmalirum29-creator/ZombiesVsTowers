@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zombiesvstowers.game",
+      "sha256_cert_fingerprints": [
+        "9D:25:22:1A:B2:C1:2D:DC:14:11:0C:17:34:4C:79:50:09:2B:7C:6E:FC:92:5E:92:51:77:7C:E1:B7:A2:7F:1E"
+      ]
+    }
+  }
+]

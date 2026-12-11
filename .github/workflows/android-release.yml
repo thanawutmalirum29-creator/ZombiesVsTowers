@@ -1,0 +1,73 @@
+name: Android signed release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-signed-release
+  cancel-in-progress: false
+jobs:
+  signed:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Never cache release signing configuration or private material.
+          cache-disabled: true
+      - name: Install verified Android tools and exact SDK
+        env:
+          ZVT_ANDROID_SDK_ROOT: ${{ runner.temp }}/zvt-android-sdk
+        run: node android/scripts/setup-sdk.mjs
+      - name: Materialize existing owner keystores in temporary storage
+        env:
+          APP_KEYSTORE_BASE64: ${{ secrets.ZVT_ANDROID_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.ZVT_ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          for (const [name, filename] of [['APP_KEYSTORE_BASE64', 'zvt-app-signing.p12'], ['UPLOAD_KEYSTORE_BASE64', 'zvt-upload-signing.p12']]) {
+            const value = process.env[name];
+            if (!value) throw new Error(`${name} is missing. An existing owner key is required; no replacement is generated.`);
+            writeFileSync(join(process.env.RUNNER_TEMP, filename), Buffer.from(value, 'base64'), { mode: 0o600 });
+          }
+          NODE
+      - name: Build and verify APK with original app key and AAB with separate upload key
+        env:
+          ZVT_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/zvt-app-signing.p12
+          ZVT_ANDROID_KEY_ALIAS: ${{ secrets.ZVT_ANDROID_KEY_ALIAS }}
+          ZVT_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ZVT_ANDROID_KEYSTORE_PASSWORD }}
+          ZVT_ANDROID_KEY_PASSWORD: ${{ secrets.ZVT_ANDROID_KEY_PASSWORD }}
+          ZVT_ANDROID_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/zvt-upload-signing.p12
+          ZVT_ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ZVT_ANDROID_UPLOAD_KEY_ALIAS }}
+          ZVT_ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ZVT_ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ZVT_ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ZVT_ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: node android/scripts/build-release.mjs --with-upload-key
+      - name: Confirm the deployed origin binds the original app certificate
+        run: node android/scripts/verify-deployment.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zombies-vs-towers-signed-${{ github.sha }}
+          path: |
+            android/build/distributions/*.apk
+            android/build/distributions/*.aab
+            android/build/distributions/release-manifest.json
+            android/build/distributions/SHA256SUMS.txt
+            android/build/distributions/assetlinks.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remove temporary signing material
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/zvt-app-signing.p12" "$RUNNER_TEMP/zvt-upload-signing.p12"
+

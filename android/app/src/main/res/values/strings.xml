@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zombies vs Towers</string>
+    <string name="opening_game">Opening your outpost…</string>
+    <string name="ready">Your outpost is ready.</string>
+    <string name="open_game">Open game</string>
+    <string name="browser_required">Install or enable a web browser, then try again.</string>
+    <string name="game_unavailable">This preview is not connected to the game yet.</string>
+    <string name="connection_note">An internet connection is needed to play online.</string>
+</resources>
+

@@ -1,8 +1,49 @@
-import { cp, mkdir, rm, readdir, readFile } from "node:fs/promises";
+import { cp, mkdir, rm, readdir, readFile, lstat } from "node:fs/promises";
 import { buildAdminAssets } from "./build-admin-assets.mjs";
 
 const root = new URL("../", import.meta.url);
 const output = new URL("dist/", root);
+const publicEntries = ["index.html", "assets", "scr", "backup-tools.html", "privacy.html", "terms.html", "_headers", "404.html", ".well-known/assetlinks.json"];
+
+// The Android directory and signing material are never website assets. Audit
+// before copying so a rejected build cannot leave private files in dist/.
+const forbidden = /(?:^|\/)(?:admin|android|server|migrations|devtools|tests|operation-output|node_modules|\.gradle)(?:\/|$)|\.(?:pem|key|jks|keystore|p12|pfx|pepk|apk|aab|apks|apkm|xapk|idsig)(?:\.|$)|(?:\.sql|\.zvtbackup|\.env(?:\.[^/]*)?|\.dev\.vars(?:\.[^/]*)?|wrangler[^/]*\.jsonc?)$|(?:^|\/)(?:[^/]*(?:password|passphrase|storepass|keypass)[^/]*|(?:keystore|signing|local)\.properties|[^/]*\.(?:pass|pwd))$/i;
+async function auditPublicPath(url, path) {
+  if (forbidden.test(path)) throw Error("Private development artifact in static assets: " + path);
+  const stat = await lstat(url);
+  if (stat.isSymbolicLink()) throw Error("Symbolic link in static assets: " + path);
+  if (stat.isDirectory()) {
+    const folder = url.href.endsWith("/") ? url : new URL(url.href + "/");
+    for (const name of await readdir(url)) {
+      await auditPublicPath(new URL(name, folder), path + "/" + name);
+    }
+  }
+}
+
+function validateAssetLinks(links, publicConfig) {
+  const identity = Object.fromEntries(publicConfig.split(/\r?\n/).map(line => line.trim())
+    .filter(line => line && !line.startsWith("#")).map(line => {
+      const equals = line.indexOf("=");
+      if (equals < 1) throw Error("Invalid public Android identity");
+      return [line.slice(0, equals).trim(), line.slice(equals + 1).trim()];
+    }));
+  const certificate = String(identity.appSigningCertificateSha256 || "").replaceAll(":", "").toUpperCase();
+  if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$/.test(identity.applicationId)
+      || !/^[A-F0-9]{64}$/.test(certificate)) throw Error("Invalid public Android identity");
+  const expectedCertificate = certificate.match(/.{2}/g).join(":");
+  const link = Array.isArray(links) && links.length === 1 ? links[0] : null;
+  const target = link?.target;
+  const exactKeys = (value, keys) => value && typeof value === "object" && !Array.isArray(value)
+    && Object.keys(value).sort().join(",") === keys.sort().join(",");
+  if (!exactKeys(link, ["relation", "target"]) || !exactKeys(target, ["namespace", "package_name", "sha256_cert_fingerprints"])
+      || JSON.stringify(link.relation) !== '["delegate_permission/common.handle_all_urls"]'
+      || target.namespace !== "android_app" || target.package_name !== identity.applicationId
+      || !Array.isArray(target.sha256_cert_fingerprints) || target.sha256_cert_fingerprints.length !== 1
+      || typeof target.sha256_cert_fingerprints[0] !== "string"
+      || target.sha256_cert_fingerprints[0] !== expectedCertificate) {
+    throw Error("Invalid Android Digital Asset Links: publish only the app signing certificate");
+  }
+}
 
 // Fail closed if an old developer module or its bypass is accidentally
 // restored. The normal simulation/asset tools under tests/ and devtools/
@@ -37,20 +78,13 @@ auditUI(entryPoint, "index.html");
 if (retiredCode.test(entryPoint)) {
   throw Error("Retired developer control in game entry point");
 }
+for (const entry of publicEntries) await auditPublicPath(new URL(entry, root), entry);
+validateAssetLinks(JSON.parse(await readFile(new URL(".well-known/assetlinks.json", root), "utf8")),
+  await readFile(new URL("android/app-config.properties", root), "utf8"));
 await rm(output, { recursive: true, force: true });
-await mkdir(output);
-for (const entry of ["index.html", "assets", "scr", "backup-tools.html", "privacy.html", "terms.html", "_headers", "404.html"]) {
+await mkdir(new URL(".well-known/", output), { recursive: true });
+for (const entry of publicEntries) {
   await cp(new URL(entry, root), new URL(entry, output), { recursive: true });
 }
-// Public assets must never contain provider secrets, SQL backups, the Worker,
-// deployment configuration, migrations, tests or experimental replay kernels.
-const forbidden = /(?:^|\/)(?:admin|server|migrations|devtools|tests|operation-output|node_modules)(?:\/|$)|(?:\.pem|\.sql|\.zvtbackup|\.env|\.dev\.vars|wrangler[^/]*\.jsonc?)$/i;
-async function auditOutput(folder, prefix = "") {
-  for (const entry of await readdir(folder, { withFileTypes: true })) {
-    const path = prefix + entry.name;
-    if (forbidden.test(path)) throw Error("Private development artifact in static assets: " + path);
-    if (entry.isDirectory()) await auditOutput(new URL(entry.name + "/", folder), path + "/");
-  }
-}
-await auditOutput(output);
+await auditPublicPath(output, "dist");
 console.log("Built static game in dist/");
