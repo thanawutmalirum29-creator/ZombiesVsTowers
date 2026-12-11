@@ -1,11 +1,13 @@
 import { BattleRepository } from './battleRepository.js';
-import { battleAvailability, prepareVerifiedBattle, advanceVerifiedBattle, verifiedBattleView, assertBattleReplayCompatible } from './battle.js';
+import { battleAvailability, verifiedBattleView, assertBattleReplayCompatible } from './battleMetadata.js';
+import { createReplayInput, callPlayerReplay } from './playerReplay.js';
 import { createGameService } from '../scr/systems/gameService.js';
 import { CHALLENGES } from '../scr/data/challenges.js';
 import { onlyKeys, canonical, sha256 } from './security.js';
 import { json, ApiError, requireValue } from './errors.js';
 import { enforcePolicy } from './config.js';
 import { publicClientState } from './statePrivacy.js';
+import { PLAYER_CANARY_SCOPE, assertPlayerCanaryWindow, canaryClosed } from './playerBattleAccess.js';
 
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(value);
 function clientState(playerId, record, now) {
@@ -19,6 +21,7 @@ async function response(repository, auth, receipt, hash, now, replayed, includeK
   const state = clientState(auth.player_id, await repository.state(auth.player_id), now);
   const battle = saved.battleId ? await repository.battle(auth.player_id, saved.battleId) : null;
   return { ...state, transactionId: receipt.id, transactionRevision: receipt.result_revision, replayed,
+    ...(saved.releaseScope === PLAYER_CANARY_SCOPE ? { releaseScope: PLAYER_CANARY_SCOPE, economy: 'staging-persistent' } : {}),
     ...(battle ? { battle: verifiedBattleView(battle, { includeKernel }) } : {}),
     result: saved.result ? { ...saved.result, state: state.state } : null };
 }
@@ -40,7 +43,7 @@ function mutationBody(action, body) {
 /** Internal transaction coordinator. Public requests must pass battleRoute's
  * availability/auth/CSRF/policy guards. Tests exercise this against real local
  * D1 with server-created accounts; no testing bypass is exposed in the Worker. */
-export async function executeBattleAction(action, body, { repository: base, auth, now, config = {}, settings = {} }) {
+async function executeBattleActionOnce(action, body, { repository: base, auth, now, clock, replayBinding, config = {}, settings = {}, battleAccess = null, rankingsAllowed = false }) {
   mutationBody(action, body);
   const repository = new BattleRepository(base);
   const hash = await sha256(canonical({ action, ...body }));
@@ -54,6 +57,7 @@ export async function executeBattleAction(action, body, { repository: base, auth
     throw new ApiError('REVISION_CONFLICT', 'บัญชีเปลี่ยนจากอีกหน้าจอ กรุณากู้คืนรอบล่าสุด', 409);
   }
   if (action.startsWith('challenge-')) {
+    requireValue(!battleAccess, 'BATTLE_CANARY_CAMPAIGN_ONLY', 'สิทธิ์ทดสอบ Staging รอบนี้เปิดเฉพาะเวฟแคมเปญปกติ', 403);
     const service = createGameService({ initialState: record.state, playerId: auth.player_id, authoritative: true, now: () => now });
     let result;
     try { result = action === 'challenge-start' ? await service.api.startChallenge(body.challengeId) : await service.api.exitChallenge(); }
@@ -69,10 +73,37 @@ export async function executeBattleAction(action, body, { repository: base, auth
     requireValue(previous.status === 'active', 'BATTLE_CLOSED', 'รอบนี้สิ้นสุดแล้ว', 409);
     requireValue(previous.playerRevision === record.revision, 'BATTLE_ACCOUNT_CONFLICT', 'สถานะบัญชีไม่ตรงกับรอบที่บันทึก กรุณาติดต่อผู้ดูแล', 409);
   } else requireValue(!(await repository.active(auth.player_id)), 'BATTLE_ACTIVE', 'มีรอบที่ยังไม่จบ กรุณากู้คืนรอบเดิม', 409);
+  const canary = action === 'start' ? battleAccess?.scope === PLAYER_CANARY_SCOPE : previous?.releaseScope === PLAYER_CANARY_SCOPE;
+  const canaryAccess = canary && action !== 'abandon' ? battleAccess : null;
+  if (action !== 'abandon' && (canary || battleAccess)) {
+    requireValue(canary, 'BATTLE_SCOPE_CONFLICT', 'รอบเดิมไม่ได้อยู่ในขอบเขตทดสอบนี้ กรุณาถอนกำลังก่อนเริ่มรอบใหม่', 409);
+    assertPlayerCanaryWindow(canaryAccess, now);
+    requireValue(config.environment === 'staging' && config.playerReplayMode === 'durable-object',
+      'BATTLE_CANARY_CLOSED', canaryClosed().message, 403);
+    requireValue(!record.state.challenge && (!previous || previous.mode === 'campaign') && body.options?.practice !== true,
+      'BATTLE_CANARY_CAMPAIGN_ONLY', 'สิทธิ์ทดสอบ Staging รอบนี้เปิดเฉพาะเวฟแคมเปญปกติ', 403);
+  }
   let prepared;
   const context = { playerId: auth.player_id, ownerSessionId: auth.tokenHash, playerRevision: record.revision, now };
-  if (action === 'start') prepared = await prepareVerifiedBattle({ ...context, account: record.state, options: body.options });
-  else if (action === 'checkpoint') prepared = await advanceVerifiedBattle(previous, body.checkpoint, { ...context, account: record.state });
+  if (action === 'start' || action === 'checkpoint') {
+    const mode = config.playerReplayMode || 'direct';
+    requireValue(['direct', 'durable-object'].includes(mode), 'PLAYER_REPLAY_UNAVAILABLE', 'ยังไม่ได้ตั้งค่าตัวตรวจต่อสู้', 503);
+    if (mode === 'durable-object') {
+      requireValue(config.environment === 'staging' && typeof clock === 'function', 'PLAYER_REPLAY_UNAVAILABLE', 'ตัวตรวจต่อสู้แยกยังไม่เปิดในสภาพแวดล้อมนี้', 503);
+      const document = await createReplayInput(action, body, record, previous, auth, now, hash);
+      const reservationTime = clock();
+      requireValue(Number.isSafeInteger(reservationTime) && reservationTime >= now, 'INVALID_SERVER_TIME', 'เวลาเซิร์ฟเวอร์ไม่ถูกต้อง', 503);
+      await repository.reserveReplayAttempt({ auth, expectedRevision: record.revision, previous, now: reservationTime, canaryAccess });
+      prepared = await callPlayerReplay(replayBinding, document);
+      // The genuine owner hash never left this process. A helper cannot select
+      // a session, player, ownership epoch or a new lease via response fields.
+      prepared.session = { ...prepared.session, ownerSessionId: auth.tokenHash };
+    } else {
+      const { prepareVerifiedBattle, advanceVerifiedBattle } = await import('./battle.js');
+      prepared = action === 'start' ? await prepareVerifiedBattle({ ...context, account: record.state, options: body.options })
+        : await advanceVerifiedBattle(previous, body.checkpoint, { ...context, account: record.state });
+    }
+  }
   else if (action === 'resume') {
     assertBattleReplayCompatible(previous);
     requireValue(now < previous.expiresAt, 'BATTLE_EXPIRED', 'รอบนี้หมดอายุ กรุณาถอนกำลังเพื่อเก็บผลที่ยืนยันแล้ว', 409);
@@ -89,23 +120,55 @@ export async function executeBattleAction(action, body, { repository: base, auth
   }
   const rankings = [];
   requireValue(!prepared.duplicate, 'BATTLE_CHECKPOINT_ALREADY_APPLIED', 'ช่วงนี้ยืนยันแล้ว กรุณากู้คืนรายการเดิม', 409);
-  if (prepared.result && prepared.session.summary.outcome === 'clear' && prepared.session.mode === 'campaign')
+  if (canary) {
+    requireValue(prepared.session.mode === 'campaign', 'BATTLE_CANARY_CAMPAIGN_ONLY', 'ขอบเขตทดสอบรองรับเฉพาะแคมเปญ', 403);
+    // The helper never receives or grants release authorization. Preserve the
+    // front-owned D1 marker across checkpoint/resume/abandon and future gates.
+    prepared.session = { ...prepared.session, releaseScope: PLAYER_CANARY_SCOPE };
+  }
+  // Fixed `now` belongs to replay. It cannot authorize a commit after waiting.
+  // Production always supplies its real clock; direct-core fixtures may keep
+  // their explicit fixed time. DO mode requires a clock function above.
+  const commitTime = clock ? clock() : now;
+  requireValue(Number.isSafeInteger(commitTime) && commitTime >= now, 'INVALID_SERVER_TIME', 'เวลาเซิร์ฟเวอร์ไม่ถูกต้อง', 503);
+  if (rankingsAllowed === true && !canary && prepared.result && prepared.session.summary.outcome === 'clear' && prepared.session.mode === 'campaign')
     rankings.push({ category: 'campaign', score: prepared.result.completedWave });
-  if (prepared.result?.challengeCleared?.success) {
+  if (rankingsAllowed === true && !canary && prepared.result?.challengeCleared?.success) {
     const clear = prepared.result.challengeCleared;
     rankings.push({ category: 'challenge:' + clear.id + ':' + clear.level, score: clear.score,
       details: { challengeLevel: clear.level, elapsedSeconds: clear.elapsedSeconds } });
   }
-  const savedResult = { battleId: prepared.session.battleId, result: stripState(prepared.result) };
+  const savedResult = { battleId: prepared.session.battleId, result: stripState(prepared.result),
+    ...(canary ? { releaseScope: PLAYER_CANARY_SCOPE, economy: 'staging-persistent' } : {}) };
   const committed = await repository.commitBattle({ auth, expectedRevision: record.revision, key: body.idempotencyKey,
     intentHash: hash, command: 'battle:' + action, session: prepared.session, previous, nextState: prepared.nextState,
-    beforeState: record.state, result: savedResult, now, rankings });
-  return response(repository, auth, committed.receipt, hash, now, committed.replayed, action === 'start' || action === 'resume');
+    beforeState: record.state, result: savedResult, now: commitTime, rankings, canaryAccess,
+    rankingsAllowed: rankingsAllowed === true && !canary });
+  return response(repository, auth, committed.receipt, hash, commitTime, committed.replayed, action === 'start' || action === 'resume');
+}
+
+export async function executeBattleAction(action, body, context) {
+  try { return await executeBattleActionOnce(action, body, context); }
+  catch (error) {
+    // A concurrent same-key winner can commit between the first receipt read
+    // and the active-battle/budget/reservation checks. Recover that receipt,
+    // without retrying computation or masking auth/intent/provider failures.
+    if (!['BATTLE_ACTIVE', 'BATTLE_CLOSED', 'BATTLE_ACCOUNT_CONFLICT', 'BATTLE_CONFLICT',
+      'REVISION_CONFLICT', 'BATTLE_BUDGET', 'PLAYER_REPLAY_BUDGET', 'RATE_LIMITED', 'BATTLE_CANARY_CLOSED'].includes(error.code)) throw error;
+    const repository = new BattleRepository(context.repository);
+    const prior = await repository.receipt(context.auth.player_id, body.idempotencyKey);
+    if (!prior) throw error;
+    const currentTime = context.clock ? context.clock() : context.now;
+    requireValue(Number.isSafeInteger(currentTime) && currentTime >= context.now, 'INVALID_SERVER_TIME', 'เวลาเซิร์ฟเวอร์ไม่ถูกต้อง', 503);
+    requireValue(await repository.readSession(context.auth.tokenHash, currentTime), 'SESSION_EXPIRED', 'เซสชันหมดอายุหรือถูกเพิกถอน', 401);
+    const hash = await sha256(canonical({ action, ...body }));
+    return response(repository, context.auth, prior, hash, currentTime, true, action === 'start' || action === 'resume');
+  }
 }
 
 export async function battleRoute(request, pathname, body, context) {
   if (!pathname.startsWith('/api/battles/') && pathname !== '/api/leaderboard') return null;
-  const { repository, auth, config, settings, now } = context;
+  const { repository, auth, config, settings, now, battleAccess } = context;
   const availability = battleAvailability(config, settings);
   if (pathname === '/api/battles/active' && request.method === 'GET') {
     const battle = await new BattleRepository(repository).active(auth.player_id);
@@ -123,14 +186,37 @@ export async function battleRoute(request, pathname, body, context) {
   // A recorded request's receipt and explicit abandon remain recoverable when
   // an operator closes the launch gate; they cannot start or simulate a wave.
   const receipt = body?.idempotencyKey ? await repository.receipt(auth.player_id, body.idempotencyKey) : null;
+  const canaryAction = ['start', 'checkpoint', 'resume'].includes(action) && battleAccess?.scope === PLAYER_CANARY_SCOPE;
+  const permitted = availability.available || canaryAction;
   const compatibilityTarget = action === 'resume' ? body?.battleId : action === 'checkpoint' ? body?.checkpoint?.battleId : null;
-  if (!receipt && !availability.available && id(compatibilityTarget)) {
+  let canaryClosedRecord = false;
+  if (!receipt && !permitted && id(compatibilityTarget)) {
     // Read-only compatibility remains informative while launch is closed.
     // A definite stale-version response lets the owner abandon an old pending
     // command without pretending that a network failure was never committed.
     const previous = await new BattleRepository(repository).battle(auth.player_id, compatibilityTarget);
-    if (previous) { mutationBody(action, body); assertBattleReplayCompatible(previous); }
+    if (previous) {
+      mutationBody(action, body); assertBattleReplayCompatible(previous);
+      canaryClosedRecord = previous.releaseScope === PLAYER_CANARY_SCOPE;
+    }
   }
-  if (!receipt && action !== 'abandon') requireValue(availability.available, 'BATTLE_VERIFICATION_UNAVAILABLE', availability.message, 503);
-  return json(await executeBattleAction(action, body, context));
+  if (!receipt && action !== 'abandon' && !permitted) {
+    // Closing a release scope must not hide a matching receipt that committed
+    // during the preceding reads. It does not authorize fresh computation.
+    const raced = typeof body?.idempotencyKey === 'string' && /^[A-Za-z0-9_-]{16,96}$/.test(body.idempotencyKey)
+      ? await repository.receipt(auth.player_id, body.idempotencyKey) : null;
+    if (raced) {
+      mutationBody(action, body);
+      const fresh = context.clock ? context.clock() : now;
+      requireValue(Number.isSafeInteger(fresh) && fresh >= now, 'INVALID_SERVER_TIME', 'เวลาเซิร์ฟเวอร์ไม่ถูกต้อง', 503);
+      requireValue(await repository.readSession(auth.tokenHash, fresh), 'SESSION_EXPIRED', 'เซสชันหมดอายุหรือถูกเพิกถอน', 401);
+      return json(await response(new BattleRepository(repository), auth, raced,
+        await sha256(canonical({ action, ...body })), fresh, true, action === 'start' || action === 'resume'));
+    }
+    if (canaryClosedRecord) throw canaryClosed();
+    throw new ApiError('BATTLE_VERIFICATION_UNAVAILABLE', availability.message, 503);
+  }
+  // Ranking writes need their own server-derived launch permission, not merely
+  // a verified victory. Request bodies and canary scopes cannot grant it.
+  return json(await executeBattleAction(action, body, { ...context, rankingsAllowed: availability.leaderboard === true }));
 }

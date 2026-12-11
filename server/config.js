@@ -1,4 +1,5 @@
 import { ApiError } from './errors.js';
+import { readPlayerCanaryConfig } from './playerBattleAccess.js';
 
 export const STATE_SCHEMA_VERSION = 1;
 export const BUILD_VERSION = 'online-alpha-1';
@@ -33,6 +34,10 @@ export function getConfig(env) {
     // The battle module also requires compiled evidence and a DB setting; these
     // operational switches can never certify an unavailable verifier.
     battlesEnabled: enabled(env.BATTLES_ENABLED), leaderboardEnabled: enabled(env.LEADERBOARD_ENABLED),
+    // Compute location, never a battle-readiness gate. Only staging can use
+    // the private binding; invalid/production selections fail at dispatch.
+    playerReplayMode: env.PLAYER_REPLAY_MODE || 'direct',
+    playerBattleCanary: readPlayerCanaryConfig(env),
     purchasesEnabled: false, rewardedEconomyEnabled: false,
     configured: Boolean(env.DB && (googleConfigured || githubConfigured) && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY && (env.APP_ORIGIN || stage === 'development')),
   };

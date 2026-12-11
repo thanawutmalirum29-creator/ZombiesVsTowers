@@ -347,10 +347,19 @@ export function openAccountPage(event) {
   view.body.append(node("p", "เซฟในเครื่องยังอยู่เดิม และไม่มีการนำทรัพยากรจากเซฟเดิมเข้าสู่บัญชีนี้", "account-note"));
   if (player.providers?.length) view.body.append(node("p", "บัญชีที่ใช้เข้าสู่ระบบ: " + player.providers.map(value => value === "github" ? "GitHub" : "Google").join(", "), "account-note"));
   view.body.append(node("p", "รุ่นนี้ยังไม่เปิดเชื่อมผู้ให้บริการเพิ่มหรือรวมบัญชี", "account-note"));
+  const battleNote = node("p", "กำลังตรวจสิทธิ์การต่อสู้ออนไลน์…", "account-note");
+  battleNote.id = "accountBattleAccess";
+  view.body.append(battleNote);
   void online.readSession({ signal: sessionCheck.signal }).then(session => {
     if (!view.overlay.isConnected) return;
     if (!session.authenticated) { view.close(); void welcome({ problem: Object.assign(Error("หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่บัญชีเดิมอีกครั้ง"), { status: 401 }) }); }
-    else playerName.textContent = session.player.name;
+    else {
+      playerName.textContent = session.player.name;
+      const access = session.battleAccess;
+      battleNote.textContent = online.config?.environment === "staging" && access?.scope === "staging-canary-v1" && access.canStart === true
+        ? "บัญชีนี้ได้รับสิทธิ์ทดสอบแคมเปญ Staging ชั่วคราว รางวัลบันทึกจริงเฉพาะบัญชี Staging ไม่มีอันดับและไม่มีการย้ายทรัพยากรไป Production การต่อสู้สำหรับผู้เล่นทั่วไปยังปิดอยู่"
+        : online.config?.features?.battles ? "การต่อสู้ออนไลน์เปิดตามสิทธิ์บัญชี" : "การต่อสู้ออนไลน์และอันดับสำหรับผู้เล่นทั่วไปยังไม่เปิด";
+    }
   }).catch(problem => { if (view.overlay.isConnected) view.error(problem); });
   const action = (label, handler) => button(label, async event => {
     const control = event.currentTarget;

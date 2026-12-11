@@ -4,7 +4,16 @@ import { OnlineError } from './onlineTransport.js';
 
 const PREFIX = 'tvz_online_battle_pending:';
 const recoverableConflict = new Set(['REVISION_CONFLICT', 'BATTLE_CHECKPOINT_CONFLICT', 'STALE_BATTLE_CHECKPOINT',
-  'BATTLE_OTHER_DEVICE', 'BATTLE_CONFLICT', 'BATTLE_CHECKPOINT_ALREADY_APPLIED']);
+  'BATTLE_OTHER_DEVICE', 'BATTLE_CONFLICT', 'BATTLE_CHECKPOINT_ALREADY_APPLIED', 'BATTLE_CLOSED', 'BATTLE_EXPIRED']);
+const inputRejection = new Set(['INVALID_JSON', 'INVALID_FIELD', 'UNKNOWN_FIELD', 'BODY_TOO_COMPLEX', 'REVISION_REQUIRED',
+  'IDEMPOTENCY_REQUIRED', 'INVALID_BATTLE_ID', 'INVALID_BATTLE_CHECKPOINT', 'INVALID_BATTLE_OPTIONS', 'INVALID_CHALLENGE']);
+const abandonConflict = new Set(['REVISION_CONFLICT', 'BATTLE_CLOSED', 'BATTLE_CONFLICT', 'BATTLE_ACCOUNT_CONFLICT']);
+const pendingActions = new Set(['start', 'checkpoint', 'resume', 'abandon', 'challenge-start', 'challenge-exit']);
+const samePending = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+const pendingBattleId = pending => pending?.body?.battleId || pending?.body?.checkpoint?.battleId;
+const knownClosure = error => (error.status === 403 && error.code === 'BATTLE_CANARY_CLOSED') ||
+  (error.status === 409 && (error.code === 'BATTLE_RULESET_CHANGED' || recoverableConflict.has(error.code)));
+const closedReceipt = (pending, data) => pending.action === 'checkpoint' ? data : { ...data, result: null };
 const currentVersion = battle => battle?.kernelHash === KERNEL_SOURCE_HASH &&
   battle.rulesetVersion === BATTLE_RULESET_VERSION && battle.mathVersion === BATTLE_MATH_VERSION;
 const versionError = () => new OnlineError('กติกาการต่อสู้เปลี่ยนแล้ว กรุณาถอนกำลังเพื่อเก็บผลที่เซิร์ฟเวอร์ยืนยันแล้ว', 'BATTLE_VERSION_MISMATCH', 409);
@@ -19,28 +28,122 @@ export class OnlineBattleClient {
   }
   get active() { return Boolean(this.kernel && this.battle?.status === 'active' && this.playerId === this.transport.session?.player?.id); }
   key() { this.transport.requireSession(); return PREFIX + this.transport.session.player.id; }
+  requireOwner(playerId) {
+    this.transport.requireSession();
+    if (playerId !== this.transport.session.player.id)
+      throw new OnlineError('บัญชีเปลี่ยนแล้ว กรุณาเปิดเกมใหม่', 'ACCOUNT_CHANGED', 409);
+  }
   async readPending() {
     const raw = await this.transport.journal.getItem(this.key()); if (!raw) return null;
     let pending; try { pending = JSON.parse(raw); } catch { /* fail closed below */ }
-    if (!pending || pending.playerId !== this.transport.session.player.id ||
-      !['start', 'checkpoint', 'resume', 'abandon', 'challenge-start', 'challenge-exit'].includes(pending.action) ||
-      typeof pending.body?.idempotencyKey !== 'string') throw new OnlineError('รายการต่อสู้ที่รอยืนยันอ่านไม่ได้ กรุณาอย่าล้างข้อมูล', 'INVALID_PENDING_BATTLE');
+    const valid = value => value && value.playerId === this.transport.session.player.id &&
+      pendingActions.has(value.action) && typeof value.body?.idempotencyKey === 'string';
+    const original = pending?.recoveryOf;
+    if (!valid(pending) || (Object.hasOwn(pending, 'recoveryOf') &&
+      (pending.action !== 'abandon' || !valid(original) || original.action === 'abandon' ||
+        Object.hasOwn(original, 'recoveryOf') || typeof pending.body.battleId !== 'string' ||
+        pending.body.idempotencyKey === original.body.idempotencyKey ||
+        (pendingBattleId(original) && pendingBattleId(original) !== pending.body.battleId))))
+      throw new OnlineError('รายการต่อสู้ที่รอยืนยันอ่านไม่ได้ กรุณาอย่าล้างข้อมูล', 'INVALID_PENDING_BATTLE');
     return pending;
   }
-  async send(pending) {
-    this.transport.requireSession();
-    if (pending.playerId !== this.transport.session.player.id) throw new OnlineError('บัญชีเปลี่ยนแล้ว กรุณาเปิดเกมใหม่', 'ACCOUNT_CHANGED', 409);
-    const key = PREFIX + pending.playerId;
+  async replacePending(previous, next) {
+    this.requireOwner((next || previous).playerId);
+    const current = await this.readPending();
+    if (!samePending(current, previous))
+      throw new OnlineError('รายการต่อสู้เปลี่ยนแล้ว กรุณากู้คืนรายการล่าสุด', 'PENDING_BATTLE_CHANGED', 409);
+    this.requireOwner((next || previous).playerId);
+    const key = PREFIX + (next || previous).playerId;
+    if (next) await this.transport.journal.setItem(key, JSON.stringify(next));
+    else await this.transport.journal.removeItem(key);
+  }
+  async send(pending, { preserve = false } = {}) {
+    if (pending.action === 'abandon' && !preserve) return this.sendAbandon(pending);
+    this.requireOwner(pending.playerId);
     try {
       const data = await this.transport.request('/api/battles/' + pending.action, { body: pending.body });
+      this.requireOwner(pending.playerId);
+      if (data?.playerId !== pending.playerId)
+        throw new OnlineError('บัญชีเปลี่ยนแล้ว กรุณาเปิดเกมใหม่', 'ACCOUNT_CHANGED', 409);
       this.transport.acceptState(data);
-      await this.transport.journal.removeItem(key);
+      if (!preserve) await this.replacePending(pending, null);
       return data;
     } catch (error) {
-      if (error.status === 400 || (error.status === 409 && error.code !== 'ACCOUNT_CHANGED') || recoverableConflict.has(error.code))
-        await this.transport.journal.removeItem(key);
+      // Only explicit input rejections or named revision/lease/ownership
+      // fences can discard an ordinary intent. Unknown responses and a new
+      // ruleset are not evidence that an older invocation failed to commit.
+      if (!preserve && ((error.status === 400 && inputRejection.has(error.code)) ||
+        (error.status === 409 && recoverableConflict.has(error.code))))
+        await this.replacePending(pending, null);
       throw error;
     }
+  }
+  async sendAbandon(pending, allowRebase = true) {
+    try {
+      const data = await this.send(pending, { preserve: true });
+      if (data.battle?.battleId !== pending.body.battleId || data.battle.status !== 'completed' || !data.result)
+        throw new OnlineError('เซิร์ฟเวอร์ยังไม่ยืนยันการถอนกำลัง กรุณากู้คืนรายการเดิม', 'INVALID_RESPONSE');
+      // An acknowledged abandon closes the owned round in the same D1 commit.
+      // Any earlier invocation still waiting for its helper must lose that CAS.
+      await this.replacePending(pending, null);
+      return data;
+    } catch (error) {
+      if (error.status !== 409 || !abandonConflict.has(error.code)) throw error;
+      let recovered, originalRejected = false;
+      if (pending.recoveryOf) {
+        // A launch-scope rejection is not a fence: an invocation authorized by
+        // an older deployment can still win. Keep both exact intents until a
+        // receipt or an acknowledged abandon resolves the ordering.
+        try { recovered = await this.send(pending.recoveryOf, { preserve: true }); }
+        catch (originalError) {
+          if (!knownClosure(originalError)) throw originalError;
+          if (error.code === 'BATTLE_CLOSED') return this.acceptClosedAbandon(pending);
+          // A named revision conflict fences A's old revision. A closed K
+          // with no receipt does not prove this round ended, so retain K and
+          // only rebase the same explicit abandon at a fresh account revision.
+          if (error.code !== 'REVISION_CONFLICT' || !allowRebase) throw originalError;
+          await this.transport.fetchState(); this.requireOwner(pending.playerId);
+          originalRejected = true; recovered = { revision: this.transport.revision };
+        }
+        if (!originalRejected) {
+          if (recovered.battle?.battleId !== pending.body.battleId)
+            throw new OnlineError('ข้อมูลรอบที่กู้คืนไม่ตรงกับรายการเดิม', 'INVALID_RESPONSE');
+          if (recovered.battle.status === 'completed' && (recovered.result || recovered.result === null)) {
+            await this.replacePending(pending, null);
+            return closedReceipt(pending.recoveryOf, recovered);
+          }
+        }
+      } else if (error.code === 'BATTLE_CLOSED') return this.acceptClosedAbandon(pending);
+      else if (error.code === 'REVISION_CONFLICT' && allowRebase) {
+        // Without an earlier pending checkpoint, only a fresh owner-scoped
+        // active round plus a strictly advanced revision can fence this key.
+        await this.transport.fetchState(); this.requireOwner(pending.playerId);
+        const current = await this.transport.request('/api/battles/active'); this.requireOwner(pending.playerId);
+        recovered = { ...current, revision: this.transport.revision };
+      }
+      if (allowRebase && error.code === 'REVISION_CONFLICT' && recovered?.revision > pending.body.expectedRevision &&
+        (originalRejected || (recovered.battle?.status === 'active' && recovered.battle.battleId === pending.body.battleId))) {
+        // The failed intent cannot commit at its old revision. A recovered
+        // ongoing receipt carries CURRENT account revision, not its historical
+        // transactionRevision. Persist the new key before one bounded retry.
+        const next = { ...pending, body: { ...pending.body, expectedRevision: recovered.revision,
+          idempotencyKey: this.transport.makeId() } };
+        await this.replacePending(pending, next);
+        return this.sendAbandon(next, false);
+      }
+      throw error;
+    }
+  }
+  async acceptClosedAbandon(pending) {
+    // This is a local classification of the exact authenticated A response
+    // BATTLE_CLOSED, not a fabricated server battle or settlement. K, if any,
+    // has also returned a recognized rejection rather than an unknown result.
+    this.requireOwner(pending.playerId);
+    await this.transport.fetchState(); this.requireOwner(pending.playerId);
+    const data = { playerId: pending.playerId, revision: this.transport.revision, state: this.transport.state,
+      result: null, recovery: { kind: 'owned-closed-round', battleId: pending.body.battleId } };
+    await this.replacePending(pending, null);
+    return data;
   }
   mutation(action, body) {
     const owner = this.transport.session?.player?.id;
@@ -135,10 +238,16 @@ export class OnlineBattleClient {
   }
   async retry() {
     if (this.inFlight) return this.inFlight;
-    const pending = await this.readPending();
-    if (pending) {
-      const data = await this.transport.serial(() => this.send(pending));
-      if (data.battle?.status !== 'active') { this.result = data.result; this.battle = data.battle; this.blocked = false; return data; }
+    const data = await this.transport.serial(async () => {
+      const pending = await this.readPending();
+      return pending ? this.send(pending) : null;
+    });
+    if (data) {
+      if (data.battle?.status !== 'active') {
+        this.result = data.result; this.battle = data.battle; this.blocked = false;
+        if (data.result === null) { this.kernel = null; this.commands = []; }
+        return data;
+      }
       this.battle = { ...this.battle, ...data.battle };
     }
     return this.resume();
@@ -155,27 +264,45 @@ export class OnlineBattleClient {
     this.kernel = null; this.commands = []; return result;
   }
   async abandon() {
-    const pending = await this.readPending();
-    if (pending) {
-      try {
-        const data = await this.transport.serial(() => this.send(pending));
-        if (data.battle?.status === 'completed') {
-          this.result = data.result; this.battle = data.battle; this.kernel = null; this.blocked = false; return data;
+    const owner = this.transport.session?.player?.id;
+    this.blocked = true;
+    const data = await this.transport.serial(async () => {
+      this.requireOwner(owner);
+      this.blocked = true;
+      const pending = await this.readPending();
+      if (pending?.action === 'abandon') return this.sendAbandon(pending);
+      if (pending) {
+        try {
+          const recovered = await this.send(pending, { preserve: true });
+          if (pendingBattleId(pending) && recovered.battle?.battleId !== pendingBattleId(pending))
+            throw new OnlineError('ข้อมูลรอบที่กู้คืนไม่ตรงกับรายการเดิม', 'INVALID_RESPONSE');
+          if (recovered.battle?.status === 'completed' && (recovered.result || recovered.result === null)) {
+            await this.replacePending(pending, null); return closedReceipt(pending, recovered);
+          }
+          if (recovered.battle?.status === 'active') this.battle = recovered.battle;
+        } catch (error) {
+          // Neither a closed launch scope nor a version rejection settles an
+          // older invocation. They only permit the user's separate abandon
+          // intent; network, provider and auth uncertainty cannot be skipped.
+          if (!(error.code === 'BATTLE_CANARY_CLOSED' && error.status === 403) &&
+            !(error.status === 409 && (error.code === 'BATTLE_RULESET_CHANGED' || recoverableConflict.has(error.code)))) throw error;
         }
-        if (data.battle?.status === 'active') this.battle = data.battle;
-      } catch (error) {
-        // Only a definite server rejection permits proceeding. Uncertain
-        // network responses keep the original key and cannot be skipped.
-        if (error.code !== 'BATTLE_RULESET_CHANGED' || error.status !== 409 || await this.readPending()) throw error;
       }
-    }
-    if (!this.battle?.battleId) {
-      const current = await this.transport.request('/api/battles/active');
-      if (!current.battle?.battleId) throw new OnlineError('ไม่พบรอบการต่อสู้ที่ต้องถอนกำลัง', 'BATTLE_NOT_FOUND', 404);
-      this.battle = current.battle;
-    }
-    await this.transport.fetchState();
-    const data = await this.mutation('abandon', { battleId: this.battle.battleId });
+      this.requireOwner(owner);
+      const battleId = pendingBattleId(pending) || this.battle?.battleId;
+      if (!battleId) {
+        const current = await this.transport.request('/api/battles/active'); this.requireOwner(owner);
+        if (!current.battle?.battleId) throw new OnlineError('ไม่พบรอบการต่อสู้ที่ต้องถอนกำลัง', 'BATTLE_NOT_FOUND', 404);
+        this.battle = current.battle;
+      }
+      await this.transport.fetchState(); this.requireOwner(owner);
+      const next = { playerId: owner, action: 'abandon', body: { battleId: battleId || this.battle.battleId,
+        expectedRevision: this.transport.revision, idempotencyKey: this.transport.makeId() },
+        ...(pending ? { recoveryOf: pending } : {}) };
+      // One journal write makes the abandon durable without ever deleting K.
+      await this.replacePending(pending, next);
+      return this.sendAbandon(next);
+    });
     this.result = data.result; this.battle = data.battle; this.kernel = null; this.blocked = false; return data;
   }
 }

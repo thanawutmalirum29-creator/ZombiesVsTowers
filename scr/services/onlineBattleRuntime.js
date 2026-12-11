@@ -1,5 +1,6 @@
 import { online, registerBattleTransport, registerOnlineSynchronizer, OnlineError, isOnlineMode } from './onlineTransport.js';
 import { OnlineBattleClient, isCurrentBattleVersion, createBattleVersionError } from './onlineBattleClient.js';
+import { BATTLE_RULESET_VERSION } from '../shared/battleKernel.generated.js';
 import { registerBattleDriver } from './battleBridge.js';
 import { state } from '../core/state.js';
 import { Tower } from '../entities/Tower.js';
@@ -7,7 +8,8 @@ import { Zombie } from '../entities/Zombie.js';
 import { Bullet, LightningBullet } from '../entities/Bullet.js';
 import { ZombieBullet, ZombieLightning } from '../entities/ZombieProjectiles.js';
 import { getBattleSpeed } from '../systems/playerData.js';
-import { failWave, completeWaveOnServer, spawnWave } from '../systems/waveController.js';
+import { failWave, completeWaveOnServer, spawnWave, resetWave, refreshPlanningPreview } from '../systems/waveController.js';
+import { applyFullGameData } from '../systems/saveSystem.js';
 import { showToast } from '../ui/toast.js';
 import { updateUI } from '../ui/hud.js';
 import { spawnDamage } from '../systems/damageSystem.js';
@@ -65,8 +67,19 @@ function terminal() {
   const pending = result.outcome === 'clear' ? completeWaveOnServer() : failWave(undefined, { reason: result.outcome });
   Promise.resolve(pending).finally(() => { terminalPending = false; });
 }
-function recoveryDialog(error) {
-  if (!client.battle) return;
+function presentClosedReceipt(data) {
+  const closed = data?.battle?.status === 'completed' || data?.recovery?.kind === 'owned-closed-round';
+  if (!closed || data.result !== null) return false;
+  // An ongoing receipt can return the now-completed round after another
+  // device ended it. The receipt has no settlement result of its own: sync
+  // only the actual latest account, never manufacture a reward or defeat.
+  client.kernel = null; client.commands = []; accumulator = 0; copies = new WeakMap();
+  applyFullGameData(data.state); resetWave(); refreshPlanningPreview();
+  showToast('รอบนี้สิ้นสุดแล้ว อัปเดตข้อมูลบัญชีที่เซิร์ฟเวอร์ยืนยันล่าสุดแล้ว');
+  return true;
+}
+function recoveryDialog(error, { pendingRecovery = false } = {}) {
+  if (!client.battle && !pendingRecovery) return;
   const menu = openMenuDialog('onlineBattleRecovery', 'กู้คืนการต่อสู้', 'battle-recovery-panel');
   if (!menu) return;
   const description = document.createElement('p'); description.textContent = error.message;
@@ -77,7 +90,7 @@ function recoveryDialog(error) {
   const explain = failure => {
     description.textContent = failure.message;
     const incompatible = ['BATTLE_RULESET_CHANGED', 'BATTLE_VERSION_MISMATCH', 'BATTLE_KERNEL_VERSION_MISMATCH'].includes(failure.code);
-    const unavailable = failure.code === 'BATTLE_VERIFICATION_UNAVAILABLE';
+    const unavailable = ['BATTLE_VERIFICATION_UNAVAILABLE', 'BATTLE_CANARY_CLOSED'].includes(failure.code);
     resume.hidden = incompatible || unavailable;
     note.textContent = incompatible
       ? 'รอบนี้ใช้กติกาคนละเวอร์ชัน จึงจำลองต่อไม่ได้ ถอนกำลังเพื่อเก็บผลที่ยืนยันแล้วและกลับไปจัดทีม โดยไม่เปลี่ยนเซฟในเครื่อง'
@@ -89,7 +102,8 @@ function recoveryDialog(error) {
   resume.onclick = async () => {
     busy(true);
     try {
-      await client.retry(); state.settlementError = null; menu.close();
+      const data = await client.retry(); state.settlementError = null; menu.close();
+      if (presentClosedReceipt(data)) return;
       if (state.planning) await spawnWave(); else { syncView(); terminal(); updateUI(); }
     } catch (failure) { explain(failure); }
     finally { busy(false); }
@@ -100,8 +114,14 @@ function recoveryDialog(error) {
     if (!confirmed) return;
     busy(true);
     try {
-      await client.abandon(); state.waveOutcome = 'active'; state.planning = false; state.isGameOver = false;
-      menu.close(); await failWave(undefined, { reason: 'retreated' }); updateUI();
+      const data = await client.abandon(); state.waveOutcome = 'active'; state.planning = false; state.isGameOver = false;
+      menu.close();
+      if (presentClosedReceipt(data)) return;
+      // A late checkpoint may have cleared the wave before abandon obtained
+      // its fence. Present the recovered authoritative outcome and rewards.
+      if (data.battle?.summary?.outcome === 'clear') await completeWaveOnServer();
+      else await failWave(undefined, { reason: data.battle?.summary?.outcome || 'retreated' });
+      updateUI();
     }
     catch (failure) { explain(failure); }
     finally { busy(false); }
@@ -144,7 +164,11 @@ export function installOnlineBattleRuntime() {
         return Promise.resolve({ state: online.state });
       } catch (error) { return Promise.reject(error); }
     },
-    async retry() { await client.retry(); state.settlementError = null; syncView(); terminal(); updateUI(); },
+    async retry() {
+      const data = await client.retry(); state.settlementError = null;
+      if (presentClosedReceipt(data)) return;
+      syncView(); terminal(); updateUI();
+    },
   };
   registerBattleDriver(driver);
   registerBattleTransport(async ({ command, args }) => {
@@ -159,20 +183,43 @@ export function installOnlineBattleRuntime() {
         : { leaderboard: data.leaderboard, challengeId: args[0] };
     }
     if (command === 'startWave') {
+      let canary = false;
       if (!online.config?.features?.battles) {
+        // Permission is projected by the authenticated server session. Public
+        // status stays closed; this client hint is never an authority token.
+        const session = await online.readSession();
+        const access = session?.battleAccess, at = online.serverNow();
+        canary = session.authenticated === true && online.config?.environment === 'staging'
+          && access?.scope === 'staging-canary-v1' && access.canStart === true
+          && access.rulesetVersion === BATTLE_RULESET_VERSION && access.economy === 'staging-persistent'
+          && access.leaderboard === false && Number.isSafeInteger(access.startsAt) && Number.isSafeInteger(access.expiresAt)
+          && access.startsAt <= at && at < access.expiresAt;
+      }
+      if (!online.config?.features?.battles && !canary) {
         const unavailable = new OnlineError('การต่อสู้ออนไลน์ยังไม่เปิดระหว่างการตรวจสอบ', 'BATTLE_VERIFICATION_UNAVAILABLE', 503);
         // A fresh client must still be able to abandon a server-owned old
         // round while launch is closed. This is one read-only lookup, never a
         // start/resume/checkpoint request or an automatic Legacy fallback.
+        const pending = await client.readPending();
         const current = await online.request('/api/battles/active');
-        if (current.battle) {
-          client.battle = current.battle;
-          const failure = isCurrentBattleVersion(current.battle) ? unavailable : createBattleVersionError();
-          recoveryDialog(failure); throw failure;
+        if (current.battle || pending) {
+          if (current.battle) client.battle = current.battle;
+          const failure = current.battle && !isCurrentBattleVersion(current.battle) ? createBattleVersionError() : unavailable;
+          // A terminal winner can make /active empty while its exact receipt
+          // and an uncertain abandon are still in this account's journal.
+          recoveryDialog(failure, { pendingRecovery: Boolean(pending) }); throw failure;
         }
         throw unavailable;
       }
       await globalThis.zvtContent?.ensureOnlineReady?.();
+      if (canary) {
+        if (args[0]?.practice === true || state.challengeSession)
+          throw new OnlineError('สิทธิ์ทดสอบ Staging รอบนี้เปิดเฉพาะเวฟแคมเปญปกติ', 'BATTLE_CANARY_CAMPAIGN_ONLY', 403);
+        const confirmed = await confirmGameAction({ title: 'เริ่มทดสอบการต่อสู้ Staging',
+          description: 'รอบทดสอบเฉพาะบัญชีนี้จะบันทึกความคืบหน้าและรางวัลจริงในบัญชี Staging ไม่มีอันดับและไม่ส่งทรัพยากรไป Production ระบบยังไม่เปิดต่อสู้สำหรับผู้เล่นทั่วไป',
+          confirmLabel: 'เริ่มรอบทดสอบ' });
+        if (!confirmed) throw new OnlineError('ยกเลิกเริ่มรอบทดสอบแล้ว', 'BATTLE_CANARY_CANCELLED', 409);
+      }
       let data;
       try { data = await client.start(args[0]); }
       catch (error) { recoveryDialog(error); throw error; }
@@ -193,7 +240,19 @@ export function installOnlineBattleRuntime() {
   });
   registerOnlineSynchronizer(async ({ transport }) => {
     if (transport !== online || !client.battle || (!client.active && !client.blocked)) return;
-    await client.retry(); state.settlementError = null; syncView(); terminal(); updateUI();
+    let recovered;
+    try { recovered = await client.retry(); }
+    catch (error) {
+      if (error.code !== 'BATTLE_CANARY_CLOSED' || error.status !== 403) throw error;
+      // Reconnection has restored the authenticated account, but this release
+      // scope can no longer simulate. Keep combat blocked and let the content
+      // overlay release to an explicit owned-abandon dialog. Network/auth
+      // uncertainty still rejects synchronization and preserves its overlay.
+      client.blocked = true; state.settlementError = error.message;
+      recoveryDialog(error); updateUI(); return;
+    }
+    if (presentClosedReceipt(recovered)) return;
+    state.settlementError = null; syncView(); terminal(); updateUI();
   });
   // Recovery is explicit: the existing retry control reloads server state and
   // the latest verified checkpoint before simulation resumes.

@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-4",
-    "sequence": 4,
+    "version": "online-alpha-content-5",
+    "sequence": 5,
     "appBuildMin": 1,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-2",
-    "createdAt": "2026-12-11T16:23:45Z",
+    "createdAt": "2026-12-11T17:25:11Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 957819,
-        "sha256": "9ea967eec256774c43a975d780e3ff3c6d3256d1435ddcce25bc56d706227a1d",
+        "bytes": 971913,
+        "sha256": "62d02aa71dcba7df2ed33c90993cf8ec1e0fb47822eeb5398e99ecc1f98aa0c1",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -403,14 +403,14 @@
           },
           {
             "url": "/scr/services/onlineBattleClient.js",
-            "bytes": 11568,
-            "sha256": "3c953c521974eea57c954d9269ff31e9d4b6c2b6340c89e063d65b4137141f2c",
+            "bytes": 20080,
+            "sha256": "46ca5e940d4b493990ea9788277d25621f0d8521c9a9d5d680d3ad038e02178f",
             "mime": "text/javascript"
           },
           {
             "url": "/scr/services/onlineBattleRuntime.js",
-            "bytes": 13721,
-            "sha256": "6952978c1375d63b70ca4fa1d4c28bd0590653ec64ecbefafc4e6455323f4484",
+            "bytes": 18105,
+            "sha256": "c9a9d260795772100fc15661ebc5a96114a2e38f162fc6f8cc569a9b31778374",
             "mime": "text/javascript"
           },
           {
@@ -595,8 +595,8 @@
           },
           {
             "url": "/scr/ui/accountUI.js",
-            "bytes": 25578,
-            "sha256": "e20a8ff2547e72086d4d2ba41261b2e6367fdf5c53d7308a4b306ba9acd6e07e",
+            "bytes": 26776,
+            "sha256": "83c479f6f7eac6c8d558a4cac22c473bfb5e699571ec2def0481f0b7303ba08e",
             "mime": "text/javascript"
           },
           {
@@ -2428,6 +2428,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "puELIFt5PFBk24XuCWjM7WcL1Z7VzjePlcx1ylR6IEYGFdf8qJ3UNqKQlOrRRZMA4iDd955zWR8Vco-Cpq3pgw"
+    "value": "LNdza83GyG6ts6B3fqyzmlk5oCApEFGOMw2lOrbkvS63RpT4Qnbqn5mdRmlwZiVXUCFxIyQBHXBIJNa-F-BNQA"
   }
 }
