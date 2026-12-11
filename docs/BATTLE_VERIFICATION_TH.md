@@ -10,6 +10,35 @@
 
 Battle ID, seed, hash และเวลาไม่ถูกใช้เป็นหลักฐานให้รางวัลด้วยตัวเอง Client ส่งได้เฉพาะคำสั่ง focus/ยกเลิก focus, โหมดเล็งป้อม, ความเร็วที่บัญชีปลดล็อก และถอนกำลัง Server กู้ checkpoint ของตัวเองแล้วเดินเครื่องต่อสู้จริง จึงได้ kill order, HP, ความเสียหาย, ผลแพ้ชนะ และ active play time โดยไม่รับค่าพวกนี้จากผู้เล่น
 
+### หลักฐานครบทั้งเวฟและเกณฑ์ล่าสุด — 12 ธันวาคม 2026
+
+รอบบัญชีStagingจริงที่จบclear683มี8mutation (start1/checkpoint6/resume1) ทุกคำสั่งHTTP200/outcomeok อ่านstructuredobservabilityโดยจับคู่telemetryrequestIdกับinvocationครบ ผลด้านล่างแทนตัวอย่างเพียง4คำสั่งในบันทึก01:00น. แต่ไม่เปลี่ยนข้อมูลทางประวัติศาสตร์นั้น
+
+| คำสั่ง | CPU front (ms) | Wall (ms) | D1 reads | D1 writes |
+| --- | ---: | ---: | ---: | ---: |
+| start | 23 | 3167 | 36 | 27 |
+| checkpoint1 | 27 | 2922 | 46 | 20 |
+| checkpoint2 | 24 | 2977 | 46 | 20 |
+| resume | 9 | 2191 | 29 | 15 |
+| checkpoint3 | 18 | 2960 | 46 | 20 |
+| checkpoint4 | 36 | 2908 | 46 | 20 |
+| checkpoint5 | 13 | 2817 | 49 | 19 |
+| terminal checkpoint6 | 17 | 2971 | 46 | 19 |
+| **รวม D1 ของ8mutation** | — | — | **344** | **160** |
+
+CPU9–36ms,median20.5ms มี7/8เกินเป้าหมาย10ms; wall2191–3167ms ไม่ใช้แทนCPU D1นี้รวมauth/config/reserve/commitของเส้นทางmutation แต่ไม่รวมGET/login/analytics/Cron/contentและไม่ใช่โหลดทดสอบหลายผู้เล่น CPUของprivateDOเป็นอีกinvocation/งบ ไม่บวกหรือแทนfrontเพื่ออ้างผ่านฟรี
+
+| Release gate | สถานะตามหลักฐานล่าสุด |
+| --- | --- |
+| บัญชีจริง/รางวัลจริง | ผ่านหนึ่งเวฟที่สังเกต:100→120เหรียญ,EXP6,wave2,revision12,8canaryreceiptsและหนึ่งbattlecompleted |
+| กู้กลางรอบและเปิดซ้ำ | ผ่านbrowserเดิม:resume1/start1,หลังจบreloadบัญชี/receipt/รางวัลเหมือนเดิม ไม่ใช่deliberate terminalretryหรือหลายอุปกรณ์ |
+| แยกLegacyและอันดับ | Legacyไม่ย้ายทรัพยากรเข้าบัญชีออนไลน์; leaderboard0และpublicgatesfalseตลอดsample |
+| Natural browser progression | regressionใหม่ผ่านdesktop/mobileในPR7บนlocalHTTP/workerd/DO/D1กับcontrolledprovider-sessionfixture ไม่ใช้แทนCloudflareหรือAndroidจริง |
+| CPU/โควตาฟรี/ขนาดผู้เล่น | **ยังไม่ผ่าน**:7/8frontCPUเกิน10ms และไม่มีfullmulti-playercapacityproof |
+| เปิดpublicbattle/leaderboard | **ยังปิด** compiledgate/env/DBและยังไม่ประกาศพร้อมเปิดทั่วไป |
+
+[PR7 Actions48842880406](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/actions/runs/48842880406) บนhead5b1c5f73/tree053e0014ผ่าน8jobs:370Node/338E2E/16signed-browser/28bounded-parity; mergeเป็นbb843935202985d4b1297e137eb484cfb208e16b เอกสารอัปเดตนี้ไม่เปลี่ยนkernel/runtime/content5/Androidหรือเปิดgate หลักฐานข้อมูลจริงจัดส่งแยกใน zvt-live-player-canary-20261212.json SHA25686c52a5f5beb020b949d10633e145b32ba83792a2b1fd5fc00b64843ba390f69
+
 ### ผลจบเวฟผู้เล่นจริงบน content5 — 12 ธันวาคม 2026 เวลา01:00น.
 
 Staging owner canaryจบหนึ่งเวฟจริง: clearที่tick683/checkpoint6/3kills บัญชีเงิน100→120,เพชร3,EXP6,wave2,revision4→12 D1มีหนึ่งbattle/หนึ่งstart/หกcheckpoint/หนึ่งresume/ไม่มีabandon มี8canaryreceiptsเพิ่มจาก4เดิม รวม12unique receipts/12unique resultrevisions ไม่มีrevisionstepผิดและactivebattle0 หลังreloadตรวจ01:00:43.597น.ข้อมูลทุกฟิลด์ยกเว้นเวลาสังเกตตรงกับ01:00:07.720น. ไม่มีการจ่ายเงินหรือสร้างรอบซ้ำ Leaderboardยัง0และpublicgatesยังfalse
