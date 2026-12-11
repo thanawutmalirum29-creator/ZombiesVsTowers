@@ -29,7 +29,7 @@ import { initWaveController, spawnWave, startAutoPlay, cancelAutoPlay, cancelWav
 import { initDialogs } from "./ui/dialogs.js";
 import { showToast } from "./ui/toast.js";
 import { initializeAccount, attachAccountControl } from "./ui/accountUI.js";
-import { isOnlineMode } from "./services/onlineTransport.js";
+import { isOnlineMode, currentOnlinePlayer } from "./services/onlineTransport.js";
 import { clientAnalytics, startClientAnalytics } from "./services/clientAnalytics.js";
 import { mountAdPlacement } from "./services/adRuntime.js";
 
@@ -79,6 +79,10 @@ export async function init({ signal } = {}) {
     updateUI();
     refreshProfileUI();
   });
+  if (isOnlineMode()) {
+    const { installAnnouncements } = await import('./ui/announcementsUI.js');
+    installAnnouncements({ enabled: () => isOnlineMode() && Boolean(currentOnlinePlayer()), signal });
+  }
   window.addEventListener("tvz:online-state", event => {
     if (isOnlineMode()) { applyFullGameData(event.detail); refreshProfileUI(); }
   });

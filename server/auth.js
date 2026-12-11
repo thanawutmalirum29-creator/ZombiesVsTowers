@@ -79,9 +79,8 @@ export function createGitHubVerifier(fetcher = fetch) {
     let accessToken;
     try {
       const response = await fetcher(GITHUB_TOKEN, {
-        // Workers before the fetch_redirect_error flag reject redirect:'error'
-        // before sending. Manual never follows Location; the 2xx check below
-        // rejects every redirect without forwarding a code, secret, or token.
+        // Manual is supported by the deployed Workers compatibility date.
+        // response.ok below rejects every redirect without forwarding credentials.
         method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000),
         headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET,
@@ -121,7 +120,6 @@ function identitiesFromEnvironment(env, name, legacyGoogleName) {
   for (const subject of split(env[legacyGoogleName])) if (/^[A-Za-z0-9_-]{1,255}$/.test(subject)) values.push('google:' + subject);
   return new Set(values);
 }
-export const adminIdentities = env => identitiesFromEnvironment(env, 'ADMIN_IDENTITIES', 'ADMIN_GOOGLE_SUBS');
 export const allowedIdentities = env => identitiesFromEnvironment(env, 'ALLOWED_IDENTITIES', 'ALLOWED_GOOGLE_SUBS');
 function identityDetails(identity) {
   return { provider: identity.provider, subject: identity.subject, identity: identityKey(identity),
@@ -156,18 +154,20 @@ export async function beginGitHubLogin(request, body, env, config, repository, {
 }
 
 async function establishSession(identity, env, config, repository, { nonceHash, token, now, initialState }) {
-  const isAdmin = adminIdentities(env).has(identityKey(identity));
-  if (config.betaOnly && !isAdmin && !allowedIdentities(env).has(identityKey(identity))) throw new ApiError('BETA_ACCESS_REQUIRED',
+  const allowlisted = allowedIdentities(env).has(identityKey(identity));
+  if (config.betaOnly && !allowlisted) throw new ApiError('BETA_ACCESS_REQUIRED',
     'บัญชียังไม่ได้รับสิทธิ์ทดสอบ แจ้งรหัสบัญชีนี้แก่ผู้ดูแลเพื่อขอเข้าร่วม', 403, identityDetails(identity));
   const tokenHash = await sha256(token), playerId = crypto.randomUUID();
-  const role = isAdmin ? 'admin' : 'player';
   const settings = await repository.settings();
-  const registrationAllowed = config.registrationOpen && settings.registrationOpen && !config.maintenance && !settings.maintenance && ['normal', 'warn'].includes(settings.budgetLevel);
-  const result = await repository.signIn({ nonceHash, tokenHash, provider: identity.provider, subject: identity.subject, playerId, role, now,
+  // Closed beta invites may create player accounts while public registration
+  // is closed. The database stop switch and every player/storage cap still apply.
+  const registrationAllowed = (config.registrationOpen || (config.betaOnly && allowlisted))
+    && settings.registrationOpen && !config.maintenance && !settings.maintenance && ['normal', 'warn'].includes(settings.budgetLevel);
+  const result = await repository.signIn({ nonceHash, tokenHash, provider: identity.provider, subject: identity.subject, playerId, now,
     expiresAt: now + config.sessionTtl * 1000, registrationAllowed, initialState: await initialState(playerId), maxPlayers: config.maxPlayers });
   if (!result) throw new ApiError('LOGIN_DENIED', 'ยังไม่เปิดรับบัญชีใหม่ บัญชีถูกระงับ หรือคำขอถูกใช้แล้ว', 403, identityDetails(identity));
   return { body: { authenticated: true, player: { id: result.player_id, name: result.display_name,
-    role: isAdmin ? 'admin' : 'player', providers: result.identities.map(item => item.provider) }, csrfToken: await sha256('csrf:' + token) },
+    providers: result.identities.map(item => item.provider) }, csrfToken: await sha256('csrf:' + token) },
     cookies: [cookie('session', token, config, config.sessionTtl), cookie('login', '', config, 0)] };
 }
 
@@ -239,16 +239,15 @@ export async function authenticate(request, env, config, repository, now, { opti
     if (optional) return null;
     throw new ApiError('SESSION_EXPIRED', 'หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบอีกครั้ง', 401);
   }
-  const admins = adminIdentities(env), allowed = allowedIdentities(env);
-  const isAdmin = session.identities.some(identity => admins.has(identityKey(identity)));
-  if (config.betaOnly && !isAdmin && !session.identities.some(identity => allowed.has(identityKey(identity)))) {
+  const allowed = allowedIdentities(env);
+  if (config.betaOnly && !session.identities.some(identity => allowed.has(identityKey(identity)))) {
     throw new ApiError('BETA_ACCESS_REQUIRED', 'สิทธิ์ทดสอบของบัญชีนี้ถูกปิด กรุณาติดต่อผู้ดูแล', 403);
   }
   const expectedPlayer = request.headers.get('X-Player-ID');
   if (expectedPlayer && expectedPlayer !== session.player_id) throw new ApiError('ACCOUNT_CHANGED', 'บัญชีถูกเปลี่ยนในอีกแท็บ กรุณาเข้าสู่หน้าบัญชีอีกครั้ง', 409);
   const csrfToken = await sha256('csrf:' + token);
   if (csrf) requireValue(sameString(request.headers.get('X-CSRF-Token'), csrfToken), 'CSRF_REJECTED', 'คำขอไม่ผ่านการตรวจสอบเซสชัน', 403);
-  return { ...session, tokenHash, csrfToken, isAdmin };
+  return { ...session, tokenHash, csrfToken };
 }
 
 export function cryptoRandom() {

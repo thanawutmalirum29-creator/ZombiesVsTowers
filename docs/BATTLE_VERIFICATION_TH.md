@@ -6,7 +6,7 @@
 
 **ยังไม่เปิดการเริ่มเวฟและการจ่ายรางวัลต่อสู้ออนไลน์ให้ผู้เล่นจริง** ตัวแปร `BATTLE_VERIFICATION.available` ใน `server/battle.js` ยังเป็น `false` แม้ผู้ดูแลเปิด `BATTLES_ENABLED`, `LEADERBOARD_ENABLED` และสวิตช์ฐานข้อมูล ก็ไม่สามารถข้ามเงื่อนไขหลักฐานนี้ได้ Legacy ยังเล่นด้วยกติกาเดิมและเซฟเดิม
 
-รุ่น Alpha มีโค้ด replay ที่ใช้คลาสต่อสู้จริงแล้ว รวมคำสั่งผู้เล่น, checkpoint, การกู้คืนข้ามอุปกรณ์, reward transaction และ client prediction แต่ **การมีโค้ดไม่เท่ากับผ่านการเปิดใช้งาน** ผล CPU ใน Node ยังมีกรณีเกินกรอบ 10 ms และยังต้องได้ผลจาก Cloudflare จริง รวมถึงทดสอบ parity เพิ่มเติมตามรายการท้ายหัวข้อนี้
+รุ่น Alpha มีโค้ด replay ที่ใช้คลาสต่อสู้จริงแล้ว รวมคำสั่งผู้เล่น, checkpoint, การกู้คืนข้ามอุปกรณ์, reward transaction และ client prediction แต่ **การมีโค้ดไม่เท่ากับผ่านการเปิดใช้งาน** ผล Cloudflare Staging จริงชุดแรกวันที่ 11 ธันวาคม 2026 มี POST 14 รายการ ใช้ CPU 12–42 ms เกินกรอบ 10 ms ทุกตัวอย่าง ยังต้องปรับประสิทธิภาพ วัดเส้นทางเต็ม และทดสอบ parity เพิ่มเติมตามรายการท้ายหัวข้อนี้
 
 Battle ID, seed, hash และเวลาไม่ถูกใช้เป็นหลักฐานให้รางวัลด้วยตัวเอง Client ส่งได้เฉพาะคำสั่ง focus/ยกเลิก focus, โหมดเล็งป้อม, ความเร็วที่บัญชีปลดล็อก และถอนกำลัง Server กู้ checkpoint ของตัวเองแล้วเดินเครื่องต่อสู้จริง จึงได้ kill order, HP, ความเสียหาย, ผลแพ้ชนะ และ active play time โดยไม่รับค่าพวกนี้จากผู้เล่น
 
@@ -21,7 +21,7 @@ Battle ID, seed, hash และเวลาไม่ถูกใช้เป็�
 | `server/battleRoutes.js` | Route เริ่มเวฟ, checkpoint, resume, abandon, challenge และกระดานอันดับ; ไม่มี route อัปโหลดเซฟหรือผลชนะ |
 | `scr/services/onlineBattleClient.js` | เก็บเฉพาะคำสั่งค้างยืนยันใน journal แยกต่อ player ID; ส่งซ้ำด้วย key/revision/body เดิมหลัง response loss |
 | `scr/services/onlineBattleRuntime.js` | ใช้ kernel เดียวกับ Server, ส่งคำสั่งเป็นช่วง, วาดด้วย renderer เดิมผ่านสำเนา graph; visual RNG/UI ไม่เปลี่ยน state ใน kernel |
-| `server/battleVerification.js` | เครื่องมือ staging ของ admin ที่มาจาก qualified identity ปัจจุบันเท่านั้น; ใช้ fixture ตายตัวและตาราง `battle_verification_runs` แยกจากบัญชีจริง |
+| `zbVStwpre/server/battleVerification.js` ใน [repository ผู้ดูแลแยกต่างหาก](https://github.com/thanawutmalirum29-creator/zbVStwpre) | เครื่องมือ staging ใช้ independent owner session, fixture ตายตัว และตาราง `admin_battle_verification_runs`; ไม่ใช่ UI/route ของเกมผู้เล่น |
 
 RNG ของ loot ไม่เผยใน response และแยกจาก combat seed การให้ EXP, เงิน, blueprint, milestone, modules, supplies, prestige multiplier และรางวัล Challenge ยังคงเรียกสูตรเดิมผ่าน `createGameService` ตัวช่วย `applyVerifiedBattleProgress` อยู่บน service object ภายใน ไม่มีใน public command allowlist
 
@@ -34,8 +34,9 @@ RNG ของ loot ไม่เผยใน response และแยกจาก
 ```sh
 node scripts/build-battle-kernel.mjs
 node --test tests/authoritative-battle.test.js tests/online-battle-client.test.js
-node devtools/authoritative-battle-benchmark.mjs docs/validation/authoritative-battle-local-cpu.json
 ```
+
+เครื่องมือ `devtools/authoritative-battle-benchmark.mjs` ย้ายไป repository `zbVStwpre` แล้ว รันจาก repository ผู้ดูแลหลัง build snapshot ที่ pin ไว้; ผล local CPU เดิมที่อ้างด้านล่างเป็นหลักฐานประวัติ ไม่ใช่ผล invocation ของ Cloudflare
 
 ชุดทดสอบใหม่ตรวจทุก tower type แบบสลับ instance/JSON restore, replay input, active-play deadline รวม 2x, economy batch เทียบกับ kill/heartbeat เดิม, starter wave ที่เครื่องจำลองผ่านจริง, concurrent service isolation, real D1 idempotency/ownership/recovery, client response loss และการแยก Legacy bytes ชุด browser อยู่ใน `tests/authoritative-battle.spec.js` และใช้ authenticated fixture เฉพาะใน test; ไม่ได้เพิ่ม bypass เข้า Worker จริง การทดสอบ account provider/content signature มีชุดแยกต่างหาก
 
@@ -62,7 +63,7 @@ JSON ที่ persist ในการวัดมีขนาดสูงสุ
 
 ### เครื่องมือวัด Staging ของเจ้าของ
 
-ต้องใช้ `ENVIRONMENT=staging` และ `auth.isAdmin === true` ซึ่งสร้างจาก qualified identity ใน environment ปัจจุบัน ไม่ใช้คอลัมน์ role เก่าในฐานข้อมูล ผู้เล่นทั่วไปและ Production ได้ 404 ไม่มีช่องรับ seed, ทีม, HP, kills, rewards หรือผลที่ Client อ้าง
+เครื่องมืออยู่ที่ origin ผู้ดูแล `https://zombiesvstowers-admin-staging.thanawutmalirum29.workers.dev` ใน repository `zbVStwpre` ต้องใช้ `ENVIRONMENT=staging` และ independent owner session ของ control Worker ซึ่งให้ `auth.isAdmin === true` ไม่ใช้ session ผู้เล่นหรือคอลัมน์ role เก่าในฐานข้อมูล ไม่มีเครื่องมือผู้ดูแลใน bundle ของเกม และ Production ไม่เปิด harness นี้ ไม่มีช่องรับ seed, ทีม, HP, kills, rewards หรือผลที่ Client อ้าง
 
 - `GET /api/admin/battle-verification` แสดง scenario ที่ตายตัวและขอบเขตเครื่องมือ
 - `POST /api/admin/battle-verification/start` รับ `{scenario,idempotencyKey}`
@@ -70,7 +71,33 @@ JSON ที่ persist ในการวัดมีขนาดสูงสุ
 
 เครื่องมือนี้จำกัด 500 คำขอต่อวันและไม่เกิน 12 รอบต่อ admin ต่อวัน เก็บ record 24 ชั่วโมง การ retry ของ step ล่าสุดใช้ key/body เดิม ข้อมูลอยู่ในตารางทดสอบแยก ไม่มี transaction ที่เพิ่มเงินบัญชีจริง ไม่มีอันดับหรือเศรษฐกิจจริงเปลี่ยน
 
-`measurements.wallMs` คือเวลาที่ผ่านไปใน Worker และ `cpuMs` จงใจเป็น `null` ต้องจับคู่กับ CPU ของ invocation ที่ Cloudflare รายงาน ค่า `rowsRead`/`rowsWritten` เป็น D1 meta จริงของ **ตารางเครื่องมือวัด** ไม่ใช่ค่าเต็มของ reward transaction ของผู้เล่น จึงต้องวัดทั้งสองส่วนแยกกันก่อนสรุปค่าใช้จ่าย
+`measurements.wallMs` เริ่มจับเวลาภายใน route หลัง middleware และรวมเวลารอ D1 ของ route ส่วน `cpuMs` จงใจเป็น `null` ต้องใช้ CPU ของ invocation ที่ Cloudflare รายงาน ค่า `rowsRead`/`rowsWritten` เป็น D1 meta จริงของ query/batch ภายใน harness รวม run record, quota และ active-session SQL predicates ใน batch แต่ **ไม่รวม query ของ auth/session/settings middleware ก่อนเข้า route และไม่รวม reward/ranking transaction ของผู้เล่น** จึงต้องวัดเส้นทางเต็มแยกกันก่อนสรุปค่าใช้จ่าย
+
+### ผล Cloudflare Staging จริง — 11 ธันวาคม 2026
+
+วัดบน `zombiesvstowers-admin-staging`, Cloudflare version prefix `cb70ae0c`, admin commit prefix `2d694f` ใช้ authority source `9dd146fd58adb4b1c8dd4068b7119fbdd5041899` และ snapshot `online-alpha-content-1` โดย kernel hash คือ `56704945dd2ea5cd21b10f968528a63fe0cc02d3a96faeb85642dcba38054ae1`
+
+JSON ที่ดาวน์โหลดจริงเวลา `2026-12-11T15:02:54.301Z` มี **14 samples จาก 2 runs**: starter start + 60-tick checkpoint หนึ่งครั้ง และ mixed_1010 start + 120-tick checkpoint 11 ครั้ง ถึง tick 1,320 ทั้งสอง run ยังเป็น `ongoing` ไม่มี terminal settlement และไม่มีการจ่ายรางวัลผู้เล่น รวมเป็น 2 starts + 12 steps ไม่ใช่ 14 เวฟที่ทดสอบจบ
+
+Cloudflare Dashboard ในช่วง `14:59–15:03 UTC` แสดง **15 invocations สำเร็จ / 0 errors**: GET metadata 1 รายการ และ POST 14 รายการ ตัวเลข CPU/wall ถอดจาก UI จริงโดยเจ้าของงาน; ไม่ใช่ CPU ที่ประมาณจาก wall หรือ Node ค่า GET metadata เป็น CPU 2 ms / wall 477 ms และแยกออกจากตาราง POST ด้านล่าง
+
+| ตัววัดของ POST 14 รายการ | ต่ำสุด–สูงสุด | P50 | P95 | P99 |
+|---|---:|---:|---:|---:|
+| Cloudflare CPU ทั้ง invocation (ms) | 12–42 | 18.50 | 41.35 | 41.87 |
+| Cloudflare wall ทั้ง invocation (ms) | 1,193–1,608 | 1,433.50 | 1,524.15 | 1,591.23 |
+| Harness route wall (ms) | 714–1,120 | 936.00 | 1,039.40 | 1,103.88 |
+
+Percentile ใช้ linear interpolation แบบ Hyndman–Fan type 7: เรียง n ค่าแล้วใช้ตำแหน่ง zero-based `(n−1)×p` ค่า P50 เป็น median ปกติ ตัวเลขทศนิยมเกิดจาก interpolation; UI ต้นทางแสดง integer ms **เป็น descriptive percentile ของตัวอย่างเล็กชุดนี้ ไม่ใช่ P95/P99 ที่รับรอง Production หรือจำนวนผู้เล่น**
+
+เฉพาะ checkpoint 12 รายการมี CPU P50/P95/P99 = **19.50 / 41.45 / 41.89 ms** ช่วง 12–42 ms โดย starter 60 ticks วัดเพียงครั้งเดียวได้ 12 ms ส่วน mixed_1010 120 ticks 11 ครั้งได้ 15–42 ms ยังใช้เปรียบเทียบผลของ tick size ไม่ได้เพราะเป็นคนละ scenario และจำนวนตัวอย่างไม่สมดุล
+
+D1 ภายใน harness รวม **126 rows read / 36 rows written**: starts สองรายการรวม 18/12 และ steps 12 รายการรวม 108/24 ทุก step ในชุดนี้เป็น 9 reads / 2 writes ตัวเลขนี้ **ไม่ใช่ต้นทุน checkpoint ของผู้เล่นจริง** เพราะไม่รวม middleware และ production reward transaction ขนาด serialized kernel snapshot ที่วัดทุก sample อยู่ที่ 4,693–54,790 bytes; ไม่ใช่ขนาดฐานข้อมูลที่เก็บรวมทั้งหมด
+
+การจับคู่แต่ละ POST กับ sample ใช้ลำดับเวลาและ action ที่สังเกต ไม่มี common invocation ID ในไฟล์ จึงเป็น order-based association; aggregate ของ POST ทั้งหมดไม่ขึ้นกับการจับคู่รายแถว เวลาของ Cloudflare เป็นทั้ง invocation ขณะที่เวลา harness เป็นเฉพาะ route ไม่ได้นำผลต่างไปเรียกว่า middleware CPU
+
+**ผลตัดสินยังปิด gate:** POST ทั้ง 14 รายการสูงกว่าเป้าหมาย [Workers Free 10 ms CPU ต่อ HTTP request](https://developers.cloudflare.com/workers/platform/limits/) หรือ 1.2–4.2 เท่า การที่คำขอสำเร็จในชุดเล็กไม่รับรองงบต่อเนื่อง Cloudflare ระบุว่าบาง isolate ยอมให้เกินได้เป็นครั้งคราว หลักฐานนี้ยังไม่ครอบคลุมทุก scenario, cold/warm, 2x, concurrency, retry, การจบเวฟ หรือ full reward transaction และการเปิด harness จาก browser ไม่ใช่การเทียบ browser simulation กับ Worker จึงไม่ใช่ parity proof
+
+เก็บไฟล์ต้นฉบับ, UI observations, analysis JSON และรายงานแยกไว้ให้เจ้าของภายใต้ชื่อ `zvt-staging-battle-20261211-150254-*` โดยไม่ใส่ raw harness response หรือข้อมูลการยืนยันตัวตนลง repository สำเนา JSON ต้นฉบับมี 38,815 bytes และ SHA-256 `0a595c8d1e16ba973f8dc79fb815b53a9a13d64bf56ea2d90e62b3c6decf27ed` ไม่มีการเปลี่ยน `BATTLE_VERIFICATION.available=false`, `BATTLES_ENABLED=false` หรือ `LEADERBOARD_ENABLED=false` จากผลวัดนี้
 
 ### โควตาและเงื่อนไขเปิดจริง
 

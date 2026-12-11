@@ -45,7 +45,19 @@ test('reconnect stays paused until both account and battle synchronizers complet
     window.zvtContent.registerSynchronizer(() => new Promise(resolve => { window.recoveryOrder.push('battle'); window.finishBattle = resolve; }));
   });
   await item.context.setOffline(true); await item.page.waitForFunction(() => !document.getElementById('contentGate').hidden);
-  await item.context.setOffline(false); await item.page.waitForFunction(() => Boolean(window.finishAccount));
+  await item.context.setOffline(false);
+  // Network emulation can emit the page's online event before the SW's network
+  // is restored. A failed real health check must remain blocked; follow its
+  // explicit Retry UI instead of assuming navigator.onLine proves connectivity.
+  await item.page.waitForFunction(() => Boolean(window.finishAccount) || (
+    !document.getElementById('contentRetry').hidden && !document.getElementById('contentRetry').disabled
+    && document.getElementById('contentMessage').textContent.includes('ต้องเชื่อมต่อเซิร์ฟเวอร์จริง')));
+  if (!await item.page.evaluate(() => Boolean(window.finishAccount))) {
+    assert.equal(await item.page.locator('#contentGate').isVisible(), true);
+    assert.equal(await item.page.evaluate(() => window.readyCount), 0);
+    await item.page.locator('#contentRetry').click();
+  }
+  await item.page.waitForFunction(() => Boolean(window.finishAccount));
   assert.equal(await item.page.locator('#contentGate').isVisible(), true);
   assert.equal(await item.page.evaluate(() => window.readyCount), 0);
   await item.page.evaluate(() => window.finishAccount()); await item.page.waitForFunction(() => Boolean(window.finishBattle));
@@ -106,13 +118,46 @@ test('failed updates preserve the old active version and failed signed startup r
 test('an interrupted large download persists in actual IDB and resumes with an HTTP Range request', { timeout: 60000 }, async t => {
   const item = await browserFixture(t); await item.setContent(1, { large: true }); item.interruptOnce('/scr/main.js');
   await item.open(); await item.install();
-  const received = await item.page.evaluate(async () => {
-    const { ContentStore } = await import('/assets/content-loader/store.js'); return (await new ContentStore().all('partials'))[0]?.received || 0;
+  const partial = await item.page.evaluate(async () => {
+    const { ContentStore } = await import('/assets/content-loader/store.js');
+    const saved = (await new ContentStore().all('partials'))[0];
+    return { received: saved?.received || 0, arrayBuffer: saved?.bytes instanceof ArrayBuffer, hasBlob: Boolean(saved?.blob) };
   });
+  const { received } = partial;
   assert.ok(received >= 524288); assert.equal((await item.state()).active, null);
+  assert.equal(partial.arrayBuffer, true); assert.equal(partial.hasBlob, false);
   await item.page.locator('#contentRetry').click(); await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);
   assert.match(await item.page.locator('#contentMessage').innerText(), /ดาวน์โหลดต่อ/);
   await item.install(); assert.equal(await item.page.getAttribute('html', 'data-game-ready'), '1');
   assert.ok(item.requests.some(row => row.path === '/scr/main.js' && row.range === `bytes=${received}-`));
   assert.equal((await item.state()).active, item.release.id);
+  assert.equal(await item.page.evaluate(async () => {
+    const { ContentStore } = await import('/assets/content-loader/store.js'); return (await new ContentStore().all('partials')).length;
+  }), 0);
+});
+
+test('a real IDB request failure rolls back the active pointer before its original error is reported', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install();
+  const outcome = await item.page.evaluate(async () => {
+    const { ContentStore } = await import('/assets/content-loader/store.js'); const store = new ContentStore();
+    let aborted = false, requestError, transactionError;
+    try {
+      await store.transaction(['meta'], 'readwrite', tx => {
+        tx.addEventListener('error', event => { requestError = event.target.error?.name; transactionError = tx.error?.name ?? null; });
+        // Record entry to the actual abort handler before it rejects. Browsers
+        // differ in whether promise continuations run before later listeners.
+        const reportAbort = tx.onabort;
+        tx.onabort = event => { aborted = true; reportAbort.call(tx, event); };
+        const meta = tx.objectStore('meta');
+        meta.put({ active: 'incomplete-version', highestSequence: 999 }, 'state');
+        meta.add('duplicate key deliberately aborts the transaction', 'state');
+      });
+      return { unexpectedlyCommitted: true };
+    } catch (error) {
+      return { name: error?.name ?? null, message: error?.message ?? null, aborted, requestError, transactionError, state: await store.state() };
+    }
+  });
+  assert.equal(outcome.name, 'ConstraintError'); assert.equal(outcome.requestError, 'ConstraintError');
+  assert.equal(outcome.transactionError, null); assert.equal(outcome.aborted, true);
+  assert.equal(outcome.state.active, item.release.id); assert.equal(outcome.state.highestSequence, 1);
 });

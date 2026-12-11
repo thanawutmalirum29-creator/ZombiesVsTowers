@@ -3,6 +3,8 @@ import { ContentError, sha256 } from "./core.js";
 export const DATABASE_NAME = "zvt-content-v1";
 export const BLOB_CACHE_NAME = "zvt-content-blobs-v1";
 const emptyState = () => ({ active: null, previous: null, highestSequence: 0, highestDigest: null });
+const storageFailure = error => error && typeof error === "object" ? error
+  : new ContentError("STORAGE_FAILED", "บันทึกชุดเนื้อหาไม่สำเร็จ");
 
 export class ContentStore {
   constructor({ indexedDB = globalThis.indexedDB, caches = globalThis.caches, origin = globalThis.location?.origin, storage = globalThis.navigator?.storage } = {}) {
@@ -19,7 +21,7 @@ export class ContentStore {
         request.result.onversionchange = () => { request.result.close(); this.database = null; };
         resolve(request.result);
       };
-      request.onerror = () => { this.database = null; reject(request.error); };
+      request.onerror = () => { this.database = null; reject(storageFailure(request.error)); };
       request.onblocked = () => reject(new ContentError("STORAGE_BLOCKED", "ปิดแท็บเกมอื่นแล้วลองอีกครั้ง"));
     });
     return this.database;
@@ -28,11 +30,18 @@ export class ContentStore {
     const db = await this.open();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(stores, mode);
-      let value;
+      let value, failure;
       tx.oncomplete = () => resolve(value);
-      tx.onabort = () => reject(tx.error || new ContentError("STORAGE_FAILED", "บันทึกชุดเนื้อหาไม่สำเร็จ"));
-      tx.onerror = () => reject(tx.error);
-      try { callback(tx, result => { value = result; }); } catch (error) { tx.abort(); reject(error); }
+      tx.onabort = () => reject(storageFailure(failure || tx.error));
+      // A request's error bubbles before the default action aborts its transaction.
+      // tx.error can still be null here (including in WebKit). Do not suppress that
+      // abort or settle early: callers must observe the original error AFTER rollback.
+      tx.onerror = event => { failure ||= event.target?.error || tx.error; };
+      try { callback(tx, result => { value = result; }); }
+      catch (error) {
+        failure = storageFailure(error);
+        try { tx.abort(); } catch { reject(failure); }
+      }
     });
   }
   async get(store, key) {
@@ -72,13 +81,21 @@ export class ContentStore {
   }
   async partial(file) {
     const value = await this.get("partials", file.sha256);
-    if (!value || value.total !== file.bytes || !(value.blob instanceof Blob) || value.blob.size !== value.received
+    if (!value || value.hash !== file.sha256 || value.total !== file.bytes || !Number.isSafeInteger(value.received)
       || value.received <= 0 || value.received >= file.bytes || !value.ranges || Date.now() - value.updatedAt > 7 * 86400000) return null;
-    return value;
+    // Keep older Blob checkpoints readable, but persist only ArrayBuffers now.
+    // WebKit's ephemeral IndexedDB cannot store Blob/File-backed values.
+    const blob = value.bytes instanceof ArrayBuffer ? new Blob([value.bytes]) : value.blob;
+    if (!(blob instanceof Blob) || blob.size !== value.received) return null;
+    return { blob, received: value.received, ranges: true, etag: value.etag };
   }
   async savePartial(file, value) {
-    if (!value.ranges || value.received <= 0 || value.received >= file.bytes) return;
-    await this.put("partials", file.sha256, { hash: file.sha256, total: file.bytes, ...value, updatedAt: Date.now() });
+    if (!value.ranges || !Number.isSafeInteger(value.received) || value.received <= 0 || value.received >= file.bytes) return;
+    if (!(value.blob instanceof Blob) || value.blob.size !== value.received) throw new ContentError("INVALID_PARTIAL", "ข้อมูลดาวน์โหลดต่อไม่ครบถ้วน");
+    // Finish the asynchronous conversion before opening the write transaction.
+    const bytes = await value.blob.arrayBuffer();
+    await this.put("partials", file.sha256, { hash: file.sha256, total: file.bytes, bytes,
+      received: value.received, ranges: true, etag: value.etag, updatedAt: Date.now() });
   }
   async stage(release) { await this.put("meta", "pending", { ...release, createdAt: Date.now() }); }
   async activate(release) {

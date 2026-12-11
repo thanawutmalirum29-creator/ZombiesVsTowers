@@ -114,6 +114,7 @@ export class OnlineTransport {
   }
 
   async request(path, { body, method = body === undefined ? "GET" : "POST", authenticated = true, signal, keepalive = false } = {}) {
+    signal?.throwIfAborted();
     const headers = { Accept: "application/json" };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (authenticated && this.session?.player?.id) headers["X-Player-ID"] = this.session.player.id;
@@ -128,7 +129,11 @@ export class OnlineTransport {
         credentials: "same-origin", cache: "no-store", signal: controller.signal, keepalive });
       let payload;
       try { payload = await response.json(); }
-      catch { throw new OnlineError("เซิร์ฟเวอร์ตอบข้อมูลไม่สมบูรณ์ กรุณาลองอีกครั้ง", "INVALID_RESPONSE", response.status); }
+      catch {
+        controller.signal.throwIfAborted();
+        throw new OnlineError("เซิร์ฟเวอร์ตอบข้อมูลไม่สมบูรณ์ กรุณาลองอีกครั้ง", "INVALID_RESPONSE", response.status);
+      }
+      controller.signal.throwIfAborted();
       if (!response.ok) {
         const detail = payload?.error;
         const error = new OnlineError(typeof detail === "string" ? detail : detail?.message || payload?.message || "ยังทำรายการออนไลน์ไม่ได้ กรุณาลองอีกครั้ง",
@@ -153,7 +158,9 @@ export class OnlineTransport {
   }
 
   async loadConfig({ signal } = {}) {
-    this.config = await this.request("/api/config", { authenticated: false, signal });
+    const configuration = await this.request("/api/config", { authenticated: false, signal });
+    signal?.throwIfAborted();
+    this.config = configuration;
     return this.config;
   }
 
@@ -167,6 +174,7 @@ export class OnlineTransport {
 
   async readSession({ signal } = {}) {
     const session = await this.request("/api/auth/session", { authenticated: false, signal });
+    signal?.throwIfAborted();
     if (session.authenticated && (!session.player?.id || !session.csrfToken)) throw new OnlineError("ข้อมูลบัญชีไม่ครบถ้วน กรุณาเข้าสู่ระบบใหม่");
     if (this.mode === "online" && this.session?.player?.id && session.authenticated && session.player.id !== this.session.player.id)
       throw new OnlineError("บัญชีถูกเปลี่ยนในอีกแท็บ กรุณาโหลดหน้าบัญชีใหม่", "ACCOUNT_CHANGED", 409);
@@ -179,9 +187,11 @@ export class OnlineTransport {
     if (!this.available()) throw new OnlineError("ระบบบัญชีออนไลน์ยังไม่พร้อมให้บริการ", "ONLINE_DISABLED");
     if (typeof window !== "undefined" && (!globalThis.navigator?.locks || !globalThis.indexedDB))
       throw new OnlineError("เบราว์เซอร์นี้ยังบันทึกรายการออนไลน์อย่างปลอดภัยไม่ได้ กรุณาอัปเดตเบราว์เซอร์หรือเลือกเซฟในเครื่อง", "UNSUPPORTED_BROWSER");
-    if (typeof window !== "undefined" && window.zvtContent?.ensureOnlineReady) await window.zvtContent.ensureOnlineReady();
     const session = await this.readSession({ signal });
+    signal?.throwIfAborted();
     if (!session.authenticated) throw new OnlineError("กรุณาเข้าสู่ระบบบัญชีออนไลน์อีกครั้ง", "SESSION_REQUIRED", 401);
+    if (typeof window !== "undefined" && window.zvtContent?.ensureOnlineReady) await window.zvtContent.ensureOnlineReady();
+    signal?.throwIfAborted();
     this.storage.setItem(PLAY_MODE_KEY, "online");
     this.detachContentSynchronizer();
     this.mode = "online";
@@ -212,16 +222,26 @@ export class OnlineTransport {
     return session;
   }
 
-  loginNonce() { return this.request("/api/auth/nonce", { body: {}, authenticated: false }); }
-
-  async loginGoogle(values) {
-    await this.request("/api/auth/google", { body: values, authenticated: false });
-    return this.enterOnline();
+  async resumeSession({ signal } = {}) {
+    try { await this.enterOnline({ signal }); return true; }
+    catch (error) {
+      if (error?.code === "SESSION_REQUIRED") return false;
+      throw error;
+    }
   }
 
-  async beginGithubLogin(turnstileToken) {
+  loginNonce({ signal } = {}) { return this.request("/api/auth/nonce", { body: {}, authenticated: false, signal }); }
+
+  async loginGoogle(values, { signal } = {}) {
+    await this.request("/api/auth/google", { body: values, authenticated: false, signal });
+    signal?.throwIfAborted();
+    return this.enterOnline({ signal });
+  }
+
+  async beginGithubLogin(turnstileToken, { signal } = {}) {
     if (!this.providerAvailable("github")) throw new OnlineError("ยังไม่ได้เปิดการเข้าสู่ระบบด้วย GitHub", "AUTH_NOT_CONFIGURED", 503);
-    const response = await this.request("/api/auth/github/start", { body: { turnstileToken }, authenticated: false });
+    const response = await this.request("/api/auth/github/start", { body: { turnstileToken }, authenticated: false, signal });
+    signal?.throwIfAborted();
     let url;
     try { url = new URL(response.authorizationUrl); } catch { /* Reject malformed provider navigation. */ }
     if (!url || url.origin !== "https://github.com" || url.pathname !== "/login/oauth/authorize" || url.username || url.password)

@@ -1,7 +1,8 @@
 import { online, isOnlineMode, currentOnlinePlayer, exportLegacyData, PLAY_MODE_KEY } from "../services/onlineTransport.js";
 import { confirmGameAction } from "./dialogs.js";
+import { signInWithGoogle, loadIdentityScript, waitForProvider } from "./googleLogin.js";
 
-const providerScripts = new Map();
+let activePanel;
 const GITHUB_PENDING = "tvz_github_login_pending";
 
 function node(tag, text, className) {
@@ -27,40 +28,29 @@ function styles() {
   document.head.append(link);
 }
 
-function loadProviderScript(src) {
-  if (!providerScripts.has(src)) providerScripts.set(src, new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = src;
-    script.async = true;
-    script.defer = true;
-    script.onload = resolve;
-    script.onerror = () => { providerScripts.delete(src); script.remove(); reject(Error("โหลดระบบเข้าสู่บัญชีไม่สำเร็จ กรุณาลองอีกครั้ง")); };
-    document.head.append(script);
-  }));
-  return providerScripts.get(src);
-}
-
-function panel(title) {
+function panel(title, layout) {
   styles();
-  document.getElementById("accountPage")?.remove();
-  const overlay = node("div", undefined, "overlay account-overlay");
+  activePanel?.close();
+  const overlay = node("div", undefined, layout ? "overlay account-overlay account-entry" : "overlay account-overlay");
   overlay.id = "accountPage";
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-labelledby", "accountTitle");
   overlay.style.display = "grid";
-  const body = node("section", undefined, "panel account-panel");
-  const heading = node("h2", title);
+  const body = layout || node("section", undefined, "panel account-panel");
+  const heading = body.querySelector("h2") || node("h2");
+  heading.textContent = title;
   heading.id = "accountTitle";
-  const status = node("p", "", "account-status");
+  const status = body.querySelector(".account-status") || node("div", "", "account-status");
   status.setAttribute("role", "status");
-  body.append(heading, status);
+  if (!layout) body.append(heading, status);
   overlay.append(body);
   const previous = document.activeElement;
   const cleanups = [];
   // Startup precedes the game's ordinary dialog manager.
   overlay.addEventListener("keydown", event => {
-    if (event.key !== "Tab") return;
+    if (event.key !== "Tab" || overlay.inert) return;
+    event.stopPropagation();
     const controls = [...overlay.querySelectorAll("button:not(:disabled),a[href],input,iframe")].filter(el => !el.hidden && el.getClientRects().length);
     const first = controls[0], last = controls.at(-1);
     if (!first) { event.preventDefault(); return; }
@@ -68,10 +58,17 @@ function panel(title) {
     else if (!event.shiftKey && (!overlay.contains(document.activeElement) || document.activeElement === last)) { event.preventDefault(); first.focus(); }
   });
   document.body.append(overlay);
+  let closed = false;
   function close() {
+    if (closed) return;
+    closed = true;
     for (const cleanup of cleanups.splice(0)) { try { cleanup(); } catch { /* The panel can always close. */ } }
     overlay.remove();
-    if (previous?.isConnected && !previous.closest("[inert]")) previous.focus({ preventScroll: true });
+    if (activePanel?.overlay === overlay) activePanel = null;
+    // Let the game's dialog observer clear the background's inert state first.
+    queueMicrotask(() => {
+      if (!activePanel && previous?.isConnected && !previous.closest("[inert]")) previous.focus({ preventScroll: true });
+    });
   }
   function error(problem) {
     status.replaceChildren(node("span", problem?.message || "ทำรายการไม่สำเร็จ กรุณาลองอีกครั้ง"));
@@ -87,7 +84,8 @@ function panel(title) {
       status.append(label, value, copy);
     }
   }
-  return { overlay, body, status, close, error, onClose: callback => cleanups.push(callback) };
+  activePanel = { overlay, body, status, close, error, onClose: callback => closed ? callback() : cleanups.push(callback) };
+  return activePanel;
 }
 
 function reloadOnlineContent() {
@@ -109,160 +107,177 @@ export function downloadLegacySave() {
   downloadJson(exportLegacyData(), "ZombiesVsTowers-legacy-save.json");
 }
 
-async function showGoogleControls(view, onSignedIn) {
-  if (!online.providerAvailable("google")) { view.error(Error("ยังไม่ได้เปิดการเข้าสู่ระบบด้วย Google")); return; }
-  view.status.textContent = "กำลังเตรียมเข้าสู่บัญชี…";
-  const area = node("div", undefined, "account-providers");
-  view.body.append(area);
-  let widgetId;
-  let ended = false;
-  view.onClose(() => { ended = true; if (widgetId !== undefined) globalThis.turnstile?.remove(widgetId); });
+async function signInWithGithub(host, status, signal) {
+  if (!online.providerAvailable("github")) throw Error("ยังไม่ได้เปิดการเข้าสู่ระบบด้วย GitHub");
+  status.textContent = "กำลังตรวจสอบบัญชีเดิม…";
+  if (await online.resumeSession({ signal })) return null;
+  status.textContent = "ยืนยันว่าเป็นผู้เล่นจริง แล้วดำเนินการด้วย GitHub";
+  await loadIdentityScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", { signal });
+  signal.throwIfAborted();
+  const challenge = node("div"), proceed = button("ดำเนินการด้วย GitHub", () => {}, "account-github");
+  proceed.disabled = true; host.append(challenge, proceed);
+  let widget, token = null;
   try {
-    await Promise.all([
-      loadProviderScript("https://accounts.google.com/gsi/client"),
-      loadProviderScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"),
-    ]);
-    if (!view.overlay.isConnected) return;
-    const challenge = await online.loginNonce();
-    if (!view.overlay.isConnected) return;
-    const turnstileArea = node("div");
-    const googleArea = node("div", undefined, "account-google");
-    googleArea.hidden = true;
-    area.append(turnstileArea, googleArea);
-    let turnstileToken = null;
-    google.accounts.id.initialize({
-      client_id: online.config.googleClientId,
-      nonce: challenge.nonce,
-      auto_select: false,
-      callback: async response => {
-        if (ended || !view.overlay.isConnected || !turnstileToken) return;
-        ended = true;
-        googleArea.hidden = true;
-        view.status.textContent = "กำลังตรวจสอบบัญชี…";
-        try {
-          await online.loginGoogle({ credential: response.credential, nonce: challenge.nonce,
-            csrfToken: challenge.csrfToken, turnstileToken });
-          if (widgetId !== undefined) turnstile.remove(widgetId);
-          onSignedIn();
-        } catch (problem) {
-          if (problem?.code === "CONTENT_RELOAD_REQUIRED") { reloadOnlineContent(); return; }
-          if (widgetId !== undefined) turnstile.remove(widgetId);
-          area.remove();
-          view.error(problem);
-          view.body.append(button("ลองเข้าสู่ระบบอีกครั้ง", event => {
-            event.currentTarget.remove();
-            void showGoogleControls(view, onSignedIn);
-          }));
-        }
-      },
+    const proof = await waitForProvider(signal, Math.floor(online.serverNow()) + 300000, (resolve, reject) => {
+      proceed.onclick = () => { if (token && !signal.aborted) { proceed.disabled = true; resolve(token); } };
+      widget = globalThis.turnstile.render(challenge, {
+        sitekey: online.config.turnstileSiteKey, action: "login", appearance: "interaction-only",
+        size: host.clientWidth < 300 ? "compact" : "flexible", retry: "never", "refresh-expired": "manual", "refresh-timeout": "manual",
+        callback: value => { if (!signal.aborted) { token = value; proceed.disabled = false; status.textContent = "พร้อมเข้าสู่ GitHub เพื่อเลือกบัญชีของคุณ"; } },
+        "expired-callback": () => reject(Error("การยืนยันหมดอายุ กรุณาเริ่มเข้าสู่ GitHub อีกครั้ง")),
+        "timeout-callback": () => reject(Error("หมดเวลายืนยันผู้เล่น กรุณาเริ่มเข้าสู่ GitHub อีกครั้ง")),
+        "error-callback": () => { reject(Error("ยืนยันผู้เล่นไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่")); return true; },
+      });
     });
-    google.accounts.id.renderButton(googleArea, { theme: "outline", size: "large", text: "signin_with", locale: "th", width: Math.min(250, Math.max(150, window.innerWidth - 80)) });
-    widgetId = turnstile.render(turnstileArea, {
-      sitekey: online.config.turnstileSiteKey,
-      action: "login",
-      // Flexible Turnstile has a 300px minimum; compact fits narrow dialogs.
-      size: window.innerWidth < 400 ? "compact" : "flexible",
-      callback: token => { turnstileToken = token; googleArea.hidden = false; view.status.textContent = "เลือกบัญชี Google เพื่อเริ่มต้นหรือเล่นต่อ"; },
-      "expired-callback": () => { turnstileToken = null; googleArea.hidden = true; view.status.textContent = "กรุณายืนยันตัวตนอีกครั้ง"; },
-      "error-callback": () => { turnstileToken = null; googleArea.hidden = true; view.error(Error("ตรวจสอบการเข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง")); },
-    });
-    view.status.textContent = "ยืนยันตัวตน แล้วเลือกบัญชี Google";
-  } catch (problem) {
-    if (widgetId !== undefined) globalThis.turnstile?.remove(widgetId);
-    area.remove();
-    view.error(problem);
-    view.body.append(button("ลองโหลดระบบเข้าสู่บัญชีอีกครั้ง", event => { event.currentTarget.remove(); void showGoogleControls(view, onSignedIn); }));
+    signal.throwIfAborted();
+    status.textContent = "กำลังเตรียมหน้าเข้าสู่ระบบ GitHub…";
+    return await online.beginGithubLogin(proof, { signal });
+  } finally {
+    if (widget !== undefined) { try { globalThis.turnstile?.remove(widget); } catch { /* Closing must finish. */ } }
+    host.replaceChildren();
   }
 }
 
-async function showGithubControls(view) {
-  if (!online.providerAvailable("github")) { view.error(Error("ยังไม่ได้เปิดการเข้าสู่ระบบด้วย GitHub")); return; }
-  const area = node("div", undefined, "account-providers");
-  const challengeArea = node("div");
-  let widgetId, token = null, ended = false;
-  const continueButton = button("ดำเนินการด้วย GitHub", async () => {
-    if (!token || ended || !view.overlay.isConnected) return;
-    continueButton.disabled = true;
-    view.status.textContent = "กำลังเตรียมหน้าเข้าสู่ระบบ GitHub…";
-    try {
-      const result = await online.beginGithubLogin(token);
-      if (!view.overlay.isConnected) return;
-      try { sessionStorage.setItem(GITHUB_PENDING, "true"); } catch { /* No credential is stored here. */ }
-      ended = true;
-      location.assign(result.authorizationUrl);
-    } catch (problem) {
-      token = null;
-      if (widgetId !== undefined) globalThis.turnstile?.reset(widgetId);
-      view.error(problem);
-    }
-  }, "account-github");
-  continueButton.disabled = true;
-  area.append(challengeArea, continueButton);
-  view.body.append(area);
-  view.onClose(() => { ended = true; if (widgetId !== undefined) globalThis.turnstile?.remove(widgetId); });
-  view.status.textContent = "ยืนยันว่าเป็นผู้เล่นจริง แล้วดำเนินการด้วย GitHub";
-  try {
-    await loadProviderScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
-    if (!view.overlay.isConnected || ended) return;
-    widgetId = turnstile.render(challengeArea, {
-      sitekey: online.config.turnstileSiteKey, action: "login", size: window.innerWidth < 400 ? "compact" : "flexible",
-      callback: value => { if (!ended) { token = value; continueButton.disabled = false; view.status.textContent = "พร้อมเข้าสู่ GitHub เพื่อเลือกบัญชีของคุณ"; } },
-      "expired-callback": () => { token = null; continueButton.disabled = true; view.status.textContent = "การยืนยันหมดอายุ กรุณายืนยันตัวตนอีกครั้ง"; },
-      "error-callback": () => { token = null; continueButton.disabled = true; view.error(Error("ยืนยันผู้เล่นไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่")); },
-    });
-  } catch (problem) {
-    area.remove(); view.error(problem);
-    view.body.append(button("ลองเตรียม GitHub อีกครั้ง", event => { event.currentTarget.remove(); void showGithubControls(view); }, "btn-secondary"));
+function welcome({ startup = false, problem, signal: startupSignal } = {}) {
+  const shell = node("section", undefined, "login-shell");
+  shell.innerHTML = `
+    <header class="login-bar">
+      <div class="login-brand" aria-label="Deadgrid Arcade">
+        <span class="brand-mark"><i class="ico i-skull" aria-hidden="true"></i></span>
+        <span class="wordmark-type">DEADGRID<small>ARCADE</small></span>
+      </div>
+      <button class="login-backup" type="button"><span class="login-download" aria-hidden="true">↓</span>ส่งออกเซฟเดิม</button>
+    </header>
+    <div class="login-card">
+      <div class="login-poster">
+        <div class="login-poster-title" lang="en" aria-label="Zombies vs Towers"><span>ZOMBIES</span><span><em>VS</em> TOWERS</span></div>
+        <span class="login-location"><i class="ico i-pin" aria-hidden="true"></i>ฐานป่าสน</span>
+      </div>
+      <div class="login-options">
+        <span class="login-emblem" aria-hidden="true"><i class="ico i-shield"></i></span>
+        <h2></h2>
+        <p class="login-intro">เลือกวิธีเล่นต่อ ความคืบหน้าในเครื่องและบัญชีออนไลน์จะแยกกัน</p>
+        <button class="login-local" type="button"><i class="ico i-play" aria-hidden="true"></i>เล่นเซฟในเครื่อง<i class="ico i-arrow" aria-hidden="true"></i></button>
+        <div class="login-divider">หรือ</div>
+        <button class="login-google" type="button" aria-describedby="loginAvailability" hidden><img width="20" height="20" alt="">เข้าสู่ระบบด้วย Google</button>
+        <button class="login-github account-github" type="button" aria-describedby="loginAvailability" hidden>เข้าสู่ระบบด้วย GitHub</button>
+        <div class="account-status" role="status"></div>
+        <div class="login-provider" role="group" hidden></div>
+        <p class="login-availability" id="loginAvailability"></p>
+        <button class="login-reconnect" type="button" hidden>ตรวจสอบการเชื่อมต่ออีกครั้ง</button>
+      </div>
+    </div>
+    <footer class="login-footer"><a href="/privacy.html" target="_blank" rel="noopener">ความเป็นส่วนตัว</a><a href="/terms.html" target="_blank" rel="noopener">เงื่อนไขการใช้งาน</a></footer>`;
+  const view = panel("เข้าสู่เกม", shell), controller = new AbortController();
+  const { signal } = controller;
+  const local = shell.querySelector(".login-local"), google = shell.querySelector(".login-google"), github = shell.querySelector(".login-github");
+  const provider = shell.querySelector(".login-provider"), availability = shell.querySelector(".login-availability"), reconnect = shell.querySelector(".login-reconnect");
+  let attempt = null, settled = false;
+  function updateAvailability(canRetry = false) {
+    const googleEnabled = online.providerAvailable("google"), githubEnabled = online.providerAvailable("github");
+    google.hidden = !googleEnabled || Boolean(attempt); google.disabled = !googleEnabled;
+    github.hidden = !githubEnabled || Boolean(attempt); github.disabled = !githubEnabled;
+    if (googleEnabled && !google.querySelector("img").hasAttribute("src"))
+      google.querySelector("img").src = new URL("../../assets/art/google-g.png", import.meta.url).href;
+    shell.querySelector(".login-divider").hidden = !googleEnabled && !githubEnabled;
+    availability.textContent = online.available()
+      ? (githubEnabled && !googleEnabled ? "เข้าออนไลน์ด้วย GitHub · Google ยังไม่เปิดให้บริการ" : "ใช้ผู้ให้บริการและบัญชีเดิมเมื่อเปลี่ยนอุปกรณ์")
+        + " · " + (online.config.features?.battles ? "ช่วงทดสอบออนไลน์" : "การต่อสู้ออนไลน์และอันดับยังไม่เปิด")
+        + " · ยังไม่เปิดเชื่อมหรือรวมบัญชี"
+      : "ระบบบัญชีออนไลน์ยังไม่เปิด เล่นเซฟในเครื่องได้ทันที";
+    if (!online.config) availability.textContent = "ยังเชื่อมต่อระบบบัญชีไม่ได้ ลองอีกครั้งหรือเล่นเซฟในเครื่อง";
+    reconnect.hidden = Boolean(attempt) || (!canRetry && (online.available() || online.config?.onlineEnabled === false));
   }
-}
+  view.onClose(() => controller.abort());
+  updateAvailability(Boolean(problem && problem.code !== "SESSION_REQUIRED"));
+  if (problem?.code === "SESSION_REQUIRED") view.status.textContent = "เซสชันเดิมหมดอายุ เลือกบัญชีเพื่อเล่นต่อ";
+  else if (problem) view.error(problem);
 
-function welcome({ startup = false, problem } = {}) {
-  return new Promise(resolve => {
-    const view = panel("Zombies vs Towers");
-    view.body.append(node("p", "บัญชีออนไลน์เก็บความคืบหน้าแยกจากเซฟในเครื่อง ใช้ผู้ให้บริการและบัญชีเดิมเมื่อเปลี่ยนอุปกรณ์"));
-    view.body.append(node("p", online.config?.features?.battles ? "ช่วงทดสอบออนไลน์ โปรดตรวจสอบว่ารายการบันทึกสำเร็จก่อนปิดเกม"
-      : "ช่วงทดสอบนี้เปิดระบบบัญชีและจัดการคลัง การต่อสู้ออนไลน์และอันดับยังไม่เปิด", "account-note"));
-    view.body.append(node("p", "การใช้คนละผู้ให้บริการเป็นคนละบัญชีในรุ่นนี้ ยังไม่เปิดเชื่อมหรือรวมบัญชี", "account-note"));
-    if (problem) view.error(problem);
-    const finish = () => { view.close(); if (startup) resolve(); else location.reload(); };
-    const choices = node("div", undefined, "account-login-options");
-    const renderChoices = () => {
-      choices.replaceChildren();
-      const select = prepare => () => { for (const item of choices.querySelectorAll("button")) item.disabled = true; void prepare(); };
-      if (online.providerAvailable("github")) choices.append(button("เข้าสู่ระบบด้วย GitHub", select(() => showGithubControls(view)), "account-github"));
-      if (online.providerAvailable("google")) choices.append(button("เข้าสู่ระบบด้วย Google", select(() => showGoogleControls(view, finish))));
-      if (!choices.childElementCount) choices.append(node("p", "ยังไม่ได้เปิดผู้ให้บริการบัญชีออนไลน์", "account-note"));
+  return new Promise((resolve, reject) => {
+    const detachStartup = () => startupSignal?.removeEventListener("abort", abortStartup);
+    const abortStartup = () => {
+      if (settled) return;
+      settled = true; detachStartup(); controller.abort(startupSignal.reason); view.close(); reject(startupSignal.reason);
     };
-    renderChoices();
-    view.body.append(choices);
-    if (problem || !online.available()) view.body.append(button("ตรวจสอบการเชื่อมต่ออีกครั้ง", async event => {
-      event.currentTarget.disabled = true;
+    function finish(reload = false) {
+      if (settled) return;
+      settled = true; detachStartup(); controller.abort(); view.close(); resolve();
+      if (reload && !startup) location.reload();
+    }
+    function navigateOnline() {
+      settled = true; detachStartup(); controller.abort(); view.close(); reloadOnlineContent();
+      // The old startup must not continue into Legacy state during navigation.
+    }
+    startupSignal?.addEventListener("abort", abortStartup, { once: true });
+    if (startupSignal?.aborted) { abortStartup(); return; }
+    local.onclick = () => {
       try {
-        await online.loadConfig();
-        renderChoices();
-        if (!online.available()) throw Error("ระบบบัญชีออนไลน์ยังไม่เปิดให้บริการ");
-        const session = await online.readSession();
-        if (session.authenticated) { await online.enterOnline(); finish(); }
-        else view.status.textContent = "เชื่อมต่อได้แล้ว กรุณาเลือกวิธีเข้าสู่ระบบ";
-      } catch (error) { if (error?.code === "CONTENT_RELOAD_REQUIRED") reloadOnlineContent(); else view.error(error); }
-      finally { event.currentTarget.disabled = false; }
-    }, "btn-secondary"));
-    view.body.append(button("เล่นเซฟในเครื่อง", () => {
-      if (window.zvtContent?.chooseLegacy) { window.zvtContent.chooseLegacy(); return; }
-      if (startup) online.chooseLegacy();
-      else online.storage.setItem(PLAY_MODE_KEY, "legacy");
-      finish();
-    }, "btn-secondary"));
-    view.body.append(button("ส่งออกเซฟเดิม", () => {
-      try { downloadLegacySave(); view.status.textContent = "เตรียมไฟล์เซฟเดิมแล้ว"; }
-      catch (error) { view.error(error); }
-    }, "account-text-button"));
-    const legal = node("p", undefined, "account-legal");
-    const privacy = node("a", "ความเป็นส่วนตัว"); privacy.href = "/privacy.html"; privacy.target = "_blank"; privacy.rel = "noopener";
-    const terms = node("a", "เงื่อนไขการใช้งาน"); terms.href = "/terms.html"; terms.target = "_blank"; terms.rel = "noopener";
-    legal.append(privacy, document.createTextNode(" · "), terms);
-    view.body.append(legal);
-    choices.querySelector("button")?.focus({ preventScroll: true });
+        if (startup) online.chooseLegacy(); else online.storage.setItem(PLAY_MODE_KEY, "legacy");
+        finish(!window.zvtContent?.chooseLegacy);
+        if (window.zvtContent?.chooseLegacy) window.zvtContent.chooseLegacy();
+      } catch (error) { if (!signal.aborted) view.error(error); }
+    };
+    async function startProvider(name) {
+      if (attempt || signal.aborted || !online.providerAvailable(name)) return;
+      const current = new AbortController(); attempt = current;
+      const cancel = () => current.abort(signal.reason);
+      signal.addEventListener("abort", cancel, { once: true });
+      const host = node("div", undefined, "account-providers"); host.tabIndex = -1;
+      const change = button("ยกเลิกการเข้าสู่ระบบ", () => current.abort(), "login-reconnect");
+      provider.replaceChildren(host, change); provider.hidden = false; updateAvailability();
+      try {
+        const result = name === "google" ? await signInWithGoogle(host, view.status, current.signal)
+          : await signInWithGithub(host, view.status, current.signal);
+        current.signal.throwIfAborted();
+        if (name === "github" && result) {
+          try { sessionStorage.setItem(GITHUB_PENDING, "true"); } catch { /* No credential is stored. */ }
+          settled = true; detachStartup(); controller.abort(); view.close(); location.assign(result.authorizationUrl);
+        } else finish(true);
+      } catch (error) {
+        if (signal.aborted || !view.overlay.isConnected) return;
+        if (current.signal.aborted) view.status.textContent = "ยกเลิกแล้ว เลือกวิธีเล่นต่อได้";
+        else if (error?.code === "CONTENT_RELOAD_REQUIRED") { navigateOnline(); return; }
+        else view.error(error);
+      } finally {
+        current.abort(); signal.removeEventListener("abort", cancel);
+        if (attempt === current) {
+          attempt = null;
+          if (!signal.aborted && view.overlay.isConnected) {
+            provider.replaceChildren(); provider.hidden = true; updateAvailability();
+            (name === "google" ? google : github).focus({ preventScroll: true });
+          }
+        }
+      }
+    }
+    google.onclick = () => { void startProvider("google"); };
+    github.onclick = () => { void startProvider("github"); };
+    reconnect.onclick = async () => {
+      reconnect.disabled = true; google.disabled = github.disabled = true;
+      let retryRequired = false;
+      try {
+        await online.loadConfig({ signal });
+        if (online.available() && online.preference() === "online" && await online.resumeSession({ signal })) { finish(true); return; }
+        signal.throwIfAborted(); updateAvailability();
+        view.status.textContent = online.available() ? "เชื่อมต่อได้แล้ว เลือกวิธีเข้าสู่บัญชีเพื่อเล่นต่อ" : "ระบบบัญชีออนไลน์ยังไม่เปิดให้บริการ";
+      } catch (error) {
+        if (!signal.aborted && view.overlay.isConnected) {
+          if (error?.code === "CONTENT_RELOAD_REQUIRED") navigateOnline();
+          else { retryRequired = true; view.error(error); }
+        }
+      } finally { if (!signal.aborted) { reconnect.disabled = false; updateAvailability(retryRequired); } }
+    };
+    shell.querySelector(".login-backup").onclick = () => {
+      try { downloadLegacySave(); view.status.textContent = "เตรียมไฟล์เซฟเดิมแล้ว"; } catch (error) { view.error(error); }
+    };
+    if (!startup) {
+      const close = button("×", () => finish(), "login-close"); close.setAttribute("aria-label", "ปิด");
+      shell.querySelector(".login-bar").append(close);
+      view.overlay.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !view.overlay.inert) { event.preventDefault(); event.stopPropagation(); finish(); }
+      });
+    }
+    // The regular dialog manager records the opener in its mutation observer.
+    queueMicrotask(() => { if (!signal.aborted && !view.overlay.inert) local.focus({ preventScroll: true }); });
   });
 }
 
@@ -291,7 +306,7 @@ export async function initializeAccount({ signal } = {}) {
     } catch (error) {
       signal?.throwIfAborted();
       if (error?.code === "CONTENT_RELOAD_REQUIRED") { reloadOnlineContent(); return new Promise(() => {}); }
-      return welcome({ startup: true, problem: error });
+      return welcome({ startup: true, problem: error, signal });
     }
   }
   if (preference === "online") {
@@ -302,25 +317,29 @@ export async function initializeAccount({ signal } = {}) {
     } catch (error) {
       signal?.throwIfAborted();
       if (error?.code === "CONTENT_RELOAD_REQUIRED") { reloadOnlineContent(); return new Promise(() => {}); }
-      return welcome({ startup: true, problem: error });
+      return welcome({ startup: true, problem: error, signal });
     }
   }
   if (!online.available() || preference === "legacy") return;
-  return welcome({ startup: true });
+  return welcome({ startup: true, signal });
 }
 
 export function attachAccountControl() {
-  if ((!online.config?.onlineEnabled && !isOnlineMode()) || document.getElementById("openAccountBtn")) return;
-  const target = document.querySelector("#profilePage .profile-links");
-  if (!target) return;
-  const control = button(isOnlineMode() ? "บัญชีออนไลน์" : "เข้าสู่บัญชีออนไลน์", openAccountPage, "profile-link");
-  control.id = "openAccountBtn";
-  target.append(control);
+  if (document.getElementById("openAccountBtn")) return;
+  const back = document.getElementById("closeProfileBtn");
+  if (!back) return;
+  const control = button(isOnlineMode() ? "บัญชีออนไลน์" : "บัญชีผู้เล่น", openAccountPage, "back-button");
+  control.id = "openAccountBtn"; control.setAttribute("aria-haspopup", "dialog");
+  back.before(control);
 }
 
-export function openAccountPage() {
+export function openAccountPage(event) {
+  if (document.getElementById("accountPage")) return;
+  event?.currentTarget?.focus({ preventScroll: true });
   if (!isOnlineMode() || !currentOnlinePlayer()) { void welcome(); return; }
   const view = panel("บัญชีออนไลน์");
+  const sessionCheck = new AbortController();
+  view.onClose(() => sessionCheck.abort());
   const player = currentOnlinePlayer();
   const playerName = node("p", player.name);
   view.body.append(playerName);
@@ -328,16 +347,17 @@ export function openAccountPage() {
   view.body.append(node("p", "เซฟในเครื่องยังอยู่เดิม และไม่มีการนำทรัพยากรจากเซฟเดิมเข้าสู่บัญชีนี้", "account-note"));
   if (player.providers?.length) view.body.append(node("p", "บัญชีที่ใช้เข้าสู่ระบบ: " + player.providers.map(value => value === "github" ? "GitHub" : "Google").join(", "), "account-note"));
   view.body.append(node("p", "รุ่นนี้ยังไม่เปิดเชื่อมผู้ให้บริการเพิ่มหรือรวมบัญชี", "account-note"));
-  void online.readSession().then(session => {
+  void online.readSession({ signal: sessionCheck.signal }).then(session => {
     if (!view.overlay.isConnected) return;
     if (!session.authenticated) { view.close(); void welcome({ problem: Object.assign(Error("หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่บัญชีเดิมอีกครั้ง"), { status: 401 }) }); }
     else playerName.textContent = session.player.name;
   }).catch(problem => { if (view.overlay.isConnected) view.error(problem); });
   const action = (label, handler) => button(label, async event => {
-    event.currentTarget.disabled = true;
+    const control = event.currentTarget;
+    control.disabled = true;
     try { await handler(); }
     catch (error) { view.error(error); }
-    finally { event.currentTarget.disabled = false; }
+    finally { control.disabled = false; }
   }, "btn-secondary");
   view.body.append(action("กู้คืนรายการที่รอยืนยัน", async () => {
     await online.recoverPending();

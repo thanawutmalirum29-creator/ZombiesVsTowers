@@ -3,6 +3,8 @@ import { MANIFEST_URL } from "./trust.js";
 
 const checkpointBytes = 512 * 1024;
 const strongETag = value => typeof value === "string" && /^"[^"\r\n]*"$/.test(value) ? value : null;
+const downloadFailure = error => error && typeof error === "object" ? error
+  : new ContentError("DOWNLOAD_FAILED", "ดาวน์โหลดชุดเนื้อหาไม่สำเร็จ กรุณาลองอีกครั้ง");
 
 export async function readBoundedJSON(response, maximum) {
   if (!response.ok || response.redirected || !response.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
@@ -120,10 +122,11 @@ export class ContentUpdater {
       await this.store.writeBlob(file, bytes);
       progress({ file, complete: true, received });
     } catch (error) {
-      if (["INVALID_RANGE", "HASH_MISMATCH", "SIZE_MISMATCH"].includes(error.code)) await this.store.remove("partials", file.sha256);
+      const failure = downloadFailure(error);
+      if (["INVALID_RANGE", "HASH_MISMATCH", "SIZE_MISMATCH"].includes(failure.code)) await this.store.remove("partials", file.sha256);
       else await save().catch(() => {});
-      if (error.name === "QuotaExceededError") throw new ContentError("STORAGE_QUOTA", "พื้นที่เก็บข้อมูลเต็ม ชุดที่ใช้อยู่ยังไม่ถูกเปลี่ยน");
-      throw error;
+      if (failure.name === "QuotaExceededError") throw new ContentError("STORAGE_QUOTA", "พื้นที่เก็บข้อมูลเต็ม ชุดที่ใช้อยู่ยังไม่ถูกเปลี่ยน");
+      throw failure;
     } finally {
       clearTimeout(timeout); controller.abort(); await reader?.cancel().catch(() => {});
       signal?.removeEventListener("abort", abort);
@@ -154,7 +157,7 @@ export class ContentUpdater {
               if (event.complete) completedFiles++;
               this.onProgress({ phase: "downloading", plan, receivedBytes, completedFiles, file: event.file.url });
             } });
-          } catch (error) { failure ||= error; controller.abort(); }
+          } catch (error) { failure ||= downloadFailure(error); controller.abort(); }
         }
       };
       try {

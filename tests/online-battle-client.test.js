@@ -5,7 +5,6 @@ import { OnlineBattleClient } from '../scr/services/onlineBattleClient.js';
 import { Repository } from '../server/repository.js';
 import { BattleRepository } from '../server/battleRepository.js';
 import { executeBattleAction } from '../server/battleRoutes.js';
-import { battleVerificationRoute } from '../server/battleVerification.js';
 import { createGameService } from '../scr/systems/gameService.js';
 import { createOnlineEnv } from './helpers/online-env.mjs';
 import { errorResponse } from '../server/errors.js';
@@ -72,50 +71,6 @@ test('client predicts the shared kernel, survives a committed lost response, and
   t.diagnostic(JSON.stringify({ scope: 'local real D1 full reward transaction path, including test recovery reads',
     observations: rows.length, rowsRead: rows.reduce((n, r) => n + (r.rows_read || 0), 0), rowsWritten: rows.reduce((n, r) => n + (r.rows_written || 0), 0),
     costs, checkpointRequests: calls.filter(call => call.path === '/api/battles/checkpoint').length }));
-});
-
-test('staging verification harness rejects production and stale DB admin role, and writes no account rewards', { timeout: 60000 }, async t => {
-  const env = await createOnlineEnv(); t.after(() => env.close());
-  const account = await env.seedAccount(), repository = new Repository(env.db);
-  const auth = { player_id: account.id, tokenHash: account.tokenHash, isAdmin: true };
-  const original = await repository.state(account.id);
-  const request = new Request('https://game.example/api/admin/battle-verification/start', { method: 'POST' });
-  const body = { scenario: 'starter', idempotencyKey: crypto.randomUUID() };
-  await assert.rejects(battleVerificationRoute(request, '/api/admin/battle-verification/start', body,
-    { repository, auth, config: { environment: 'production' }, now: env.now }), error => error.status === 404);
-  await assert.rejects(battleVerificationRoute(request, '/api/admin/battle-verification/start', body,
-    { repository, auth: { ...auth, isAdmin: false, role: 'admin' }, config: { environment: 'staging' }, now: env.now }), error => error.status === 404);
-  const context = { repository, auth, config: { environment: 'staging' }, now: env.now };
-  const start = await (await battleVerificationRoute(request, '/api/admin/battle-verification/start', body, context)).json();
-  assert.equal(start.measurements.cpuMs, null);
-  const stepBody = { runId: start.runId, sequence: 1, ticks: 120, idempotencyKey: crypto.randomUUID() };
-  const step = await (await battleVerificationRoute(request, '/api/admin/battle-verification/step', stepBody, context)).json();
-  assert.equal(step.summary.tick, 120); assert.ok(step.measurements.rowsWritten > 0);
-  const replay = await (await battleVerificationRoute(request, '/api/admin/battle-verification/step', stepBody, context)).json();
-  assert.equal(replay.replayed, true);
-  await env.db.prepare("UPDATE quota_counters SET count=500 WHERE key LIKE 'verification:%'").run();
-  assert.equal((await (await battleVerificationRoute(request, '/api/admin/battle-verification/step', stepBody, context)).json()).replayed, true,
-    'an already committed result remains recoverable at the quota cap');
-  assert.deepEqual(await repository.state(account.id), original);
-  for (const table of ['transactions', 'leaderboard', 'battle_sessions']) {
-    const count = await env.db.prepare('SELECT COUNT(*) AS n FROM ' + table).first(); assert.equal(count.n, 0, table);
-  }
-  await assert.rejects(battleVerificationRoute(request, '/api/admin/battle-verification/step', { ...stepBody, kills: 999 }, context));
-});
-
-test('staging verification run cap is enforced atomically across concurrent starts', { timeout: 60000 }, async t => {
-  const env = await createOnlineEnv(); t.after(() => env.close()); const account = await env.seedAccount();
-  const repository = new Repository(env.db), auth = { player_id: account.id, tokenHash: account.tokenHash, isAdmin: true };
-  await env.db.prepare(`WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<11)
-    INSERT INTO battle_verification_runs(id,owner_player_id,scenario,state_json,last_key,last_intent,last_result_json,created_at,updated_at,expires_at)
-    SELECT 'old-verification-'||x,?,'starter','{}','old-key-'||x,'old-intent','{}',?,?,? FROM n`)
-    .bind(account.id, env.now, env.now, env.now + 86400000).run();
-  const request = new Request('https://game.example/api/admin/battle-verification/start', { method: 'POST' });
-  const results = await Promise.allSettled(Array.from({ length: 5 }, () => battleVerificationRoute(request,
-    '/api/admin/battle-verification/start', { scenario: 'starter', idempotencyKey: crypto.randomUUID() },
-    { repository, auth, config: { environment: 'staging' }, now: env.now })));
-  assert.equal(results.filter(item => item.status === 'fulfilled').length, 1);
-  assert.equal((await env.db.prepare('SELECT COUNT(*) AS n FROM battle_verification_runs WHERE owner_player_id=?').bind(account.id).first()).n, 12);
 });
 
 test('queued and in-flight battle commands cannot cross accounts or erase another account journal', async () => {

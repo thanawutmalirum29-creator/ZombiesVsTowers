@@ -23,7 +23,7 @@ function packName(path) {
 export async function contentInventory(root = defaultRoot) {
   const files = [];
   async function walk(relative) {
-    if (relative === "assets/content-loader" || relative === "assets/backup-tools.js") return;
+    if (relative === "assets/content-loader") return;
     const url = new URL(relative, root), info = await lstat(url);
     if (info.isSymbolicLink()) throw Error("Content inventory cannot include a symbolic link: " + relative);
     if (privateName.test(relative)) throw Error("Private artifact cannot enter a content pack: " + relative);

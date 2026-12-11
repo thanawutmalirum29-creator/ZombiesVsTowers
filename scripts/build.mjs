@@ -1,15 +1,14 @@
 import { cp, mkdir, rm, readdir, readFile, lstat } from "node:fs/promises";
-import { buildAdminAssets } from "./build-admin-assets.mjs";
 import { buildBattleKernel } from "./build-battle-kernel.mjs";
 import { verifyContentRelease } from "./content-manifest.mjs";
 
 const root = new URL("../", import.meta.url);
 const output = new URL("dist/", root);
-const publicEntries = ["index.html", "assets", "scr", "sw.js", "content/manifest.json", "backup-tools.html", "privacy.html", "terms.html", "_headers", "404.html", ".well-known/assetlinks.json"];
+const publicEntries = ["index.html", "assets", "scr", "sw.js", "content/manifest.json", "privacy.html", "terms.html", "_headers", "404.html", ".well-known/assetlinks.json"];
 
 // The Android directory and signing material are never website assets. Audit
 // before copying so a rejected build cannot leave private files in dist/.
-const forbidden = /(?:^|\/)(?:admin|android|server|migrations|devtools|tests|operation-output|node_modules|\.gradle)(?:\/|$)|\.(?:pem|key|jks|keystore|p12|pfx|pepk|apk|aab|apks|apkm|xapk|idsig)(?:\.|$)|(?:\.sql|\.zvtbackup|\.env(?:\.[^/]*)?|\.dev\.vars(?:\.[^/]*)?|wrangler[^/]*\.jsonc?)$|(?:^|\/)(?:[^/]*(?:password|passphrase|storepass|keypass)[^/]*|(?:keystore|signing|local)\.properties|[^/]*\.(?:pass|pwd))$/i;
+const forbidden = /(?:^|\/)backup-tools\.(?:html|js)(?:$|\.)|(?:^|\/)(?:admin|console|control|android|server|migrations|devtools|tests|operation-output|node_modules|\.gradle)(?:\/|$)|\.(?:pem|key|jks|keystore|p12|pfx|pepk|apk|aab|apks|apkm|xapk|idsig)(?:\.|$)|(?:\.sql|\.zvtbackup|\.env(?:\.[^/]*)?|\.dev\.vars(?:\.[^/]*)?|wrangler[^/]*\.jsonc?)$|(?:^|\/)(?:[^/]*(?:password|passphrase|storepass|keypass)[^/]*|(?:keystore|signing|local)\.properties|[^/]*\.(?:pass|pwd))$/i;
 async function auditPublicPath(url, path) {
   if (forbidden.test(path)) throw Error("Private development artifact in static assets: " + path);
   const stat = await lstat(url);
@@ -75,7 +74,6 @@ async function auditRuntime(folder) {
 }
 await buildBattleKernel();
 await auditRuntime(new URL("scr/", root));
-await buildAdminAssets();
 const entryPoint = await readFile(new URL("index.html", root), "utf8");
 auditUI(entryPoint, "index.html");
 if (retiredCode.test(entryPoint)) {

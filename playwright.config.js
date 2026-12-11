@@ -16,7 +16,7 @@ export default defineConfig({
     { name: "mobile", use: { launchOptions: chromiumLaunch, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
     {
       name: "ipad",
-      testMatch: ["saved-teams.spec.js", "lobby.spec.js", "play.spec.js", "layout.spec.js", "autoplay.spec.js", "unit-art.spec.js", "zombie-attacks.spec.js", "zombie-deaths.spec.js", "online-account.spec.js", "online-admin.spec.js"],
+      testMatch: ["saved-teams.spec.js", "lobby.spec.js", "play.spec.js", "layout.spec.js", "autoplay.spec.js", "unit-art.spec.js", "zombie-attacks.spec.js", "zombie-deaths.spec.js", "online-account.spec.js", "announcements.spec.js"],
       use: { ...devices["iPad Pro 11 landscape"], browserName: "webkit", launchOptions: { executablePath: process.env.WEBKIT_PATH } },
     },
   ],

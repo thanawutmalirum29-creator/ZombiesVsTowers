@@ -44,6 +44,97 @@ async function connected(options) {
   return data;
 }
 
+test("session resumption distinguishes an expired login from a network failure without importing Legacy", async () => {
+  const { transport, storage, server, fetcher } = fixture();
+  storage.setItem("tvz_local_player", "preserved legacy bytes");
+  transport.fetcher = (path, options) => path === "/api/auth/session"
+    ? Promise.resolve(response({ authenticated: false })) : fetcher(path, options);
+  assert.equal(await transport.resumeSession(), false);
+  assert.equal(transport.mode, "legacy");
+  assert.equal(storage.getItem(PLAY_MODE_KEY), null);
+  transport.fetcher = () => Promise.resolve(fail("MAINTENANCE", 503));
+  await assert.rejects(transport.resumeSession(), { code: "MAINTENANCE" });
+  assert.equal(storage.getItem(PLAY_MODE_KEY), null);
+  transport.fetcher = fetcher;
+  assert.equal(await transport.resumeSession(), true);
+  assert.equal(transport.mode, "online");
+  assert.equal(storage.getItem(PLAY_MODE_KEY), "online");
+  assert.equal(storage.getItem("tvz_local_player"), "preserved legacy bytes");
+  assert.deepEqual(server.requests.map(request => request.path), ["/api/auth/session"]);
+});
+
+test("aborted session and config requests ignore late responses even if the network implementation ignores abort", async t => {
+  for (const operation of ["readSession", "loadConfig"]) await t.test(operation, async () => {
+    let release;
+    const deferred = new Promise(resolve => { release = resolve; });
+    const { transport } = fixture();
+    const initialSession = transport.session, initialConfig = transport.config;
+    transport.fetcher = () => deferred;
+    const controller = new AbortController();
+    const pending = transport[operation]({ signal: controller.signal });
+    controller.abort();
+    release(response({ ...enabled, authenticated: true, player: { id: "late-account", name: "Late" }, csrfToken: "late-fixture", serverTime: 5000 }));
+    await assert.rejects(pending, { name: "AbortError" });
+    assert.equal(transport.session, initialSession);
+    assert.equal(transport.config, initialConfig);
+    assert.equal(transport.serverClock, null);
+    assert.equal(transport.mode, "legacy");
+  });
+});
+
+test("cancelled Google and GitHub submissions cannot select online mode after their response arrives", async t => {
+  for (const provider of ["google", "github"]) await t.test(provider, async () => {
+    let release;
+    const paths = [], storage = createMemoryStorage();
+    const deferred = new Promise(resolve => { release = resolve; });
+    const transport = new OnlineTransport({ storage, fetcher: path => { paths.push(path); return deferred; } });
+    transport.config = { ...enabled, authProviders: { google: true, github: true } };
+    const controller = new AbortController();
+    const pending = provider === "google"
+      ? transport.loginGoogle({ credential: "fixture-credential", nonce: "fixture-nonce", csrfToken: "fixture-csrf", turnstileToken: "fixture-proof" }, { signal: controller.signal })
+      : transport.beginGithubLogin("fixture-proof", { signal: controller.signal });
+    controller.abort();
+    release(response({ authenticated: true, authorizationUrl: "https://github.com/login/oauth/authorize?state=fixture-state" }));
+    await assert.rejects(pending, { name: "AbortError" });
+    assert.deepEqual(paths, [provider === "google" ? "/api/auth/google" : "/api/auth/github/start"]);
+    assert.equal(transport.mode, "legacy");
+    assert.equal(transport.session, null);
+    assert.equal(storage.getItem(PLAY_MODE_KEY), null);
+  });
+});
+
+test("cancelling online entry while content verification is pending does not register a reconnect handler or switch modes", async t => {
+  const descriptors = Object.fromEntries(["window", "navigator", "indexedDB"].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  let verified, started, registrations = 0;
+  const contentStarted = new Promise(resolve => { started = resolve; });
+  const contentReady = new Promise(resolve => { verified = resolve; });
+  Object.defineProperties(globalThis, {
+    window: { configurable: true, value: { zvtContent: {
+      ensureOnlineReady: () => { started(); return contentReady; },
+      registerSynchronizer: () => { registrations++; },
+    } } },
+    navigator: { configurable: true, value: { locks: { request: (_key, operation) => operation() } } },
+    indexedDB: { configurable: true, value: {} },
+  });
+  t.after(() => {
+    for (const [key, descriptor] of Object.entries(descriptors)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key];
+    }
+  });
+  const { transport, storage } = fixture();
+  const controller = new AbortController();
+  const pending = transport.enterOnline({ signal: controller.signal });
+  await contentStarted;
+  controller.abort();
+  transport.chooseLegacy();
+  verified();
+  await assert.rejects(pending, { name: "AbortError" });
+  assert.equal(transport.mode, "legacy");
+  assert.equal(transport.session, null);
+  assert.equal(storage.getItem(PLAY_MODE_KEY), "legacy");
+  assert.equal(registrations, 0);
+});
+
 test("mutations serialize revisions and carry CSRF plus the expected player identity", async () => {
   const { transport, server } = await connected();
   await Promise.all([transport.invoke("claimDailyLogin"), transport.invoke("claimAchievement", ["kill_100"])]);

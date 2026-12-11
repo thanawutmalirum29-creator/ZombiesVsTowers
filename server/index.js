@@ -7,21 +7,31 @@ import { Repository } from './repository.js';
 import { initialState, publicState, executeCommand, executeQuery } from './commands.js';
 import { BATTLE_VERIFICATION, battleAvailability } from './battle.js';
 import { battleRoute } from './battleRoutes.js';
-import { battleVerificationRoute } from './battleVerification.js';
 import { CONTENT_VERSION, CONTENT_MANIFEST_URL } from './contentVersion.generated.js';
 import { advertisementConfig, createAdClaim, rejectAdCallback } from './advertisements.js';
 import { recordClientEvents } from './analytics.js';
-import { adminRoute } from './admin.js';
-import { adminAssets } from './adminAssets.generated.js';
+import { publicEvents } from './events.js';
 
 export function createApp({ fetcher = fetch, now = () => Date.now(), observe = () => {} } = {}) {
   const verifyGoogle = createGoogleVerifier(fetcher), verifyGitHub = createGitHubVerifier(fetcher), verifyTurnstile = createTurnstileVerifier(fetcher);
   const limit = createBurstLimiter();
   async function handle(request, env, context, metric) {
-    const path = new URL(request.url).pathname, config = getConfig(env), timestamp = now();
-    const adminPage = path === '/admin' || path.startsWith('/admin/');
-    if (!path.startsWith('/api/') && !adminPage) return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
+    const path = new URL(request.url).pathname;
+    // Retired control routes cannot fall through to a static SPA or consume
+    // player authentication/database work, including encoded path aliases.
+    let decodedPath = path;
+    for (let n = 0; n < 3; n++) {
+      if (/^\/(?:admin|console|api\/admin)(?:\/|$)|^\/backup-tools(?:\.html)?(?:\/|$)|^\/assets\/backup-tools\.js$/i.test(decodedPath))
+        return json({ error: { code: 'NOT_FOUND', message: 'ไม่พบหน้านี้' } }, 404);
+      try { const next = decodeURIComponent(decodedPath); if (next === decodedPath) break; decodedPath = next; }
+      catch { return new Response('Not found', { status: 404 }); }
+    }
+    const config = getConfig(env), timestamp = now();
+    if (!path.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
     const repository = env.DB ? new Repository(env.DB, meta => { metric.rowsRead += meta.rows_read || 0; metric.rowsWritten += meta.rows_written || 0; }) : null;
+    if (request.method === 'GET' && path === '/api/events') {
+      return json(await publicEvents(config.onlineEnabled ? repository : null, timestamp));
+    }
     if (request.method === 'GET' && (path === '/api/config' || path === '/api/status')) {
       const settings = config.onlineEnabled && repository ? await repository.settings() : {};
       const authProviders = Object.fromEntries(Object.entries(config.authProviders).map(([provider, configured]) =>
@@ -47,19 +57,6 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
         battleVerification: battle, ads: advertisementConfig(config, settings) });
     }
     requireOnline(env);
-    if (adminPage) {
-      const auth = await authenticate(request, env, config, repository, timestamp, { optional: true });
-      if (!auth?.isAdmin) return new Response('<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ผู้ดูแลเกม</title><h1>ต้องเข้าสู่บัญชีผู้ดูแล</h1><p><a href="/">กลับไปเข้าสู่ระบบในเกม</a></p></html>',
-        { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' } });
-      requireValue(['GET', 'HEAD'].includes(request.method), 'METHOD_NOT_ALLOWED', 'ไม่รองรับวิธีเรียกนี้', 405);
-      const assetPath = path === '/admin' || path === '/admin/' ? '/admin/index.html' : path;
-      const asset = adminAssets[assetPath];
-      if (!asset) return new Response('Not found', { status: 404 });
-      const headers = new Headers({ 'Content-Type': asset.type });
-      headers.set('Cache-Control', 'no-store'); headers.set('X-Frame-Options', 'DENY');
-      headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-      return new Response(request.method === 'HEAD' ? null : asset.body, { headers });
-    }
     requireValue(['GET', 'POST'].includes(request.method), 'METHOD_NOT_ALLOWED', 'ไม่รองรับวิธีเรียกนี้', 405);
     const write = request.method === 'POST';
     if (write) requireOrigin(request, config);
@@ -106,7 +103,7 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
     }
     if (path === '/api/auth/session' && !write) {
       const auth = await authenticate(request, env, config, repository, timestamp, { optional: true });
-      return json(auth ? { authenticated: true, player: { id: auth.player_id, name: auth.display_name, role: auth.isAdmin ? 'admin' : 'player',
+      return json(auth ? { authenticated: true, player: { id: auth.player_id, name: auth.display_name,
         providers: auth.identities.map(item => item.provider) }, csrfToken: auth.csrfToken } : { authenticated: false });
     }
     const auth = await authenticate(request, env, config, repository, timestamp, { csrf: write });
@@ -128,11 +125,6 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       return json({ deleted: true, backupRetentionDays: 7 }, 200, { 'Set-Cookie': cookie('session', '', config, 0) });
     }
     const settings = await repository.settings();
-    if (path === '/api/admin/battle-verification' || path.startsWith('/api/admin/battle-verification/')) {
-      requireValue(auth.isAdmin === true, 'ADMIN_REQUIRED', 'ต้องใช้บัญชีผู้ดูแล', 403);
-      return battleVerificationRoute(request, path, body, { repository, auth, config, settings, now: timestamp });
-    }
-    if (path.startsWith('/api/admin/')) return adminRoute(request, path, body, { repository, auth, config, now: timestamp });
     if (path === '/api/commands' && write) return json(await executeCommand(body, { repository, auth, config, settings, now: timestamp }));
     if (path.startsWith('/api/battles') || path.startsWith('/api/leaderboard')) {
       const response = await battleRoute(request, path, body, { repository, auth, config, settings, now: timestamp });
@@ -157,7 +149,7 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       try { response = await handle(request, env, context, metric); }
       catch (error) { response = errorResponse(error); }
       const path = new URL(request.url).pathname;
-      const event = { route: path.startsWith('/api/admin/') ? '/api/admin/*' : path.startsWith('/api/') ? path.split('/').slice(0, 4).join('/') : 'assets',
+      const event = { route: path.startsWith('/api/') ? path.split('/').slice(0, 4).join('/') : 'assets',
         status: response.status, latencyMs: performance.now() - started, ...metric };
       observe(event);
       if (env.ANALYTICS_ENABLED === 'true' && env.ANALYTICS && Math.random() < 0.02) {

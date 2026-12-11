@@ -192,7 +192,7 @@ test('GitHub OAuth uses a real isolated D1 store and mocked provider HTTP only',
     assert.notEqual(other.playerId, a.playerId, 'matching email must not link accounts');
   });
 
-  await scenario('equal Google subjects and GitHub IDs are separate identities and never share allowlist/admin privileges', async () => {
+  await scenario('equal Google subjects and GitHub IDs stay separate; legacy admin variables grant no player access', async () => {
     fixture.env.GOOGLE_CLIENT_ID = 'test-audience';
     const google = fixture.client(), github = fixture.client();
     ok(await google.login('100004'));
@@ -200,13 +200,15 @@ test('GitHub OAuth uses a real isolated D1 store and mocked provider HTTP only',
     assert.notEqual(google.playerId, github.playerId);
     fixture.env.BETA_ONLY = 'true';
     fixture.env.ADMIN_GOOGLE_SUBS = '100004';
-    assert.equal((await google.request('/api/auth/session')).json.player.role, 'admin');
+    fixture.env.ADMIN_IDENTITIES = 'github:100004';
+    denied(await google.request('/api/state'), 403, 'BETA_ACCESS_REQUIRED');
+    denied(await github.request('/api/state'), 403, 'BETA_ACCESS_REQUIRED');
+    fixture.env.ALLOWED_GOOGLE_SUBS = '100004';
+    ok(await google.request('/api/state'));
     denied(await github.request('/api/state'), 403, 'BETA_ACCESS_REQUIRED');
     fixture.env.ALLOWED_IDENTITIES = 'github:100004';
     ok(await github.request('/api/state'));
-    assert.equal((await github.request('/api/auth/session')).json.player.role, 'player');
-    fixture.env.ADMIN_IDENTITIES = 'github:100004';
-    assert.equal((await github.request('/api/auth/session')).json.player.role, 'admin');
+    assert.equal('role' in (await github.request('/api/auth/session')).json.player, false);
   });
 
   await scenario('state from another browser and replay cannot reach the token endpoint', async () => {
@@ -273,19 +275,27 @@ test('GitHub OAuth uses a real isolated D1 store and mocked provider HTTP only',
     assert.equal((await fixture.db.prepare("SELECT COUNT(*) AS n FROM auth_identities WHERE provider='github' AND subject='100008'").first()).n, 0);
   });
 
-  await scenario('closed beta reveals only the verified qualified identity to that browser and bootstrap admin can register', async () => {
+  await scenario('closed beta creates only explicitly invited player identities and respects the database stop switch', async () => {
     fixture.env.BETA_ONLY = 'true'; fixture.env.REGISTRATION_OPEN = 'false';
     const player = fixture.client(), rejected = await player.loginGithub(100009);
     assert.equal(rejected.json.error.code, 'BETA_ACCESS_REQUIRED');
     assert.deepEqual(rejected.json.error.details, { provider: 'github', subject: '100009', identity: 'github:100009' });
     assert.equal(rejected.callback.response.headers.get('Location').includes('100009'), false);
     fixture.env.ADMIN_IDENTITIES = 'github:100009';
+    assert.equal((await player.loginGithub(100009)).json.error.code, 'BETA_ACCESS_REQUIRED');
+    fixture.env.ALLOWED_IDENTITIES = 'github:100009';
+    await fixture.settings({ registrationOpen: false });
+    assert.equal((await player.loginGithub(100009)).json.error.code, 'LOGIN_DENIED');
+    await fixture.settings({ registrationOpen: true });
     assert.equal((await player.loginGithub(100009)).json.authenticated, true);
-    assert.equal((await player.request('/api/auth/session')).json.player.role, 'admin');
-    fixture.env.ADMIN_IDENTITIES = '';
+    assert.equal('role' in (await player.request('/api/auth/session')).json.player, false);
+    const originalPlayer = player.playerId;
+    fixture.env.ALLOWED_IDENTITIES = '';
     denied(await player.request('/api/state'), 403, 'BETA_ACCESS_REQUIRED');
     fixture.env.ALLOWED_IDENTITIES = 'github:100009';
-    ok(await player.request('/api/state'));
+    await fixture.settings({ registrationOpen: false });
+    assert.equal((await player.loginGithub(100009)).json.authenticated, true);
+    assert.equal(player.playerId, originalPlayer, 'existing owner player identity survives extraction and closed registration');
   });
 
   await scenario('GitHub sessions retain CSRF, cross-account guards, logout-all, export and deletion', async () => {

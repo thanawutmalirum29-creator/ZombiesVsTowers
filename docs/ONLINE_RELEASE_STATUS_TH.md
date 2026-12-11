@@ -1,5 +1,18 @@
 # รายงานสถานะ Online Foundation — ZombiesVsTowers
 
+> **รายงานย้อนหลังของ Online Foundation — หมายเหตุเพิ่มวันที่ 11 ธันวาคม 2026 (Asia/Bangkok)**
+>
+> ตัวเลข tests/load, PR/commit, ข้อจำกัดและ provider status ด้านล่างเป็นหลักฐานของชุด Foundation และช่วงเวลาที่รายงานระบุ ไม่ใช่การรับรอง deployment ล่าสุดของ Online Alpha หรือระบบเจ้าของที่แยก repository แล้ว
+
+สถาปัตยกรรมปัจจุบันย้าย private console, owner authentication/API, สถิติสำหรับเจ้าของ, backup และ workflow ฐานข้อมูลไป [zbVStwpre](https://github.com/thanawutmalirum29-creator/zbVStwpre) เกมเก็บเฉพาะบริการผู้เล่น ข้อ 10–12 ด้านล่าง รวมถึงคำแนะนำ `/admin`, `/backup-tools.html`, `ADMIN_GOOGLE_SUBS`/bootstrap และ workflow เดิม เป็นขั้นตอนในอดีต **ห้ามใช้เป็นคู่มือปฏิบัติการปัจจุบัน**
+
+ใช้ [OWNER_SETUP_TH.md](../OWNER_SETUP_TH.md), [OWNER_OPERATIONS_TH.md](../OWNER_OPERATIONS_TH.md) และ [SERVER_ARCHITECTURE.md](../SERVER_ARCHITECTURE.md) สำหรับเว็บไซต์เกม ใช้ [Owner Control Setup](https://github.com/thanawutmalirum29-creator/zbVStwpre/blob/main/docs/OWNER_CONTROL_SETUP_TH.md) กับ [Database Operations](https://github.com/thanawutmalirum29-creator/zbVStwpre/blob/main/docs/DATABASE_OPERATIONS_TH.md) สำหรับงานเจ้าของ ตรวจ actual provider/deployment evidence ใน [ONLINE_MASTER_PROGRESS_TH.md](../ONLINE_MASTER_PROGRESS_TH.md)
+
+รายงานต้นฉบับต่อจากเส้นคั่นนี้คงไว้ครบ เพื่อไม่ย้ายผลทดสอบ/ข้ออ้างของ commit เก่าไปเป็นหลักฐานของรุ่นใหม่ การแยกระบบเจ้าของไม่ได้ทำให้ battle/leaderboard/rewarded-ad gates ผ่านโดยอัตโนมัติ
+
+---
+
+
 วันที่จัดทำ: **11 ธันวาคม 2026** · เวลาอ้างอิง Asia/Bangkok
 
 **ผลที่ส่งมอบคือรากฐานบัญชีและธุรกรรมออนไลน์สำหรับทดสอบใน staging ยังไม่ใช่เกมออนไลน์ที่พร้อมเปิดสาธารณะ** โค้ดบัญชี D1 การควบคุมเศรษฐกิจ หน้า Admin การสำรองข้อมูล และบริการโฆษณาแบบปิด/ทดสอบถูกจัดเตรียมแล้ว ส่วนการตรวจผลการต่อสู้ยังมีงานสำคัญและหลักฐานบน Cloudflare จริงที่ต้องทำต่อ

@@ -85,7 +85,7 @@ export class Repository {
     return row ? JSON.parse(row.result_json) : null;
   }
 
-  async signIn({ nonceHash, tokenHash, provider = 'google', subject, playerId, role, now, expiresAt, registrationAllowed, initialState, maxPlayers = 250 }) {
+  async signIn({ nonceHash, tokenHash, provider = 'google', subject, playerId, now, expiresAt, registrationAllowed, initialState, maxPlayers = 250 }) {
     requireValue(['google', 'github'].includes(provider), 'INVALID_PROVIDER', 'ผู้ให้บริการบัญชีไม่ถูกต้อง', 400);
     const stateJson = JSON.stringify(initialState);
     const consumed = 'EXISTS(SELECT 1 FROM auth_nonces WHERE nonce_hash=? AND consumed_by=?)';
@@ -94,14 +94,14 @@ export class Repository {
       this.statement('UPDATE auth_nonces SET consumed_by=? WHERE nonce_hash=? AND consumed_by IS NULL AND expires_at>?', tokenHash, nonceHash, now),
       this.statement(`INSERT INTO quota_counters(key,count,last_event,expires_at)
         SELECT ?,1,?,? WHERE ${consumed} AND NOT EXISTS(SELECT 1 FROM auth_identities WHERE provider=? AND subject=?)
-        AND (?=1 OR ?='admin') AND (?='admin' OR (SELECT COUNT(*) FROM players)<?)
-        ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event WHERE count<100 OR ?='admin'`,
-      signupKey, tokenHash, now + 90 * DAY, nonceHash, tokenHash, provider, subject, registrationAllowed ? 1 : 0, role, role, maxPlayers, role),
-      this.statement(`INSERT INTO players(id,display_name,created_at,role)
-        SELECT ?,'Player',?,? WHERE ${consumed}
+        AND ?=1 AND (SELECT COUNT(*) FROM players)<?
+        ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event WHERE count<100`,
+      signupKey, tokenHash, now + 90 * DAY, nonceHash, tokenHash, provider, subject, registrationAllowed ? 1 : 0, maxPlayers),
+      this.statement(`INSERT INTO players(id,display_name,created_at)
+        SELECT ?,'Player',? WHERE ${consumed}
         AND NOT EXISTS(SELECT 1 FROM auth_identities WHERE provider=? AND subject=?)
         AND EXISTS(SELECT 1 FROM quota_counters WHERE key=? AND last_event=?)`,
-      playerId, now, role, nonceHash, tokenHash, provider, subject, signupKey, tokenHash),
+      playerId, now, nonceHash, tokenHash, provider, subject, signupKey, tokenHash),
       this.statement(`INSERT INTO auth_identities(provider,subject,player_id,created_at)
         SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM players WHERE id=?) AND ${consumed}`,
       provider, subject, playerId, now, playerId, nonceHash, tokenHash),
@@ -122,7 +122,7 @@ export class Repository {
   }
 
   async readSession(hash, now) {
-    const session = await this.first(`SELECT s.player_id,s.expires_at,p.display_name,p.role,
+    const session = await this.first(`SELECT s.player_id,s.expires_at,p.display_name,
       (SELECT json_group_array(json_object('provider',provider,'subject',subject)) FROM auth_identities WHERE player_id=p.id) AS identities_json
       FROM sessions s JOIN players p ON p.id=s.player_id
       WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND p.status='active'`, hash, now);
@@ -211,22 +211,15 @@ export class Repository {
   async deleteAccount(auth, now) {
     // No active purchases exist in this release. Add legal retention handling
     // before enabling money; do not silently retain deleted authentication IDs.
-    const operation = crypto.randomUUID();
-    const guard = 'EXISTS(SELECT 1 FROM admin_audit_logs WHERE id=?)';
-    const results = await this.batch([
-      this.statement(`INSERT INTO admin_audit_logs(id,action,details_json,created_at) SELECT ?,'account_deleted','{}',? WHERE ${activeSessionSql}`,
-        operation, now, ...activeSessionArgs(auth, now)),
-      this.statement(`UPDATE admin_audit_logs SET actor_id=NULL,target_id=NULL,details_json='{"redacted":true}' WHERE (actor_id=? OR target_id=?) AND ${guard}`, auth.player_id, auth.player_id, operation),
-      this.statement(`DELETE FROM players WHERE id=? AND ${guard}`, auth.player_id, operation),
-    ]);
-    requireValue(results[0].meta.changes === 1, 'SESSION_EXPIRED', 'เซสชันถูกเพิกถอนก่อนบันทึกคำขอลบ', 401);
+    const result = await this.first(`DELETE FROM players WHERE id=? AND ${activeSessionSql} RETURNING id`,
+      auth.player_id, ...activeSessionArgs(auth, now));
+    requireValue(result?.id === auth.player_id, 'SESSION_EXPIRED', 'เซสชันถูกเพิกถอนก่อนบันทึกคำขอลบ', 401);
   }
 
   async purgeExpired(now) {
     // Bounded maintenance: avoid full scans and unbounded daily write spikes.
     const plans = [
       ['oauth_requests', 'state_hash', 'expires_at', now],
-      ['battle_verification_runs', 'id', 'expires_at', now],
       ['auth_nonces', 'nonce_hash', 'expires_at', now - DAY],
       ['sessions', 'token_hash', 'expires_at', now - DAY],
       ['transactions', 'id', 'created_at', now - 30 * DAY],

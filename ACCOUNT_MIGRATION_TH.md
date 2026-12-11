@@ -1,5 +1,18 @@
 # ย้าย ZombiesVsTowers ไปบัญชี GitHub และ Cloudflare แยก
 
+> **เอกสารประวัติ — หมายเหตุเพิ่มวันที่ 11 ธันวาคม 2026 (Asia/Bangkok)**
+>
+> เนื้อหาด้านล่างบันทึกการย้ายบัญชีและสถานะ ณ deployment แรกที่ระบุ จงอ่าน commit, Worker version, ข้อจำกัดและผลทดสอบเป็นหลักฐานของช่วงนั้น ไม่ใช่สถานะล่าสุดหรือคำสั่งปฏิบัติการปัจจุบัน
+
+หลังบันทึกนี้ โครงการเพิ่ม GitHub Online Alpha และแยกระบบเจ้าของทั้งหมดไป repository [zbVStwpre](https://github.com/thanawutmalirum29-creator/zbVStwpre) เว็บไซต์เกมไม่มีหน้า/API ผู้ดูแลหรือ `/backup-tools.html` อีกแล้ว ข้อความเก่าที่ระบุว่า Staging ยังไม่มี origin, ยังไม่มี D1/OAuth หรือให้สร้าง backup key/รัน operations จากเกม เป็นข้อมูลตามช่วงย้ายเดิม ไม่ควรทำซ้ำตามข้อความนั้น
+
+สำหรับงานปัจจุบัน ใช้ [ตั้งค่าเกม](OWNER_SETUP_TH.md), [ปฏิบัติการผู้เล่น](OWNER_OPERATIONS_TH.md), [สถาปัตยกรรมปัจจุบัน](SERVER_ARCHITECTURE.md), [ตั้งค่าระบบเจ้าของ](https://github.com/thanawutmalirum29-creator/zbVStwpre/blob/main/docs/OWNER_CONTROL_SETUP_TH.md) และ [Database Operations](https://github.com/thanawutmalirum29-creator/zbVStwpre/blob/main/docs/DATABASE_OPERATIONS_TH.md) ตรวจ deployment/provider จริงล่าสุดใน [ONLINE_MASTER_PROGRESS_TH.md](ONLINE_MASTER_PROGRESS_TH.md)
+
+เนื้อหาและหมายเลขหลักฐานเดิมต่อจากเส้นคั่นนี้คงไว้เพื่อการตรวจย้อนหลัง การเพิ่มหมายเหตุไม่ได้เปลี่ยนผลในอดีตให้เป็นผลของ release ใหม่
+
+---
+
+
 ## สถานะที่ทำแล้ว — 11 ธันวาคม 2026
 
 - ย้ายโค้ดและประวัติ `main` เข้า repository ใหม่และรวม PR #1 แล้ว (`d4be34866c380993db125e0638d0ce3d7c97221e`)

@@ -54,10 +54,12 @@ jobs:
       # Each shard builds and serves the actual game via Playwright's webServer.
       # Only install the browser required by this project.
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      # Run the real service-worker/IndexedDB suite once, using the installed
-      # Playwright Chromium. Its failure is included in the existing game gate.
-      - name: Verify signed content in Chromium
-        if: matrix.project == 'desktop' && matrix.shard == 1
+      # Exercise actual service-worker/IndexedDB storage once per browser engine.
+      # WebKit's ephemeral storage has different Blob support from Chromium.
+      - name: Verify signed content in ${{ matrix.browser }}
+        if: (matrix.project == 'desktop' || matrix.project == 'ipad') && matrix.shard == 1
+        env:
+          CONTENT_BROWSER: ${{ matrix.browser }}
         run: node --test tests/content-browser.test.js
       - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v4

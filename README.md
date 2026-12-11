@@ -4,13 +4,15 @@
 
 **เล่นเกม:** [ZombiesVsTowers บนบัญชีใหม่](https://zombiesvstowers.thanawutmalirum29.workers.dev/)
 
-โครงการย้ายเข้า repository [thanawutmalirum29-creator/ZombiesVsTowers](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers) และเผยแพร่จาก Cloudflare บัญชีแยกแล้วเมื่อ 11 ธันวาคม 2026 ผ่าน Workers Builds จาก `main` เกมที่เปิดใช้งานตอนนี้เก็บเซฟในเบราว์เซอร์ อ่าน [คู่มือย้ายไปบัญชีใหม่](ACCOUNT_MIGRATION_TH.md) สำหรับรายละเอียดและงานบริการออนไลน์ที่ยังต้องเตรียม การย้าย repository ไม่ย้าย Secrets, ฐานข้อมูล D1 หรือเซฟในเครื่องไปด้วยโดยอัตโนมัติ
+โครงการย้ายเข้า repository [thanawutmalirum29-creator/ZombiesVsTowers](https://github.com/thanawutmalirum29-creator/ZombiesVsTowers) และเผยแพร่จาก Cloudflare บัญชีแยกแล้วเมื่อ 11 ธันวาคม 2026 ผ่าน Workers Builds จาก `main` Production ยังรองรับ Legacy ที่เก็บเซฟในเบราว์เซอร์ ส่วน Staging เปิด Online Alpha สำหรับผู้ได้รับเชิญ อ่าน [คู่มือย้ายไปบัญชีใหม่](ACCOUNT_MIGRATION_TH.md) สำหรับรายละเอียดและงานบริการออนไลน์ที่ยังต้องเตรียม การย้าย repository ไม่ย้าย Secrets, ฐานข้อมูล D1 หรือเซฟในเครื่องไปด้วยโดยอัตโนมัติ
 
-## สถานะ Online Foundation
+## สถานะ Online Alpha
 
-เพิ่มระบบบัญชี Google, Session, ธุรกรรม D1, หน้า Admin, Analytics แบบเป็นชุด และ Ads Service ไว้หลัง Feature Gates แล้ว **Production ยังตั้ง ONLINE/ADS เป็น OFF** ผู้เล่นเดิมยังเปิดเซฟในเครื่องจากเว็บไซต์เดิมได้ ไม่มีการอัปโหลดเซฟเก่าหรือรีเซ็ตบัญชีอัตโนมัติ
+เกมมีบัญชีผู้เล่น GitHub, Google ทางเลือก, session แยกอุปกรณ์, ธุรกรรม D1 และตัวตรวจ signed content แล้ว **Production ยังตั้ง ONLINE/ADS เป็น OFF** ส่วน Staging เปิดทดสอบบัญชี GitHub ที่ได้รับเชิญ ดูผลผู้ให้บริการจริงและ commit ที่ตรวจแล้วใน [รายงานความคืบหน้า](ONLINE_MASTER_PROGRESS_TH.md) เซฟ Legacy อยู่ใน browser ตาม origin และไม่ถูกอัปโหลดหรือรวมเป็นบัญชีออนไลน์อัตโนมัติ
 
-ยังไม่พร้อมเปิดเกมออนไลน์เต็มรูปแบบ: ตัวตรวจผลต่อสู้ยังไม่ผ่านเกณฑ์ความเหมือนกับ browser และ CPU ของ Workers Free จึงปิดการเล่นเวฟ/Challenge ออนไลน์ อันดับแข่งขัน และการชำระเงินจริงไว้ บัญชีบน staging ใช้ทดสอบการเข้าสู่ระบบและธุรกรรมในฐานก่อน อ่าน [สถาปัตยกรรม](SERVER_ARCHITECTURE.md), [คู่มือตั้งค่า](OWNER_SETUP_TH.md), [คู่มือดูแล/กู้คืน](OWNER_OPERATIONS_TH.md), [ผลตรวจ battle](docs/BATTLE_VERIFICATION_TH.md)
+เว็บไซต์เกมมีเฉพาะเกมและบริการผู้เล่น ระบบเจ้าของ, การจัดการประกาศ, สถิติสำหรับเจ้าของ, backup และเครื่องมือทดสอบอยู่ใน repository [zbVStwpre](https://github.com/thanawutmalirum29-creator/zbVStwpre) แยก origin/เซสชันทั้งหมด ไม่มีหน้าและ API ผู้ดูแลในเกม
+
+ยังไม่พร้อมเปิดการต่อสู้ออนไลน์ทั่วไป: ตัวตรวจผลต้องผ่านหลักฐาน browser parity และ CPU ของ Workers จริงก่อน โค้ดยังคง gate การเล่นเวฟ/Challenge ออนไลน์, leaderboard และการชำระเงินจริง บัญชี Staging ใช้ทดสอบ login และรายการในฐาน อ่าน [คู่มือตั้งค่าเกม](OWNER_SETUP_TH.md), [การดูแลบริการผู้เล่น](OWNER_OPERATIONS_TH.md) และ [ผลตรวจ battle](docs/BATTLE_VERIFICATION_TH.md)
 
 กติกาเศรษฐกิจปัจจุบันยังใช้การสร้างป้อมจากพิมพ์เขียว ไม่เปิดกาชารุ่นเก่ากลับมา ดู [การเทียบกติกาเดิม](docs/ECONOMY_SHARED_RULES_TH.md)
 
@@ -20,7 +22,7 @@
 
 อ่าน [คู่มือสร้างแอปและรักษาลายเซ็นเดิม](android/README.md) ก่อนออกแต่ละรุ่น APK ใช้กุญแจ app-signing เดิม ส่วน AAB สำหรับ Play ใช้ upload key แยกกัน โครงการเก็บเพียง fingerprint สาธารณะและปฏิเสธการ build release เมื่อไม่มีหรือใช้กุญแจผิด ไฟล์กุญแจและรหัสผ่านเก็บในชุดสำรองส่วนตัวของเจ้าของ ไม่อยู่ใน repository หรือเว็บไซต์
 
-ตัวแอปไม่ได้เปิด Google Login/ระบบต่อสู้ออนไลน์เอง ความพร้อมของระบบเหล่านี้ขึ้นอยู่กับบริการของเว็บไซต์และ Feature Gates ข้างต้น การมี AAB ไม่ใช่การสมัครบัญชีหรือผ่านการตรวจ Google Play
+ตัวแอปไม่ได้เปิด provider login/ระบบต่อสู้ออนไลน์เอง ความพร้อมของระบบเหล่านี้ขึ้นอยู่กับบริการของเว็บไซต์และ Feature Gates ข้างต้น การมี AAB ไม่ใช่การสมัครบัญชีหรือผ่านการตรวจ Google Play
 
 อ่าน [รายงานส่งมอบและข้อจำกัด 12 ข้อ](docs/ONLINE_RELEASE_STATUS_TH.md) และ [ผลทดสอบ API/โหลดในเครื่อง](docs/ONLINE_VALIDATION_TH.md) ก่อนเปิด staging; ตัวเลขบัญชีจำลองไม่ใช่จำนวนผู้เล่น Production ที่รับรองแล้ว
 
@@ -76,27 +78,27 @@ npm run build
 
 Playwright ทดสอบ build จริงบน Chromium ทั้งจอมือถือและเดสก์ท็อป รวมถึง WebKit ในขนาดและการสัมผัสแบบ iPad ตั้ง `CHROMIUM_PATH` หรือ `WEBKIT_PATH` ได้หากต้องการใช้เบราว์เซอร์ที่ติดตั้งไว้ ตัวจำลองบาลานซ์ใน `devtools/topic7_validation.js` รันด้วย Node ได้โดยตรง
 
-## Cloudflare Workers (Static Assets)
+## Cloudflare Workers (Static Assets และ Player API)
 
-สร้าง Workers ในบัญชี Cloudflare ใหม่และเชื่อม repository `thanawutmalirum29-creator/ZombiesVsTowers` ให้ใช้ Root directory `/`, Build command `npm run build` และ Deploy command `npx wrangler deploy --env=""` โดยใช้ `wrangler.jsonc` ฐาน Production ที่ยังปิดออนไลน์ Worker script ประมวลผลเฉพาะ `/api/*` และ `/admin` ส่วน `dist` ให้บริการ Static Assets โดยตรง ค่าเริ่มต้นไม่มี D1 binding ของ Production และไม่สร้างฐานข้อมูลหรือบริการเสียเงินระหว่าง deploy
+เชื่อม repository private `thanawutmalirum29-creator/ZombiesVsTowers` กับ Workers Builds ในบัญชี Cloudflare ของเจ้าของ Root directory `/`, Build command `npm run build` ตัว build ตรวจ signed content ก่อนสร้าง `dist/` และไม่คัดลอกโค้ด server, secret, Android signing material หรือระบบเจ้าของไปเป็น public assets
 
-หลัง deploy แบบ OFF ให้เปิดหน้า Worker ใน Cloudflare Dashboard แล้วคัดลอก URL `workers.dev` ที่แสดงจริงสำหรับแต่ละ environment ชื่อบัญชี GitHub ไม่ได้กำหนด subdomain ของ Cloudflare จึงไม่ใส่ URL ที่คาดเดาไว้ในสำเนานี้ ค่า `APP_ORIGIN` ของ staging/production เว้นว่างจนเจ้าของใส่ origin จริงก่อนตั้งค่าบัญชีออนไลน์
+| เป้าหมาย | Deploy command | Origin |
+| --- | --- | --- |
+| Production | `npx wrangler deploy --env=""` | `https://zombiesvstowers.thanawutmalirum29.workers.dev` |
+| Staging | `npx wrangler deploy --env staging` | `https://zombiesvstowers-staging.thanawutmalirum29.workers.dev` |
 
-ตั้งค่าบัญชีใน environment `staging` แยกจาก Production ก่อน สร้าง D1 ผ่าน Dashboard แล้วใช้ `npm run configure:online` เตรียม `wrangler.online.json` ตาม [OWNER_SETUP_TH.md](OWNER_SETUP_TH.md) Secret ตั้งผ่าน Cloudflare เท่านั้น ไม่ใส่ใน source/PR/Issue/chat
+Production ใช้ top-level [wrangler.jsonc](wrangler.jsonc) และ Staging ใช้ `env.staging`; ทั้งสองมี D1 binding ที่ระบุเป้าหมายไว้แล้ว เก็บ secret ใน Worker ที่ตรง environment และคง Production online ปิดจนมีหลักฐานพร้อมจริง ขั้นตอน GitHub/Turnstile/Google ทางเลือกอยู่ใน [OWNER_SETUP_TH.md](OWNER_SETUP_TH.md)
 
-ทดสอบ Worker/D1 ภายในเครื่องโดยไม่แตะ Production:
+Remote migration, encrypted backup และ restore-check ทำจาก [repository ผู้ดูแล](https://github.com/thanawutmalirum29-creator/zbVStwpre/blob/main/docs/DATABASE_OPERATIONS_TH.md) เกมไม่เผยแพร่เครื่องมือเหล่านี้ การทดสอบฐาน local ยังแยกจาก remote:
 
 ```sh
 npm run db:migrate:local
 npm run dev:online
 ```
 
-development ปิดการเข้าสู่ระบบจริงเป็นค่าเริ่มต้น Automated integration tests ใช้ D1 ชั่วคราวและ Google test signatures ไม่เรียกผู้ให้บริการจริงหรือใช้ Token ส่วนตัว
-
-ทดสอบการตั้งค่าโดยไม่อัปโหลด:
+Automated auth tests ใช้ D1 ชั่วคราวกับ provider fixtures ไม่เรียกบัญชีจริงหรือรับรองผลผู้ให้บริการจริง ตรวจ package โดยไม่เผยแพร่ได้ด้วย:
 
 ```sh
-npm ci
 npm run build
 npx wrangler deploy --dry-run --env=""
 ```
@@ -114,4 +116,4 @@ Workflow **Game checks** ทำงานเมื่อเปิดหรือ�
 
 `wrangler.pages.jsonc` เก็บการตั้งค่า Pages แยกจาก Workers โดย `npm run deploy` และ GitHub Actions ใช้ไฟล์นี้ผ่าน `--config` โดยอัตโนมัติ หากเชื่อม Pages ผ่าน Git โดยตรง ให้ใช้ `npm run build` เป็น build command และ `dist` เป็น output directory ตาม Dashboard หรือใช้ GitHub Actions เดิม
 
-ข้อมูลเกมเก็บใน localStorage ของโดเมนที่เล่น การคัดลอก repository หรือเผยแพร่ที่โดเมนใหม่ไม่ย้ายเซฟระหว่าง `pages.dev` และ `workers.dev` หรือระหว่างบัญชี Cloudflare ให้โดยอัตโนมัติ [เว็บไซต์เดิม](https://zombiesvstowers.tanawutmalirum29.workers.dev/) เป็นช่องทางเปิดเซฟเดิมด้วยเบราว์เซอร์และเครื่องที่เคยเล่น ลิงก์นี้เก็บไว้สำหรับประวัติโครงการและการเข้าถึงเซฟเดิม ไม่ใช่ URL เผยแพร่ของบัญชีใหม่
+ข้อมูล Legacy เก็บใน localStorage ของโดเมนที่เล่น; บัญชี Online ใช้ D1 ของ environment แยกกัน การคัดลอก repository หรือเผยแพร่ที่โดเมนใหม่ไม่ย้ายเซฟระหว่าง `pages.dev` และ `workers.dev` หรือระหว่างบัญชี Cloudflare ให้โดยอัตโนมัติ [เว็บไซต์เดิม](https://zombiesvstowers.tanawutmalirum29.workers.dev/) เป็นช่องทางเปิดเซฟเดิมด้วยเบราว์เซอร์และเครื่องที่เคยเล่น ลิงก์นี้เก็บไว้สำหรับประวัติโครงการและการเข้าถึงเซฟเดิม ไม่ใช่ URL เผยแพร่ของบัญชีใหม่

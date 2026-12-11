@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-1",
-    "sequence": 1,
+    "version": "online-alpha-content-3",
+    "sequence": 3,
     "appBuildMin": 1,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-1",
-    "createdAt": "2026-12-11T13:04:32Z",
+    "createdAt": "2026-12-11T15:05:27Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 931367,
-        "sha256": "07ab61f74edc8cd945350dd103d38b374a8606e41207716af6863e3e64df0be5",
+        "bytes": 947641,
+        "sha256": "8334f8950abefb2fb227c1aef2053490b62b24f1af5ed0693a97c2be288cbed7",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -247,8 +247,8 @@
           },
           {
             "url": "/scr/main.js",
-            "bytes": 16642,
-            "sha256": "040d70f3ac46555c39ec5d49e5fbc45c78e584d502623fe2c5f24bce4adc4f59",
+            "bytes": 16872,
+            "sha256": "08a73e363767ab54f6fae20d8d71abe35ca272f291c07ce73cd284a867cc0843",
             "mime": "text/javascript"
           },
           {
@@ -415,8 +415,8 @@
           },
           {
             "url": "/scr/services/onlineTransport.js",
-            "bytes": 22246,
-            "sha256": "f049a53da7a7e17799e6f36878a595d4543da4145c22717979db3c33e4204557",
+            "bytes": 22892,
+            "sha256": "ea31fe6ecf5b20a4edd9e90864da39c0900ca6c41544c8aada82be60c9b0f5f3",
             "mime": "text/javascript"
           },
           {
@@ -595,14 +595,20 @@
           },
           {
             "url": "/scr/ui/accountUI.js",
-            "bytes": 23449,
-            "sha256": "85ebb0e53ebfdf3395713bf905ab3e809b083b757b739977137291c4daf2983e",
+            "bytes": 25578,
+            "sha256": "e20a8ff2547e72086d4d2ba41261b2e6367fdf5c53d7308a4b306ba9acd6e07e",
             "mime": "text/javascript"
           },
           {
             "url": "/scr/ui/achievementUI.js",
             "bytes": 5523,
             "sha256": "99e7546664752d04579c9a97e245ebf1379e7f87b2232539f4ea53d9a1f7d3c7",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/announcementsUI.js",
+            "bytes": 6800,
+            "sha256": "cd45a72a4a7585cd0a321563a499ae862f910dc133767769d9005d55d056f944",
             "mime": "text/javascript"
           },
           {
@@ -657,6 +663,12 @@
             "url": "/scr/ui/gameIcons.js",
             "bytes": 1372,
             "sha256": "4f8030c0e72a78be0b0a8d2431a53256d96f3c85cea0d1c49c10875128932d0b",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/googleLogin.js",
+            "bytes": 6469,
+            "sha256": "2d500da0476907d20418bd6430c9fd93d25b25a266ab147993daaaca98d1347d",
             "mime": "text/javascript"
           },
           {
@@ -789,19 +801,25 @@
       },
       {
         "id": "styles",
-        "bytes": 218769,
-        "sha256": "3ffeaa3c1dbd3ac3f18a533c4d9a2aa089ae82ac37d4be2350f09b37d95f5f9b",
+        "bytes": 227141,
+        "sha256": "18c039c52e7eb2d68b78ef49956e5734ff69bf11ab2eabef0037a5681df38cc8",
         "files": [
           {
             "url": "/assets/account.css",
-            "bytes": 1927,
-            "sha256": "ca4bdd388b783cde6eff7b26888f946a242c3add01442043e9563b2c1b3cc191",
+            "bytes": 9104,
+            "sha256": "4f3db9afbfc6daa15889d5b0d1f6996d667cb7f126695ad76acc45c086587918",
             "mime": "text/css"
           },
           {
             "url": "/assets/achievements.css",
             "bytes": 2713,
             "sha256": "454385e0817dfe7039a199a02328f9726d5e346bc6833047599ce3c8bb780c2d",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/announcements.css",
+            "bytes": 1195,
+            "sha256": "d9a2b499f9e8a276ab065c06bc006c1395a0882849d8477652c7937f5be448eb",
             "mime": "text/css"
           },
           {
@@ -1361,8 +1379,8 @@
       },
       {
         "id": "world-art",
-        "bytes": 5491388,
-        "sha256": "967dd6ce7926d7ddaa7c6cf47a6f8ab40d8a50de023fdc55d25d024dbfbcfef5",
+        "bytes": 5688245,
+        "sha256": "28b2f678f85451ea3cb65e0654f2fc8cb30ecc1da43c11769159a265df85e69f",
         "files": [
           {
             "url": "/assets/art/battlefield-forest.webp",
@@ -1581,10 +1599,22 @@
             "mime": "image/webp"
           },
           {
+            "url": "/assets/art/google-g.png",
+            "bytes": 1511,
+            "sha256": "977536e8c7ce18b6668de13b9a3ddde8a24fb09fa6e8563724a83fe6cb2a1df1",
+            "mime": "image/png"
+          },
+          {
             "url": "/assets/art/interface.png",
             "bytes": 1645,
             "sha256": "a8ea174cbb53302952d07edf4c0d72afa81382f7f9897a43d46b303bc1158e7b",
             "mime": "image/png"
+          },
+          {
+            "url": "/assets/art/login-outpost.webp",
+            "bytes": 195346,
+            "sha256": "56e451e937cf340847e6082d04edc2910f69f78b4ec659461c796554dd486699",
+            "mime": "image/webp"
           },
           {
             "url": "/assets/art/modules/hunter.webp",
@@ -2398,6 +2428,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "NmtjJKNIxeJdKFw3MneswdS95kwy_l7XD1ZSacZzm1FoPGSXh69dnvWffHahpqEEp6pJy83qFDyFiso7JJI6cw"
+    "value": "aP6GdMcfcBMORqhIHaUmYC33W4JpXBVQn7szOP5-IiKIj5GkwAviqO46qEEoYmIsRqcS7zpQuAaRljlJ6oG6Ig"
   }
 }

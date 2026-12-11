@@ -30,7 +30,7 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
     const client = env.client();
     const login = await client.login("registration-subject");
     ok(login);
-    assert.equal(login.json.player.role, "player");
+    assert.equal("role" in login.json.player, false);
     assert.match(login.json.player.id, /^[a-f0-9-]{36}$/);
     const cookie = login.response.headers.getSetCookie().find(value => value.startsWith("__Host-tvz_session="));
     for (const attribute of ["Secure", "HttpOnly", "SameSite=Strict", "Path=/"]) assert.ok(cookie.includes(attribute));
@@ -89,7 +89,19 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
     assert.equal((await stateRow(env, id)).revision, 0);
     assert.equal((await stateRow(env, id)).state.campaign.money, 100);
     env.env.ADMIN_GOOGLE_SUBS = subject;
+    rejects(await client.request("/api/state"), 403, "BETA_ACCESS_REQUIRED");
+    env.env.ALLOWED_GOOGLE_SUBS = subject;
     ok(await client.request("/api/state"));
+  });
+
+  await scenario("an independent control cookie cannot become a player session", async () => {
+    const player = await env.seedAccount();
+    const token = player.client.jar.get('__Host-tvz_session');
+    player.client.jar.clear(); player.client.jar.set('__Host-zvt_admin_session', token);
+    assert.equal((await player.client.request('/api/auth/session')).json.authenticated, false);
+    rejects(await player.client.request('/api/state'), 401, 'AUTH_REQUIRED');
+    player.client.jar.set('__Host-tvz_session', token);
+    ok(await player.client.request('/api/state'));
   });
 
   await scenario("a new login survives the five-session cap even when issued timestamps tie", async () => {
@@ -389,36 +401,32 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
     assert.equal((await stateRow(env, id)).revision, 0);
   });
 
-  await scenario("admin pages and API require server allowlist; changes require confirmation and audit", async () => {
-    const user = await env.seedAccount();
-    rejects(await user.client.request("/api/admin/overview"), 403, "ADMIN_REQUIRED");
-    assert.equal((await user.client.request("/admin")).status, 403);
-    assert.equal((await env.client().request("/admin/dashboard.js")).status, 403);
-    const admin = await env.seedAccount({ subject: "owner-admin-subject" });
-    env.env.ADMIN_GOOGLE_SUBS = admin.subject;
-    const overview = await admin.client.request("/api/admin/overview"); ok(overview);
-    assert.equal(overview.json.platform.workerRequests, null);
-    assert.equal(overview.json.advertisements.confirmedRevenue, null);
-    for (const q of ["a".repeat(64), "ก".repeat(20), "%".repeat(25)]) {
-      rejects(await admin.client.request("/api/admin/players?q=" + encodeURIComponent(q)), 400, "INVALID_SEARCH");
+  await scenario("retired control routes never serve assets or use player privileges", async () => {
+    const user = await env.seedAccount({ subject: "former-owner-subject" });
+    env.env.ADMIN_GOOGLE_SUBS = user.subject;
+    env.env.ADMIN_IDENTITIES = 'google:' + user.subject;
+    await env.db.prepare("UPDATE players SET role='admin' WHERE id=?").bind(user.id).run();
+    const session = await user.client.request('/api/auth/session'); ok(session);
+    assert.equal('role' in session.json.player, false);
+    let assetCalls = 0;
+    const environment = { ...env.env, ASSETS: { fetch() { assetCalls++; return new Response('must not leak'); } } };
+    for (const path of ['/admin', '/admin/', '/admin/admin.js', '/api/admin/overview', '/api/admin/release-info',
+      '/console/admin.css', '/backup-tools.html', '/assets/backup-tools.js', '/%61dmin/', '/api/%61dmin/settings', '/%2561dmin/']) {
+      for (const client of [env.client(), user.client]) {
+        const result = await client.request(path, { environment });
+        rejects(result, 404); assert.equal(result.text.includes('must not leak'), false);
+      }
     }
-    ok(await admin.client.request("/api/admin/players?q=" + admin.id));
-    rejects(await admin.client.post("/api/admin/settings", { expectedRevision: overview.json.settings.revision, changes: { maintenance: true } }), 400, "CONFIRMATION_REQUIRED");
-    const settings = await admin.client.post("/api/admin/settings", { expectedRevision: overview.json.settings.revision,
-      changes: { maintenance: true }, confirmation: "APPLY_SETTINGS" }); ok(settings);
-    assert.ok(settings.json.auditId);
-    const audit = await env.db.prepare("SELECT action,actor_id FROM admin_audit_logs WHERE id=?").bind(settings.json.auditId).first();
-    assert.equal(audit.action, "settings"); assert.equal(audit.actor_id, admin.id);
-    await env.db.prepare("UPDATE players SET role='admin' WHERE id=?").bind(admin.id).run();
-    env.env.ADMIN_GOOGLE_SUBS = "";
-    rejects(await admin.client.request("/api/admin/overview"), 403, "ADMIN_REQUIRED");
+    rejects(await user.client.post('/api/admin/settings', { confirmation: 'APPLY_SETTINGS', changes: { maintenance: true } }), 404);
+    assert.equal(assetCalls, 0);
+    assert.equal((await env.db.prepare('SELECT COUNT(*) AS n FROM admin_audit_logs').first()).n, 0);
   });
 
-  await scenario("suspension revokes sessions and does not erase the player's items", async () => {
-    const user = await env.seedAccount(), admin = await env.seedAccount({ subject: "suspending-admin" });
-    env.env.ADMIN_GOOGLE_SUBS = admin.subject;
-    rejects(await admin.client.post(`/api/admin/players/${user.id}/status`, { status: "suspended" }), 400, "CONFIRMATION_REQUIRED");
-    ok(await admin.client.post(`/api/admin/players/${user.id}/status`, { status: "suspended", confirmation: user.id }));
+  await scenario("suspension invalidates game sessions without erasing the player's items", async () => {
+    const user = await env.seedAccount();
+    // The separate control service owns suspension. The game must honor the
+    // persisted status, including sessions issued before that change.
+    await env.db.prepare("UPDATE players SET status='suspended' WHERE id=?").bind(user.id).run();
     rejects(await user.client.request("/api/state"), 401, "SESSION_EXPIRED");
     assert.equal((await stateRow(env, user.id)).state.campaign.tower_inventory.normal, 3);
   });
@@ -535,16 +543,16 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
     assert.equal((await stateRow(env, id)).state.campaign.money, 100);
   });
 
-  await scenario("concurrent revocation also blocks analytics, ad claims, admin changes and deletion", async () => {
+  await scenario("concurrent revocation also blocks analytics, ad claims and deletion", async () => {
     const revokingDatabase = account => {
       const revoke = () => env.db.prepare("UPDATE sessions SET revoked_at=? WHERE token_hash=?").bind(env.now, account.tokenHash).run();
       return {
         prepare(sql) {
           const statement = env.db.prepare(sql);
-          if (!sql.startsWith("INSERT INTO advertisement_claims")) return statement;
+          if (!sql.startsWith("INSERT INTO advertisement_claims") && !sql.startsWith("DELETE FROM players")) return statement;
           return { bind(...args) {
             const bound = statement.bind(...args);
-            return { async run() { await revoke(); return bound.run(); } };
+            return { async run() { await revoke(); return bound.run(); }, async all() { await revoke(); return bound.all(); } };
           } };
         },
         async batch(statements) { await revoke(); return env.db.batch(statements); },
@@ -561,21 +569,6 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
     rejects(await ad.client.post("/api/ads/claims", { placementId: "daily_reward_bonus", idempotencyKey: crypto.randomUUID() },
       { environment: { ...env.env, DB: revokingDatabase(ad) } }), 429);
     assert.equal((await env.db.prepare("SELECT COUNT(*) AS n FROM advertisement_claims WHERE player_id=?").bind(ad.id).first()).n, 0);
-
-    const admin = await env.seedAccount(), target = await env.seedAccount();
-    env.env.ADMIN_GOOGLE_SUBS = admin.subject;
-    const settings = await env.db.prepare("SELECT revision,value_json FROM game_configuration WHERE id=1").first();
-    rejects(await admin.client.post("/api/admin/settings", { confirmation: "APPLY_SETTINGS", expectedRevision: settings.revision, changes: { maintenance: true } },
-      { environment: { ...env.env, DB: revokingDatabase(admin) } }), 409);
-    assert.deepEqual(await env.db.prepare("SELECT revision,value_json FROM game_configuration WHERE id=1").first(), settings);
-    assert.equal((await env.db.prepare("SELECT COUNT(*) AS n FROM admin_audit_logs WHERE actor_id=?").bind(admin.id).first()).n, 0);
-
-    const secondAdmin = await env.seedAccount();
-    env.env.ADMIN_GOOGLE_SUBS = secondAdmin.subject;
-    rejects(await secondAdmin.client.post(`/api/admin/players/${target.id}/status`, { status: "suspended", confirmation: target.id },
-      { environment: { ...env.env, DB: revokingDatabase(secondAdmin) } }), 409);
-    assert.equal((await env.db.prepare("SELECT status FROM players WHERE id=?").bind(target.id).first()).status, "active");
-    ok(await target.client.request("/api/state"));
 
     const deletion = await env.seedAccount();
     rejects(await deletion.client.post("/api/account/delete", { confirmPlayerId: deletion.id },

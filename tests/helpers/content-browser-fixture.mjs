@@ -2,11 +2,12 @@
 // and an ephemeral trust key. It never edits or signs production content.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { chromium } from '@playwright/test';
+import { chromium, webkit, devices } from '@playwright/test';
 import { CONTENT_PUBLIC_JWK, BOOTSTRAP_PATHS } from '../../assets/content-loader/trust.js';
 import { testIdentity, testRelease, statusFor } from './content-fixture.mjs';
 
-export async function browserFixture(t) {
+export async function browserFixture(t, { browserName = process.env.CONTENT_BROWSER || 'chromium' } = {}) {
+  if (!['chromium', 'webkit'].includes(browserName)) throw new Error('Unsupported content test browser: ' + browserName);
   const identity = testIdentity(), source = new Map(), requests = [];
   for (const path of [...BOOTSTRAP_PATHS.filter(path => path !== '/index.html'), '/sw.js']) {
     let text = await readFile(new URL('../..' + path, import.meta.url), 'utf8');
@@ -59,8 +60,10 @@ export async function browserFixture(t) {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const browser = browserName === 'webkit'
+    ? await webkit.launch({ executablePath: process.env.WEBKIT_PATH || undefined, headless: true })
+    : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const context = await browser.newContext(browserName === 'webkit' ? devices['iPad Pro 11 landscape'] : { viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   t.after(async () => { await browser.close(); await new Promise(resolve => server.close(resolve)); });
   async function open() {

@@ -1,0 +1,10 @@
+.announcements-overlay { position:fixed; inset:0; z-index:11000; display:grid; place-items:center; padding:16px; background:#08100be0; }
+.announcements-panel { box-sizing:border-box; width:min(100%,600px); max-height:min(82dvh,720px); overflow:auto; background:#19231f; color:#edf1e8; border:1px solid #657653; border-radius:16px; padding:20px; text-align:left; }
+.announcements-panel h2 { margin:0 0 16px; font-size:20px; }
+.announcement-list { display:grid; gap:12px; }
+.announcement-card { padding:14px; border:1px solid #304038; border-radius:10px; }
+.announcement-card[data-severity="warning"] { border-color:#ac9655; }
+.announcement-card h3 { margin:0 0 8px; font-size:16px; overflow-wrap:anywhere; }
+.announcement-card p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.65; }
+.announcements-panel button { display:block; min-height:44px; width:100%; margin-top:16px; border:1px solid #657653; border-radius:10px; padding:10px 14px; background:#d4e997; color:#1b2716; font-family:inherit; font-size:15px; font-weight:600; line-height:1.5; cursor:pointer; }
+.announcements-panel button:focus-visible { outline:3px solid #d4e997; outline-offset:3px; }

@@ -47,6 +47,37 @@ function updaterFor(identity, fixture, { store = new MemoryStore(), response, st
   return { store, updater, fetched };
 }
 
+test('request errors with a null transaction error reject only after abort, preserving the cause', async () => {
+  for (const cause of [new DOMException('Synthetic storage quota.', 'QuotaExceededError'), null]) {
+    const store = new ContentStore(); let tx;
+    store.open = async () => ({ transaction: () => (tx = { error: null }) });
+    let settled = false;
+    const pending = store.transaction(['partials'], 'readwrite', () => {});
+    pending.then(() => { settled = true; }, () => { settled = true; });
+    await Promise.resolve();
+    tx.onerror({ target: { error: cause } });
+    await Promise.resolve();
+    assert.equal(settled, false, 'a bubbled error must not settle before the rollback');
+    tx.error = cause; tx.onabort();
+    await assert.rejects(pending, error => cause ? error === cause : error.code === 'STORAGE_FAILED');
+  }
+});
+
+test('partial checkpoints persist bytes, read legacy Blobs, and reject inconsistent byte counts', async () => {
+  const fixture = await testRelease(testIdentity(), { values: { '/scr/main.js': 'abcdefghi' } });
+  const file = fixture.release.files[0], bytes = fixture.bodies.get(file.url).slice(0, 4), store = new MemoryStore();
+  await store.savePartial(file, { blob: new Blob([bytes]), received: bytes.length, ranges: true, etag: '"unit-1"' });
+  const saved = await store.get('partials', file.sha256);
+  assert.equal(saved.blob, undefined); assert.ok(saved.bytes instanceof ArrayBuffer);
+  assert.deepEqual(new Uint8Array(saved.bytes), bytes);
+  assert.deepEqual(new Uint8Array(await (await store.partial(file)).blob.arrayBuffer()), bytes);
+  await store.put('partials', file.sha256, { ...saved, bytes: undefined, blob: new Blob([bytes]) });
+  assert.equal((await store.partial(file)).received, 4, 'existing checkpoints remain resumable');
+  await store.put('partials', file.sha256, { ...saved, received: 5 });
+  assert.equal(await store.partial(file), null);
+  await assert.rejects(store.savePartial(file, { blob: new Blob([bytes]), received: 5, ranges: true }), { code: 'INVALID_PARTIAL' });
+});
+
 test('canonical signed envelope is verified; changed bytes, a different signer, and ambiguous inputs fail', async () => {
   const identity = testIdentity(), { release } = await testRelease(identity);
   assert.equal((await verifyEnvelope(release.envelope, { publicJwk: identity.publicJwk })).digest, release.digest);
@@ -159,6 +190,33 @@ test('interruption stores a Range-capable partial; uncompressed resume is requir
     const partial = await store.partial(file);
     assert.equal(partial?.received || 0, compressed ? 0 : 550000);
     assert.equal(await store.readBlob(file), null);
+  }
+});
+
+test('tampered stored checkpoint bytes cannot pass the final signed file hash', async () => {
+  const identity = testIdentity(), fixture = await testRelease(identity, { values: { '/scr/main.js': 'abcdefghi' } });
+  const file = fixture.release.files[0], all = fixture.bodies.get(file.url);
+  const { store, updater } = updaterFor(identity, fixture, { response: () => new Response(all.slice(4), {
+    status: 206, headers: { 'Content-Range': 'bytes 4-8/9', ETag: '"unit-1"', 'Accept-Ranges': 'bytes' },
+  }) });
+  await store.savePartial(file, { blob: new Blob(['xxxx']), received: 4, ranges: true, etag: '"unit-1"' });
+  await assert.rejects(updater.download(file), { code: 'HASH_MISMATCH' });
+  assert.equal(await store.partial(file), null); assert.equal(await store.readBlob(file), null);
+});
+
+test('null and quota checkpoint failures are reported without activating an incomplete update', async () => {
+  const identity = testIdentity(), original = await testRelease(identity);
+  const bytes = new Uint8Array(650000).fill(65);
+  const next = await testRelease(identity, { sequence: 2, values: { '/scr/main.js': bytes } });
+  for (const [cause, code] of [[null, 'DOWNLOAD_FAILED'], [new DOMException('Synthetic quota.', 'QuotaExceededError'), 'STORAGE_QUOTA']]) {
+    const first = updaterFor(identity, original); await first.updater.install(original.release);
+    first.store.savePartial = async () => { throw cause; };
+    const attempt = updaterFor(identity, next, { store: first.store, response: () => new Response(new ReadableStream({
+      start(controller) { controller.enqueue(bytes.slice(0, 550000)); controller.enqueue(bytes.slice(550000)); controller.close(); },
+    }), { headers: { 'Accept-Ranges': 'bytes', ETag: '"unit-2"' } }) });
+    await assert.rejects(attempt.updater.install(next.release), { code });
+    assert.equal((await first.store.state()).active, original.release.id);
+    assert.equal((await first.store.state()).highestSequence, 1); assert.equal(first.store.activations, 1);
   }
 });
 

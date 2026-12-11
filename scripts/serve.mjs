@@ -25,7 +25,7 @@ createServer(async (req, res) => {
     }
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     const relative = file.slice(root.length);
-    if (!["index.html", "404.html", "backup-tools.html", "privacy.html", "terms.html", "sw.js", "content/manifest.json"].includes(relative) && !/^(assets|scr)\//.test(relative)) throw Error();
+    if (!["index.html", "404.html", "privacy.html", "terms.html", "sw.js", "content/manifest.json"].includes(relative) && !/^(assets|scr)\//.test(relative)) throw Error();
     if (!file.startsWith(resolve(root) + sep)) throw Error();
     const info = await stat(file);
     if (!info.isFile()) throw Error();

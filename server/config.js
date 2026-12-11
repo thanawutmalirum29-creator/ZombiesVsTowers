@@ -44,13 +44,13 @@ export function requireOnline(env) {
   return config;
 }
 export function quotaPolicy(level, operation) {
-  if (level === 'maintenance') return ['recover', 'logout', 'export', 'admin'].includes(operation);
+  if (level === 'maintenance') return ['recover', 'logout', 'export'].includes(operation);
   if (level === 'reserve') return !['register', 'battle', 'analytics', 'ad'].includes(operation);
   if (level === 'degraded') return !['register', 'analytics', 'ad'].includes(operation);
   return true;
 }
 export function enforcePolicy(config, settings, operation) {
-  if ((config.maintenance || settings.maintenance) && !['recover', 'logout', 'export', 'admin'].includes(operation)) {
+  if ((config.maintenance || settings.maintenance) && !['recover', 'logout', 'export'].includes(operation)) {
     throw new ApiError('MAINTENANCE', 'กำลังดูแลระบบ รายการที่บันทึกแล้วสามารถกู้คืนได้', 503);
   }
   if (!quotaPolicy(settings.budgetLevel, operation)) throw new ApiError('BUDGET_PROTECTION', 'ระบบกำลังสำรองโควตาเพื่อบันทึกรายการที่ค้างอยู่ กรุณากลับมาใหม่', 503);
