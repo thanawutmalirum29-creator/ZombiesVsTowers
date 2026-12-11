@@ -79,7 +79,10 @@ export function createGitHubVerifier(fetcher = fetch) {
     let accessToken;
     try {
       const response = await fetcher(GITHUB_TOKEN, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
+        // Workers before the fetch_redirect_error flag reject redirect:'error'
+        // before sending. Manual never follows Location; the 2xx check below
+        // rejects every redirect without forwarding a code, secret, or token.
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000),
         headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET,
           code, redirect_uri: redirectUri, code_verifier: codeVerifier }).toString(),
@@ -94,7 +97,7 @@ export function createGitHubVerifier(fetcher = fetch) {
         'แอป GitHub นี้มีสิทธิ์เกินกว่าที่เกมใช้ กรุณาแจ้งผู้ดูแลและเริ่มด้วยแอปสำหรับเกมโดยเฉพาะ', 403);
       accessToken = data.access_token;
       const profileResponse = await fetcher(GITHUB_USER, {
-        redirect: 'error', signal: AbortSignal.timeout(5000),
+        redirect: 'manual', signal: AbortSignal.timeout(5000),
         headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + accessToken,
           'X-GitHub-Api-Version': '2026-03-10', 'User-Agent': 'ZombiesVsTowers-Online' },
       });

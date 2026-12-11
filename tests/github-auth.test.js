@@ -2,12 +2,65 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createOnlineEnv, TEST_TIME } from './helpers/online-env.mjs';
 import { sha256 } from '../server/security.js';
+import { Miniflare } from 'miniflare';
+import { readFile } from 'node:fs/promises';
 
 const ok = result => assert.equal(result.status, 200, result.text);
 const denied = (result, status, code) => {
   assert.equal(result.status, status, result.text);
   assert.equal(result.json.error.code, code, result.text);
 };
+
+test('GitHub exchange runs in workerd and rejects every redirect without forwarding credentials', { timeout: 180000 }, async t => {
+  const modules = {};
+  for (const name of ['auth', 'security', 'errors']) modules['server/' + name + '.js'] = {
+    type: 'esm', contents: await readFile(new URL('../server/' + name + '.js', import.meta.url), 'utf8'),
+  };
+  modules['index.js'] = { type: 'esm', contents: `
+    import { createGitHubVerifier } from './server/auth.js';
+    const verify = createGitHubVerifier();
+    export default { async fetch() {
+      try { return Response.json(await verify('runtime_test_code', {
+        env: { GITHUB_CLIENT_ID: 'runtime_test_client', GITHUB_CLIENT_SECRET: 'synthetic_secret' },
+        redirectUri: 'https://game.example/api/auth/github/callback', codeVerifier: 'synthetic_verifier',
+      })); } catch (error) { return Response.json({ code: error.code }, { status: error.status || 500 }); }
+    } };
+  ` };
+  let phase = '', status = 200;
+  const calls = [];
+  const mf = new Miniflare({ host: '127.0.0.1', port: 0, cf: false,
+    telemetry: { enabled: false }, enableDevRegistry: false,
+    workers: [{ config: { name: 'oauth-runtime-test', compatibilityDate: '2026-12-01',
+      manifest: { mainModule: 'index.js', modules } },
+    dev: { outboundService: { type: 'fetcher', handler: async request => {
+      calls.push(request.url);
+      const token = request.url === 'https://github.com/login/oauth/access_token';
+      const profile = request.url === 'https://api.github.com/user';
+      assert.ok(token || profile, 'must never contact the redirect destination');
+      if (token) {
+        assert.equal(request.method, 'POST');
+        const body = new URLSearchParams(await request.text());
+        assert.equal(body.get('code_verifier'), 'synthetic_verifier');
+        assert.equal(body.get('client_secret'), 'synthetic_secret');
+      } else assert.equal(request.headers.get('Authorization'), 'Bearer gho_runtime_fixture');
+      if ((phase === 'token' && token) || (phase === 'profile' && profile))
+        return new Response(null, { status, headers: { Location: 'https://untrusted.example/collect' } });
+      return Response.json(token ? { access_token: 'gho_runtime_fixture', token_type: 'bearer', scope: '' }
+        : { id: 12345, type: 'User' });
+    } } } }],
+  });
+  t.after(() => mf.dispose());
+  const success = await mf.dispatchFetch('https://game.example/verify');
+  assert.equal(success.status, 200, await success.clone().text());
+  assert.deepEqual(await success.json(), { provider: 'github', subject: '12345' });
+  assert.equal(calls.length, 2);
+  for (phase of ['token', 'profile']) for (status of [301, 302, 303, 307, 308]) {
+    calls.length = 0;
+    const response = await mf.dispatchFetch('https://game.example/verify');
+    assert.equal(response.status, phase === 'token' ? 503 : 401);
+    assert.equal(calls.length, phase === 'token' ? 1 : 2);
+  }
+});
 
 test('GitHub OAuth uses a real isolated D1 store and mocked provider HTTP only', { timeout: 180000 }, async t => {
   const fixture = await createOnlineEnv({ env: { GOOGLE_CLIENT_ID: '', GITHUB_CLIENT_ID: 'unit-github-client', GITHUB_CLIENT_SECRET: 'unit-github-secret' } });
@@ -118,9 +171,9 @@ test('GitHub OAuth uses a real isolated D1 store and mocked provider HTTP only',
     assert.deepEqual(identity, { provider: 'github', subject: '100001', player_id: client.playerId });
     const record = fixture.githubCodes.get(callback.code);
     assert.equal(record.exchange.challenge, start.authorization.searchParams.get('code_challenge'));
-    assert.equal(record.exchange.redirect, 'error');
+    assert.equal(record.exchange.redirect, 'manual');
     assert.equal(record.profileRequest.apiVersion, '2026-03-10');
-    assert.equal(record.profileRequest.redirect, 'error');
+    assert.equal(record.profileRequest.redirect, 'manual');
     assert.equal((await client.request('/api/auth/github/result')).json.error.code, 'LOGIN_EXPIRED');
   });
 
