@@ -17,7 +17,7 @@ import { dispatchPlayerBattle, isPlayerBattleServicePath } from './playerBattleD
 import { publicResourcePolicy } from './resourcePolicy.js';
 import { commerceReadiness, publicCommerceCatalog } from './commerceCatalog.js';
 import { commerceAccount, equipCosmetic, purchaseIntent, purchaseStatus, stripeWebhook } from './commerce.js';
-import { serveGamePage } from './festivalPage.js';
+import { serveGamePage, serveStartupMetadata } from './festivalPage.js';
 import { pagesOrigin } from './appOrigins.js';
 
 export function createApp({ fetcher = fetch, now = () => Date.now(), observe = () => {},
@@ -26,6 +26,7 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
   const limit = createBurstLimiter();
   async function handle(request, env, context, metric) {
     const path = new URL(request.url).pathname;
+    if (path === '/startup.json') return serveStartupMetadata(request, now());
     if (path === '/' && env.ASSETS) return serveGamePage(request, env.ASSETS, now());
     // Retired control routes cannot fall through to a static SPA or consume
     // player authentication/database work, including encoded path aliases.

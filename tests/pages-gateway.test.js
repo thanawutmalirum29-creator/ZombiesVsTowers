@@ -141,9 +141,9 @@ test('Git and CLI Pages use the same no-database gateway and only route the home
     assert.equal(config.env.preview.vars.PAGES_ORIGIN, ''); assert.deepEqual(config.env.preview.services, []);
   }
   const build = await readFile(new URL('../scripts/build-pages.mjs', import.meta.url), 'utf8');
-  assert.match(build, /include: \['\/', '\/api\/\*'\]/);
+  assert.match(build, /include: \['\/', '\/startup\.json', '\/api\/\*'\]/);
   const worker = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-  assert.deepEqual(worker.assets.run_worker_first, ['/', '/api/*', '/admin', '/admin/*']);
+  assert.deepEqual(worker.assets.run_worker_first, ['/', '/startup.json', '/api/*', '/admin', '/admin/*']);
   assert.match(build, /import '\.\/build\.mjs'/, 'same signature/public-asset audit must run for Pages');
   const trust = await readFile(new URL('../assets/content-loader/trust.js', import.meta.url), 'utf8');
   assert.ok(trust.includes(PAGES)); assert.ok(trust.includes(ORIGINAL));

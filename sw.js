@@ -2,10 +2,12 @@
 import { ContentStore } from "/assets/content-loader/store.js";
 import { isNeverCacheRequest, isPublicContentPath, sha256, verifyEnvelope, ContentError } from "/assets/content-loader/core.js";
 import { BOOTSTRAP_PATHS } from "/assets/content-loader/trust.js";
+import { createStartupImageCache } from "/assets/content-loader/startupCache.js";
 
 const store = new ContentStore({ origin: self.location.origin });
 const clientVersions = new Map();
 const shells = new Set(BOOTSTRAP_PATHS);
+const startupImages = createStartupImageCache({ origin: self.location.origin });
 
 async function cacheBootstrap() {
   // Bootstrap integrity is the HTTPS/SW trust boundary; game packs have a separate pinned signer.
@@ -47,13 +49,19 @@ async function allFilesPresent(release) {
 
 self.addEventListener("message", event => {
   const port = event.ports?.[0];
-  if (!port || !event.source?.id) return;
+  const data = event.data;
+  if (!event.source?.id || (!port && data?.type !== "ZVT_STARTUP_IMAGES")) return;
   event.waitUntil((async () => {
     try {
       const client = await self.clients.get(event.source.id);
       if (!client || new URL(client.url).origin !== self.location.origin) throw new Error("Invalid content client.");
-      const data = event.data;
-      if (data?.type === "ZVT_CONTENT_PIN") {
+      if (data?.type === "ZVT_STARTUP_IMAGES") {
+        // Only a same-origin live window can promote the exact public artwork
+        // it already requested before its first service worker took control.
+        if (client.type !== "window") throw new Error("Invalid startup image client.");
+        const result = await startupImages.promote(data.urls);
+        port?.postMessage(result);
+      } else if (data?.type === "ZVT_CONTENT_PIN") {
         if (!["online", "legacy"].includes(data.mode)) throw new Error("Invalid content mode.");
         const release = await verifiedVersion(data.version);
         await allFilesPresent(release);
@@ -81,7 +89,7 @@ self.addEventListener("message", event => {
         const restored = await store.rollback(data.failedVersion);
         port.postMessage({ ok: true, rolledBack: Boolean(restored), version: restored ? previous.manifest.version : null });
       } else throw new Error("Unknown content request.");
-    } catch (error) { port.postMessage({ ok: false, code: error.code || "CONTENT_ERROR", message: error.message }); }
+    } catch (error) { port?.postMessage({ ok: false, code: error.code || (data?.type === "ZVT_STARTUP_IMAGES" ? "STARTUP_IMAGE_ERROR" : "CONTENT_ERROR"), message: error.message }); }
   })());
 });
 
@@ -134,6 +142,12 @@ async function serveBootstrap(request, path) {
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  // This exact public-image exception is evaluated before the blanket query
+  // guard. Every API/auth/account/unknown/query-bearing request keeps that guard.
+  if (startupImages.match(event.request)) {
+    event.respondWith(startupImages.serve(event.request, { waitUntil: pending => event.waitUntil(pending) }));
+    return;
+  }
   if (isNeverCacheRequest(event.request, self.location.origin)) {
     // Includes every API, OAuth callback, session, admin path and query-bearing URL.
     event.respondWith(fetch(event.request, { cache: "no-store" }));

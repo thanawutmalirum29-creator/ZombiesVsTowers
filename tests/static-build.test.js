@@ -36,7 +36,8 @@ async function fixture(t) {
   // manifest verification have their own tests; production build has no bypass.
   await put('scripts/build-battle-kernel.mjs', 'export async function buildBattleKernel() {}');
   await put('scripts/content-manifest.mjs', 'export async function verifyContentRelease() {}');
-  for (const path of ['index.html', 'about.html', 'privacy.html', 'terms.html', '_headers', '404.html', 'sw.js', 'content/manifest.json', 'assets/game.txt', 'scr/game.js']) await put(path);
+  await put('scripts/check-startup-assets.mjs', 'export async function verifyStartupArtwork() {}');
+  for (const path of ['index.html', 'about.html', 'privacy.html', 'terms.html', '_headers', '404.html', 'sw.js', 'favicon.ico', 'content/manifest.json', 'assets/game.txt', 'scr/game.js']) await put(path);
   await put('ads.txt', await readFile(new URL('../ads.txt', import.meta.url), 'utf8'));
   await put('android/app-config.properties', publicConfig);
   await put('.well-known/assetlinks.json', await readFile(new URL('../.well-known/assetlinks.json', import.meta.url), 'utf8'));
@@ -56,7 +57,7 @@ test('website ships the original app certificate and only the required well-know
   assert.deepEqual(JSON.parse(await readFile(join(build.root, 'dist/.well-known/assetlinks.json'), 'utf8')), expectedLinks);
   assert.deepEqual(await readdir(join(build.root, 'dist/.well-known')), ['assetlinks.json']);
   assert.equal((await readFile(join(build.root, 'dist/ads.txt'), 'utf8')).trim(), 'google.com, pub-7010717484217313, DIRECT, f08c47fec0942fa0');
-  assert.deepEqual((await readdir(join(build.root, 'dist'))).sort(), ['.well-known', '404.html', '_headers', 'about.html', 'ads.txt', 'assets', 'content', 'index.html', 'privacy.html', 'scr', 'sw.js', 'terms.html'].sort());
+  assert.deepEqual((await readdir(join(build.root, 'dist'))).sort(), ['.well-known', '404.html', '_headers', 'about.html', 'ads.txt', 'assets', 'content', 'favicon.ico', 'index.html', 'privacy.html', 'scr', 'sw.js', 'terms.html'].sort());
 });
 
 test('signing keys, passwords, Android packages and sources cannot enter public assets', async t => {

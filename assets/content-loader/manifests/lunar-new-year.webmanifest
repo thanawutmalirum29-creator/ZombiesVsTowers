@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Zombies vs Towers",
+  "short_name": "Zombies vs Towers",
+  "lang": "th",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a1514",
+  "theme_color": "#0d100e",
+  "icons": [
+    {
+      "src": "/assets/content-loader/icons/pwa/lunar-new-year-192.png?v=9a42e1026882ebeabb013012b3e7b75562873e2386fae898d339c4ad8bf0ac4a",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/content-loader/icons/pwa/lunar-new-year-512.png?v=cc52c7caca4438462938d76c371537a3a6292920b5b6f2b773bf178f3a757c6c",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

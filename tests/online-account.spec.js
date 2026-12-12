@@ -36,6 +36,165 @@ async function openVerifiedOnline(page, origin) {
   await expect(page.locator("#deployBtn")).toBeEnabled({ timeout: 30000 });
 }
 
+test("startup paints its inline preview before scripts and checks versions while the full cover waits", async ({ page, onlineApi }) => {
+  test.setTimeout(45000);
+  const status = await signedContentStatus();
+  let releaseStatus, releaseBootstrap, releaseCover;
+  const statusReady = new Promise(resolve => { releaseStatus = resolve; });
+  const bootstrapReady = new Promise(resolve => { releaseBootstrap = resolve; });
+  const coverReady = new Promise(resolve => { releaseCover = resolve; });
+  const backend = await onlineApi(async route => { await statusReady; return json(route, status); });
+  await page.route("**/assets/content-loader/bootstrap.js", async route => { await bootstrapReady; await route.continue(); });
+  await page.route("**/assets/content-loader/outpost-strip.webp*", async route => { await coverReady; await route.continue(); });
+  try {
+    await page.goto(backend.origin + "/?theme=default", { waitUntil: "commit" });
+    const preview = page.locator("#startupPreview");
+    await expect(preview).toBeVisible();
+    await expect(preview).toHaveAttribute("src", /^data:image\/webp;base64,/);
+    await preview.evaluate(img => img.decode());
+    await expect(page.locator(".content-loader-panel")).toBeHidden();
+    expect(backend.requests.filter(row => row.path === "/api/status")).toHaveLength(0);
+    expect(await page.evaluate(() => typeof window.zvtContent)).toBe("undefined");
+
+    releaseBootstrap();
+    await expect.poll(() => backend.requests.filter(row => row.path === "/api/status").length).toBe(1);
+    await expect(page.locator("#contentGate")).toHaveAttribute("data-startup-view", "preview");
+    await expect(page.locator("#contentGate")).toHaveAttribute("data-preview-state", "ready");
+    await expect(page.locator(".content-loader-panel")).toBeHidden();
+
+    // Neither a network image nor its decoding may delay a usable update.
+    releaseStatus();
+    await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 20000 });
+    await expect(page.locator("#contentGate")).toHaveAttribute("data-startup-view", "details");
+    await expect(page.locator("#contentGate")).toHaveAttribute("data-cover-fallback", "preview");
+    await expect(page.locator(".content-loader-cover img")).toHaveCSS("visibility", "hidden");
+    expect(await page.locator(".content-loader-cover").evaluate(el => el.style.backgroundImage)).toMatch(/^url\("data:image\/webp;base64,/);
+    await expect(page.locator("#appShell")).toBeHidden();
+    await expect(page.locator("#contentGate")).not.toContainText(/\d+\s*ไฟล์/);
+  } finally { releaseBootstrap(); releaseStatus(); releaseCover(); }
+});
+
+test("startup explains JavaScript is required and keeps public links visible when scripts are disabled", async ({ browser, onlineApi }) => {
+  const backend = await onlineApi(route => json(route, { ok: false }, 503));
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: test.info().project.use.viewport });
+  try {
+    const page = await context.newPage();
+    await page.goto(backend.origin + "/?theme=christmas");
+    await expect(page.locator("#startupPreview")).toBeVisible();
+    await expect(page.locator("#contentNoScript")).toBeVisible();
+    await expect(page.locator("#contentNoScript")).toContainText("เปิด JavaScript");
+    await expect(page.locator("#contentStartupMessage")).toBeHidden();
+    await expect(page.locator(".content-loader-panel")).toBeHidden();
+    for (const href of ["/about.html", "/privacy.html", "/terms.html"]) {
+      await expect(page.locator(`#contentPreview a[href="${href}"]`)).toBeVisible();
+    }
+    expect(backend.requests).toHaveLength(0);
+  } finally { await context.close(); }
+});
+
+test("startup reveals only decoded cover pixels and ignores late artwork from a previous season", async ({ page, onlineApi }) => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(route => json(route, status));
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    window.fixtureCoverDecodes = [];
+    HTMLImageElement.prototype.decode = function() {
+      const pending = decode.call(this);
+      if (!this.closest(".content-loader-cover")) return pending;
+      const src = this.src;
+      return pending.then(() => new Promise(resolve => window.fixtureCoverDecodes.push({ src, resolve })));
+    };
+  });
+  await page.goto(backend.origin + "/?theme=default");
+  await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 15000 });
+  await page.waitForFunction(() => window.fixtureCoverDecodes.length === 1);
+  const cover = page.locator(".content-loader-cover img");
+  await expect(cover).toHaveCSS("visibility", "hidden");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-cover-fallback", "preview");
+  await page.evaluate(async () => {
+    const { startupMetadata } = await import("/assets/content-loader/startupAssets.js");
+    document.getElementById("contentGate").dataset.festival = "songkran";
+    document.querySelector(".content-loader-cover img").src = startupMetadata("songkran").cover.url;
+  });
+  await page.waitForFunction(() => window.fixtureCoverDecodes.length === 2);
+  await page.evaluate(() => window.fixtureCoverDecodes[0].resolve());
+  await expect(cover).toHaveCSS("visibility", "hidden");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-cover-state", "loading");
+  await page.evaluate(() => window.fixtureCoverDecodes[1].resolve());
+  await expect(cover).toHaveCSS("visibility", "visible");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-cover-state", "ready");
+  await expect(page.locator("#contentGate")).not.toHaveAttribute("data-cover-fallback");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-festival", "songkran");
+});
+
+test("startup keeps download controls usable when both artwork decoders fail", async ({ page, onlineApi }) => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(route => json(route, status));
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = function() {
+      return this.id === "startupPreview" || this.closest(".content-loader-cover")
+        ? Promise.reject(new Error("Synthetic unsupported image decode")) : decode.call(this);
+    };
+  });
+  await page.goto(backend.origin + "/?theme=christmas");
+  await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-cover-fallback", "text");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-festival", "christmas");
+  await expect(page.locator(".content-loader-cover")).toBeHidden();
+  await expect(page.locator("#contentMessage")).toContainText(/[\d.]+ (KB|MB)/);
+  await expect(page.locator("#appShell")).toBeHidden();
+});
+
+test("startup waits for inline decoding but a stalled decoder has a bounded text fallback", async ({ page, onlineApi }) => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(route => json(route, status));
+  await page.clock.install({ time: new Date("2026-12-12T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-12T12:00:01Z"));
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = function() {
+      return this.id === "startupPreview" || this.closest(".content-loader-cover")
+        ? new Promise(() => {}) : decode.call(this);
+    };
+  });
+  await page.goto(backend.origin + "/?theme=default");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-phase", "offer", { timeout: 15000 });
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-preview-state", "loading");
+  await expect(page.locator(".content-loader-panel")).toBeHidden();
+  await expect(page.locator("#contentPreview")).toBeVisible();
+  await page.clock.fastForward(1499);
+  await expect(page.locator(".content-loader-panel")).toBeHidden();
+  await page.clock.fastForward(1);
+  await expect(page.locator("#contentDownload")).toBeVisible();
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-preview-state", "fallback");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-cover-fallback", "text");
+  await expect(page.locator(".content-loader-cover")).toBeHidden();
+});
+
+test("a previous HTML shell remains usable with the new bootstrap during deployment", async ({ page, onlineApi }) => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(route => json(route, status));
+  await page.route(url => url.pathname === "/", async route => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const previewStart = html.indexOf('<div id="contentPreview"');
+    const panelStart = html.indexOf('<section class="content-loader-panel"', previewStart);
+    expect(previewStart).toBeGreaterThan(0);
+    expect(panelStart).toBeGreaterThan(previewStart);
+    const oldMarkup = (html.slice(0, previewStart) + html.slice(panelStart))
+      .replace('<section class="content-loader-panel" hidden>', '<section class="content-loader-panel">')
+      .replace('alt="Zombies vs Towers" style="visibility: hidden"', 'alt="Zombies vs Towers"');
+    await route.fulfill({ response, body: oldMarkup });
+  });
+  await page.goto(backend.origin);
+  await expect(page.locator("#startupPreview")).toHaveCount(0);
+  await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#contentGate")).toHaveAttribute("aria-labelledby", "contentTitle");
+  await expect(page.locator("#contentMessage")).toContainText(/[\d.]+ (KB|MB)/);
+  await expect(page.locator("#appShell")).toBeHidden();
+});
+
 test("the full download offer fits one screen and shows sizes without file counts", async ({ page, onlineApi }) => {
   const status = await signedContentStatus();
   const backend = await onlineApi(route => json(route, status));
@@ -82,16 +241,20 @@ test("the full download offer fits one screen and shows sizes without file count
   expect(summary.y + summary.height).toBeLessThanOrEqual(panel.y + panel.height);
 });
 
-test("a missing festival cover falls back to the original without blocking the update", async ({ page, onlineApi }) => {
+test("a missing festival cover keeps its inline theme preview without blocking the update", async ({ page, onlineApi }) => {
   const status = await signedContentStatus();
   const backend = await onlineApi(route => json(route, status));
-  await page.route("**/assets/content-loader/festivals/songkran.webp", route => route.fulfill({ status: 404, body: "" }));
+  await page.route("**/assets/content-loader/festivals/songkran.webp*", route => route.fulfill({ status: 404, body: "" }));
   await page.goto(backend.origin + "/?theme=songkran");
   await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 15000 });
-  await expect(page.locator("#contentGate")).toHaveAttribute("data-festival", "default");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-festival", "songkran");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-cover-fallback", "preview");
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-preview-state", "ready");
   const cover = page.locator(".content-loader-cover img");
-  await expect(cover).toHaveAttribute("src", "/assets/content-loader/outpost-strip.webp");
-  await cover.evaluate(img => img.decode());
+  await expect(cover).toHaveAttribute("src", /\/assets\/content-loader\/festivals\/songkran\.webp\?v=[a-f0-9]{64}/);
+  await expect(cover).toHaveCSS("visibility", "hidden");
+  await page.locator("#startupPreview").evaluate(img => img.decode());
+  expect(await page.locator(".content-loader-cover").evaluate(el => el.style.backgroundImage)).toMatch(/^url\("data:image\/webp;base64,/);
 });
 
 test("unavailable public startup keeps the game covered and preserves the old local save", async ({ page }) => {
@@ -277,6 +440,11 @@ test("leaderboard names render as text and own-row highlighting uses player IDs"
 });
 
 test("staging test ads require opt-in, keep normal rewards, and recover cleanly from no-fill", async ({ page, onlineApi }) => {
+  const adTime = Date.now();
+  let fixtureTime = adTime;
+  // Advance Date for cadence assertions without running ten minutes of game
+  // animation or timers. Claim expiry uses the same simulated server time.
+  await page.clock.setFixedTime(adTime);
   await page.addInitScript(() => localStorage.setItem("tvz_play_mode", "online"));
   const ads = { mode: "TEST", provider: "mock", dailyLimit: 3, placements: {
     daily_reward_bonus: true, shop_free_reward: true, wave_reward_bonus: true, return_to_base: false,
@@ -291,7 +459,7 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
     if (path === "/api/status") return json(route, status);
     if (path === "/api/config") return json(route, { ...config, ads });
     if (path === "/api/auth/session") return json(route, { authenticated: true, player: { id: "test-ads-player", name: "Tester" }, csrfToken: "csrf-test" });
-    if (path === "/api/events") return json(route, { events: [], serverTime: Date.now() });
+    if (path === "/api/events") return json(route, { events: [], serverTime: fixtureTime });
     if (path === "/api/state") return json(route, { state: await service.api.getState(), revision, playerId: "test-ads-player" });
     if (path === "/api/commands") {
       const body = request.postDataJSON();
@@ -300,7 +468,7 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
     }
     if (path === "/api/ads/claims") {
       const body = request.postDataJSON(); claims.push(body);
-      return json(route, { claimId: "claim-" + claims.length, placementId: body.placementId, expiresAt: Date.now() + 300000,
+      return json(route, { claimId: "claim-" + claims.length, placementId: body.placementId, expiresAt: fixtureTime + 300000, serverTime: fixtureTime,
         reward: { type: "test_marker", amount: 0, economicValue: false }, rewardGranted: false });
     }
     if (path === "/api/analytics") return json(route, { accepted: true });
@@ -324,10 +492,26 @@ test("staging test ads require opt-in, keep normal rewards, and recover cleanly 
   expect((await service.api.getState()).money).toBe(normalReward);
   await page.locator("#dailyRewardCloseBtn").click();
   await page.locator("#workshopBtn").click();
-  await page.locator('[data-ad-placement="shop_free_reward"]').click();
+  const shopAd = page.locator('[data-ad-placement="shop_free_reward"]');
+  await expect(shopAd).toHaveCount(0);
+  expect(claims).toHaveLength(1);
+  await page.locator("#workshop .menu-close").click();
+  // The shared ten-minute interval also applies between different Mock slots.
+  fixtureTime = adTime + 599999;
+  await page.clock.setFixedTime(fixtureTime);
+  await page.locator("#workshopBtn").click();
+  await expect(shopAd).toHaveCount(0);
+  expect(claims).toHaveLength(1);
+  await page.locator("#workshop .menu-close").click();
+  fixtureTime = adTime + 600000;
+  await page.clock.setFixedTime(fixtureTime);
+  await page.locator("#workshopBtn").click();
+  await expect(shopAd).toBeVisible();
+  await shopAd.click();
   await page.locator("#gameActionAccept").click();
   await expect.poll(() => claims.length).toBe(2);
   await expect(page.locator("#advertisementWaiting")).toHaveCount(0);
+  await expect(page.locator("#uxToast")).toContainText("ไม่มีโฆษณาพร้อมแสดง");
   const restored = await page.evaluate(async () => {
     const { isAdvertisementMuted } = await import("/scr/systems/soundSystem.js");
     const { state } = await import("/scr/core/state.js");
@@ -379,7 +563,7 @@ async function openAccountHarness(page, suffix = "") {
   });
 }
 
-test("GitHub account UI hides unconfigured Google and only starts OAuth after the player confirms", async ({ page }) => {
+test("GitHub account UI keeps unavailable Google visible and only starts OAuth after the player confirms", async ({ page }) => {
   const providerRequests = [], starts = [];
   page.on("request", request => { if (/accounts\.google|challenges\.cloudflare|github\.com/.test(request.url())) providerRequests.push(request.url()); });
   await page.route("**/api/config", route => json(route, githubOnlyConfig));
@@ -393,11 +577,18 @@ test("GitHub account UI hides unconfigured Google and only starts OAuth after th
   await page.setViewportSize({ width: 280, height: 520 });
   await openAccountHarness(page);
   await expect(page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true })).toBeVisible();
-  await expect(page.locator(".login-google")).toBeHidden();
-  await expect(page.locator("#loginAvailability")).toContainText("GitHub · Google ยังไม่เปิด");
+  await expect(page.locator(".login-google")).toBeVisible();
+  await expect(page.locator(".login-google")).toBeDisabled();
+  await expect(page.locator("#loginAvailability")).toContainText("GitHub · Google ยังไม่พร้อม");
+  await expect(page.getByRole("button", { name: "ตรวจสอบการเชื่อมต่ออีกครั้ง", exact: true })).toBeEnabled();
   expect(providerRequests).toEqual([]);
   expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
   await page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true }).click();
+  await expect(page.locator(".login-github")).toBeVisible();
+  await expect(page.locator(".login-github")).toBeDisabled();
+  await expect(page.locator(".login-google")).toBeVisible();
+  await expect(page.locator(".login-google")).toBeDisabled();
+  await expect(page.locator(".login-divider")).toBeVisible();
   await expect(page.getByRole("button", { name: "ดำเนินการด้วย GitHub", exact: true })).toBeEnabled();
   expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
   expect(starts).toEqual([]);
@@ -407,20 +598,50 @@ test("GitHub account UI hides unconfigured Google and only starts OAuth after th
   expect(providerRequests.some(url => url.includes("accounts.google"))).toBe(false);
 });
 
-test("GitHub is first when both providers are configured and no provider button appears without configuration", async ({ page }) => {
+test("GitHub stays first and Google remains visible while unavailable configuration is checked again", async ({ page }) => {
   let configuration = { ...config, authProviders: { google: true, github: true } };
-  await page.route("**/api/config", route => json(route, configuration));
+  let holdConfiguration = false, releaseConfiguration;
+  const configurationReady = new Promise(resolve => { releaseConfiguration = resolve; });
+  const providers = [];
+  page.on("request", request => { if (/accounts\.google|challenges\.cloudflare|\/api\/auth\/nonce/.test(request.url())) providers.push(request.url()); });
+  await page.route("**/api/config", async route => {
+    if (holdConfiguration) await configurationReady;
+    return json(route, configuration);
+  });
   await page.route("**/api/auth/session", route => json(route, { authenticated: false }));
   await openAccountHarness(page);
   await expect(page.locator(".login-github")).toBeVisible();
   await expect(page.locator(".login-google")).toBeVisible();
+  await expect(page.locator(".login-google")).toBeEnabled();
   expect(await page.locator(".login-github").evaluate(github => Boolean(github.compareDocumentPosition(document.querySelector(".login-google")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   configuration = { ...config, googleClientId: "", authProviders: { google: true, github: false } };
   await openAccountHarness(page);
-  await expect(page.locator(".login-google")).toBeHidden();
-  await expect(page.locator(".login-github")).toBeHidden();
+  await expect(page.locator(".login-google")).toBeVisible();
+  await expect(page.locator(".login-google")).toBeDisabled();
+  await expect(page.locator(".login-github")).toBeVisible();
+  await expect(page.locator(".login-github")).toBeDisabled();
+  await expect(page.locator(".login-divider")).toBeVisible();
   await expect(page.locator("#loginAvailability")).toContainText("ยังไม่มีผู้ให้บริการเข้าสู่ระบบพร้อมใช้งาน");
   await expect(page.getByRole("button", { name: "ตรวจสอบการเชื่อมต่ออีกครั้ง", exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => window.accountReady)).toBeUndefined();
+  holdConfiguration = true;
+  configuration = { ...config, authProviders: { google: true, github: true } };
+  try {
+    await page.getByRole("button", { name: "ตรวจสอบการเชื่อมต่ออีกครั้ง", exact: true }).click();
+    await expect(page.locator(".login-github")).toBeVisible();
+    await expect(page.locator(".login-github")).toBeDisabled();
+    await expect(page.locator(".login-google")).toBeVisible();
+    await expect(page.locator(".login-google")).toBeDisabled();
+    await expect(page.locator(".login-divider")).toBeVisible();
+    await expect(page.locator("#loginAvailability")).toContainText("กำลังตรวจสอบการเชื่อมต่อและสถานะ Google");
+    await page.locator(".login-google").dispatchEvent("click");
+    expect(providers).toEqual([]);
+  } finally { releaseConfiguration(); }
+  await expect(page.locator(".login-google")).toBeEnabled();
+  await expect(page.locator(".login-github")).toBeEnabled();
+  await expect(page.getByRole("button", { name: "ตรวจสอบการเชื่อมต่ออีกครั้ง", exact: true })).toBeHidden();
+  expect(await page.locator(".login-github").evaluate(github => Boolean(github.compareDocumentPosition(document.querySelector(".login-google")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  expect(providers).toEqual([]);
   expect(await page.evaluate(() => window.accountReady)).toBeUndefined();
 });
 
@@ -613,6 +834,53 @@ test("session outage retries stay available until the remembered account can res
   expect(providers).toEqual([]);
 });
 
+test("Google stays visible and disabled while its SDK starts and a cancelled load cannot log in", async ({ page }) => {
+  const requests = await googleLoginApi(page);
+  await googleLoginProviders(page);
+  let releaseScript;
+  const scriptReady = new Promise(resolve => { releaseScript = resolve; });
+  const providerLoads = [];
+  page.on("request", request => { if (/accounts\.google|challenges\.cloudflare/.test(request.url())) providerLoads.push(request.url()); });
+  await page.route("https://accounts.google.com/gsi/client", async route => {
+    await scriptReady;
+    await route.fulfill({ contentType: "application/javascript", body: fakeGoogle });
+  });
+  try {
+    await openAccountHarness(page);
+    const signIn = page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true });
+    await expect(signIn).toBeVisible();
+    await expect(signIn).toBeEnabled();
+    await expect(page.locator(".login-github")).toBeVisible();
+    await expect(page.locator(".login-github")).toBeDisabled();
+    expect(providerLoads).toEqual([]);
+    await signIn.click();
+    await expect(page.locator(".account-status")).toContainText("กำลังเตรียมปุ่ม Google");
+    await expect(signIn).toBeVisible();
+    await expect(signIn).toBeDisabled();
+    await expect(page.locator(".login-github")).toBeVisible();
+    await expect(page.locator(".login-github")).toBeDisabled();
+    await expect(page.locator(".login-divider")).toBeVisible();
+    await signIn.dispatchEvent("click");
+    await expect.poll(() => providerLoads.length).toBe(1);
+    expect(requests.nonces).toBe(0);
+    await page.getByRole("button", { name: "ยกเลิกการเข้าสู่ระบบ", exact: true }).click();
+    await expect(signIn).toBeEnabled();
+    releaseScript();
+    await page.waitForFunction(() => Boolean(window.google?.accounts?.id));
+    expect(requests.nonces).toBe(0);
+    expect(requests.submissions).toEqual([]);
+    expect(await page.evaluate(() => window.accountReady)).toBeUndefined();
+    await signIn.click();
+    await expect(page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true })).toBeVisible();
+    await expect(signIn).toBeVisible();
+    await expect(signIn).toBeDisabled();
+    expect(requests.nonces).toBe(1);
+    expect(providerLoads).toHaveLength(1);
+    await page.getByRole("button", { name: "ยกเลิกการเข้าสู่ระบบ", exact: true }).click();
+    await expect(signIn).toBeEnabled();
+  } finally { releaseScript(); }
+});
+
 test("fresh Google login selects an account before Turnstile and retries an expired challenge only on demand", async ({ page }) => {
   const requests = await googleLoginApi(page), challengeLoads = [];
   await googleLoginProviders(page);
@@ -621,8 +889,12 @@ test("fresh Google login selects an account before Turnstile and retries an expi
   await openAccountHarness(page);
   const signIn = page.getByRole("button", { name: "เข้าสู่ระบบด้วย Google", exact: true });
   const choose = page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true });
+  await expect(signIn).toBeVisible();
+  await expect(signIn).toBeEnabled();
   await signIn.click();
   await expect(choose).toBeVisible();
+  await expect(signIn).toBeVisible();
+  await expect(signIn).toBeDisabled();
   expect(challengeLoads).toEqual([]);
   expect(await page.evaluate(() => ({ nonce: window.googleOptions.nonce, autoSelect: window.googleOptions.auto_select })))
     .toEqual({ nonce: "fixture-nonce-1", autoSelect: false });
@@ -636,7 +908,7 @@ test("fresh Google login selects an account before Turnstile and retries an expi
   await expect(page.locator(".account-status")).toContainText("Cloudflare");
   expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
   await page.evaluate(() => window.widgetOptions["timeout-callback"]());
-  await expect(signIn).toBeVisible();
+  await expect(signIn).toBeEnabled();
   expect(requests).toEqual({ nonces: 1, submissions: [], sessions: 2 });
   await signIn.click();
   await choose.click();

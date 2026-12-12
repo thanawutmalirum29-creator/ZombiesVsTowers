@@ -4,6 +4,24 @@ This project packages the deployed game as an Android **Trusted Web Activity (TW
 
 The launcher uses the owner's reviewed HTTPS origin and ignores incoming URLs and extras. A browser that supports TWA removes its address bar only after Digital Asset Links verification. If verification or TWA support is unavailable, the browser retains its normal Custom Tab UI. With no compatible browser, the app tries the normal HTTPS handler and presents a retry screen if none exists. This is an online game shell; installing the APK does not make the hosted game available offline.
 
+## Native startup artwork — 2.0.4 / versionCode 3
+
+The APK and AAB include an unchanged copy of the prepared `assets/content-loader/outpost-strip.webp` at `app/src/main/res/drawable-nodpi/startup_cover.webp`: 720×378, 66,696 bytes, SHA-256 `0eadb9b9962ef852f9cb203009d8db91e825f866ae52073882d0b0cb99a1317c`. The launcher renders that image before starting its browser connection. A previously verified seasonal cover is used when available. It does not wait for a network request or insert a timed splash delay.
+
+Android 12 and later still show Android's brief system launch screen first, with the existing launcher icon. The full prepared cover appears in the native Activity and is offered to a supporting TWA browser through the existing AndroidX Browser V1 splash API. Unsupported splash transfer uses the normal TWA/Custom Tab fallback. This change does not modify launcher icons, replace the browser with a WebView, read browser cookies or add a JavaScript/authentication bridge. [Android system splash screens](https://developer.android.com/develop/ui/views/launch/splash-screen) · [TWA splash parameters](https://developer.android.com/reference/androidx/browser/trusted/splashscreens/SplashScreenParamKey).
+
+The native background refresh reads only public `GET /startup.json` at the compiled game origin. The descriptor uses `schema: 1`, a bounded `assetVersion`, one of the six known themes, and `cover` fields `url`, `sha256`, `bytes`, `width: 720`, `height: 378`. Only the exact default/festival cover paths are accepted, with `?v=` equal to the complete 64-character SHA-256. External URLs, redirects, extra query parameters, different image dimensions and unknown themes are refused. JSON is capped at 16 KiB and WebP data at 256 KiB. Response type, declared/actual byte lengths, WebP container, SHA-256 and decoded dimensions are checked before replacement.
+
+This is public HTTPS metadata for a cosmetic image; it does not authorize executable content, app updates, accounts or rewards. The signed game-content updater and native compatibility rules keep their separate verification. Startup refresh sends no account credentials and cannot alter the compiled browser launch URL.
+
+The cache is one atomic container in the app's private no-backup directory, containing matching metadata and verified image bytes. A failed or interrupted download retains the previous image; an invalid local cache falls back to the bundled cover. Refresh attempts are limited to once every six hours or the next Bangkok calendar day, including failed requests, and are never background polling. The downloaded image is used on a subsequent launch, so the visible startup frame does not change mid-launch.
+
+The non-exported `StartupArtworkProvider` exposes only `cache/startup-browser/`, which contains a copy of the public cover. Only the selected browser receives temporary read permission. Normal navigation completion, fallback and Activity cleanup revoke that permission. No account, session, signing or save file is inside that directory.
+
+This native presentation requires installing versionCode 3. Existing versionCode 2 remains compatible with ordinary signed web-content updates; this change does not raise the server's minimum native version. A signed update must use the original app key and be checked against the previous APK. Device installation, the actual Android system splash, browser handoff, Digital Asset Links and sign-in require a physical device or emulator; a successful JVM/Gradle build does not establish those results.
+
+The JVM suite also runs Node 24 against the actual `startupMetadata()` producer and all six prepared image files, then validates the resulting field names, paths, dimensions, lengths and hashes through the native policy. This catches server/native schema drift without substituting a hand-written manifest fixture. The Android CI already installs Node 24 before these tests.
+
 ## Permanent identity
 
 The owner confirmed that there was no previous APK, AAB or signing key and authorized the first persistent signing identity on 2026-12-11. The original private key is backed up outside this repository. **Never generate a replacement key to fix a build error.**

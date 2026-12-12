@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { festivalOn, renderGamePage } from '../server/festivalPage.js';
+import { festivalOn, renderGamePage, serveStartupMetadata } from '../server/festivalPage.js';
+import { startupMetadata } from '../assets/content-loader/startupAssets.js';
+import { STARTUP_PREVIEWS } from '../server/startupPreviews.generated.js';
 import { createApp } from '../server/index.js';
 import { onRequest } from '../pages/functions/index.js';
 import { CANONICAL_ORIGIN } from '../assets/content-loader/trust.js';
@@ -31,15 +33,19 @@ test('automatic and explicit themes use the same public cover and share artwork 
   }
   for (const theme of [...themes, 'default']) {
     const html = render('?private=do-not-share&theme=' + theme);
-    const base = '/assets/content-loader/';
-    const image = base + (theme === 'default' ? 'zombies-vs-towers.jpg' : 'festivals/' + theme + '.jpg');
-    const cover = base + (theme === 'default' ? 'outpost-strip.webp' : 'festivals/' + theme + '.webp');
+    const assets = startupMetadata(theme), image = assets.shareImage, cover = assets.cover.url;
     assert.ok(html.includes('data-festival="' + theme + '"'));
     assert.ok(html.includes('property="og:url" content="' + CANONICAL_ORIGIN + '/?theme=' + theme + '"'));
     assert.ok(!html.includes('do-not-share'));
     for (const key of ['og:image', 'twitter:image']) assert.ok(html.includes('"' + key + '" content="' + CANONICAL_ORIGIN + image + '"'));
     assert.ok(html.includes('rel="preload" as="image" href="' + cover + '"'));
-    assert.ok(html.includes('<img src="' + cover + '"'));
+    assert.ok(html.includes('src="' + cover + '"'));
+    assert.ok(html.includes('id="seasonalFavicon" rel="icon" type="image/png" sizes="64x64" href="' + assets.favicon.url + '"'));
+    assert.ok(html.includes('id="seasonalTouchIcon" rel="apple-touch-icon" sizes="180x180" href="' + assets.touchIcon.url + '"'));
+    assert.ok(html.includes('id="seasonalWebManifest" rel="manifest" href="' + assets.webManifest + '"'));
+    assert.ok(html.indexOf('id="seasonalFavicon"') < html.indexOf('<script'), 'icon is declared before any JavaScript');
+    assert.ok(!html.includes('data-content-href="assets/art/favicon.png"'));
+    if (html.includes('data-startup-preview')) assert.ok(html.includes(STARTUP_PREVIEWS[theme]));
   }
 });
 
@@ -64,7 +70,36 @@ test('Workers and Pages render the correct origin, preserve security headers and
       assert.match(response.headers.get('Cache-Control'), /must-revalidate/);
       const html = await response.text();
       if (method === 'HEAD') assert.equal(html, '');
-      else assert.ok(html.includes('property="og:image" content="' + origin + '/assets/content-loader/festivals/songkran.jpg"'));
+      else assert.ok(html.includes('property="og:image" content="' + origin + startupMetadata('songkran').shareImage + '"'));
     }
   }
+});
+
+test('public native startup metadata has no player data, supports HEAD/304 and expires at Bangkok midnight', async () => {
+  for (const theme of [...themes, 'default']) {
+    const req = new Request(CANONICAL_ORIGIN + '/startup.json?theme=' + theme + '&auth_result=private', { headers: { Cookie: 'secret=ignored' } });
+    const response = serveStartupMetadata(req, winter);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), startupMetadata(theme));
+    assert.equal(response.headers.get('Set-Cookie'), null);
+    assert.equal(response.headers.get('Cache-Control'), 'public, max-age=300, must-revalidate');
+    const cached = serveStartupMetadata(new Request(req.url, { headers: { 'If-None-Match': response.headers.get('ETag') } }), winter);
+    assert.equal(cached.status, 304); assert.equal(await cached.text(), '');
+    const head = serveStartupMetadata(new Request(req.url, { method: 'HEAD' }), winter);
+    assert.equal(head.status, 200); assert.equal(await head.text(), '');
+  }
+  const before = Date.parse('2026-09-30T16:59:59Z');
+  const a = serveStartupMetadata(new Request(CANONICAL_ORIGIN + '/startup.json'), before);
+  assert.equal(a.headers.get('Cache-Control'), 'public, max-age=1, must-revalidate');
+  const b = serveStartupMetadata(new Request(CANONICAL_ORIGIN + '/startup.json', { headers: { 'If-None-Match': a.headers.get('ETag') } }), before + 1000);
+  assert.equal(b.status, 200); assert.equal((await b.json()).theme, 'halloween');
+  assert.equal(serveStartupMetadata(new Request(CANONICAL_ORIGIN + '/startup.json', { method: 'POST' }), winter).status, 405);
+});
+
+test('startup metadata routes do not need the player database on Workers or Pages', async () => {
+  const { onRequest: pagesStartup } = await import('../pages/functions/startup.json.js');
+  const request = new Request(CANONICAL_ORIGIN + '/startup.json?theme=default');
+  const worker = createApp({ now: () => winter });
+  assert.deepEqual(await (await worker.fetch(request, {})).json(), startupMetadata('default'));
+  assert.deepEqual(await (await pagesStartup({ request, env: {} })).json(), startupMetadata('default'));
 });

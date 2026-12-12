@@ -27,6 +27,7 @@
     "not_found_handling": "404-page",
     "run_worker_first": [
       "/",
+      "/startup.json",
       "/api/*",
       "/admin",
       "/admin/*"
@@ -44,7 +45,7 @@
     "MAINTENANCE": "false",
     "APP_ORIGIN": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
     "PAGES_ORIGIN": "https://zvt-play-20261212.pages.dev",
-    "PAGES_GOOGLE_ENABLED": "false",
+    "PAGES_GOOGLE_ENABLED": "true",
     "GOOGLE_CLIENT_ID": "829114210769-ru940inmc0n8fsv3gn0lobku8k1jp2v5.apps.googleusercontent.com",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGq0OkYeT2usaQgW",
     "ADS_MODE": "OFF",

@@ -14,6 +14,6 @@ const index = new URL('index.html', output);
 const html = await readFile(index, 'utf8');
 await writeFile(index, html.replaceAll(`content="${CANONICAL_ORIGIN}/`, `content="${vars.PAGES_ORIGIN}/`));
 await writeFile(new URL('_routes.json', output), JSON.stringify({
-  version: 1, include: ['/', '/api/*'], exclude: [],
+  version: 1, include: ['/', '/startup.json', '/api/*'], exclude: [],
 }, null, 2) + '\n');
 console.log('Prepared pages/dist-pages/ with seasonal HTML, static assets and the game API');

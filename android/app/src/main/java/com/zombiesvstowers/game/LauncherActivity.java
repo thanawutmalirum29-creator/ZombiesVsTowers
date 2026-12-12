@@ -11,12 +11,15 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.browser.customtabs.CustomTabColorSchemeParams;
 import androidx.browser.customtabs.CustomTabsClient;
+import androidx.browser.customtabs.CustomTabsCallback;
 import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.browser.customtabs.CustomTabsService;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
@@ -39,6 +42,8 @@ public final class LauncherActivity extends Activity {
     private boolean opening;
     private boolean launched;
     private boolean pausedAfterLaunch;
+    private StartupArtworkStore.Artwork startupArtwork;
+    private StartupSplash startupSplash;
     private final Runnable connectionTimeout = () -> openCustomTab(null);
 
     @Override
@@ -61,9 +66,15 @@ public final class LauncherActivity extends Activity {
         status = findViewById(R.id.launch_status);
         retry = findViewById(R.id.open_game);
         retry.setOnClickListener(view -> openGame());
+        startupSplash = new StartupSplash(this);
         try {
             // Intents, extras and incoming URLs never override this compiled origin.
             gameUri = Uri.parse(GameOrigin.nativeLaunchUrl(BuildConfig.WEB_ORIGIN, BuildConfig.VERSION_CODE, 1, distributionChannel()));
+            StartupArtworkStore artwork = new StartupArtworkStore(this, BuildConfig.WEB_ORIGIN);
+            startupArtwork = artwork.currentArtwork();
+            if (startupArtwork != null) ((ImageView) findViewById(R.id.startup_artwork)).setImageBitmap(startupArtwork.bitmap);
+            // Only the next launch uses a downloaded cover. Never wait for network or change the current frame.
+            artwork.refreshInBackground();
         } catch (IllegalArgumentException exception) {
             status.setText(R.string.game_unavailable);
             retry.setVisibility(View.GONE);
@@ -75,12 +86,29 @@ public final class LauncherActivity extends Activity {
             status.setText(R.string.ready);
             launched = false;
         } else {
-            openGame();
+            openAfterFirstDraw(content);
         }
     }
 
+    private void openAfterFirstDraw(View content) {
+        content.getViewTreeObserver().addOnDrawListener(new ViewTreeObserver.OnDrawListener() {
+            private boolean scheduled;
+
+            @Override
+            public void onDraw() {
+                if (scheduled) return;
+                scheduled = true;
+                // Launch after the bundled/cached native frame, without an artificial splash timer.
+                handler.post(() -> {
+                    if (content.getViewTreeObserver().isAlive()) content.getViewTreeObserver().removeOnDrawListener(this);
+                    openGame();
+                });
+            }
+        });
+    }
+
     private void openGame() {
-        if (gameUri == null || opening || launched || isFinishing()) return;
+        if (gameUri == null || opening || launched || isFinishing() || isDestroyed()) return;
         opening = true;
         retry.setEnabled(false);
         status.setText(R.string.opening_game);
@@ -101,16 +129,24 @@ public final class LauncherActivity extends Activity {
                 if (!opening || launched || isFinishing()) return;
                 handler.removeCallbacks(connectionTimeout);
                 client.warmup(0);
-                CustomTabsSession session = client.newSession(null);
+                CustomTabsSession session = client.newSession(new CustomTabsCallback() {
+                    @Override
+                    public void onNavigationEvent(int event, Bundle extras) {
+                        if (event == NAVIGATION_FINISHED || event == NAVIGATION_FAILED || event == NAVIGATION_ABORTED) {
+                            handler.post(() -> startupSplash.revoke());
+                        }
+                    }
+                });
                 if (session == null) {
                     openCustomTab(null);
                     return;
                 }
                 try {
-                    new TrustedWebActivityIntentBuilder(gameUri)
-                            .setDefaultColorSchemeParams(browserColors())
-                            .build(session)
-                            .launchTrustedWebActivity(LauncherActivity.this);
+                    TrustedWebActivityIntentBuilder builder = new TrustedWebActivityIntentBuilder(gameUri)
+                            .setDefaultColorSchemeParams(browserColors());
+                    Bundle splash = startupSplash.prepare(session, browserPackage, startupArtwork);
+                    if (splash != null) builder.setSplashScreenParams(splash);
+                    builder.build(session).launchTrustedWebActivity(LauncherActivity.this);
                     markLaunched();
                 } catch (ActivityNotFoundException | SecurityException exception) {
                     openCustomTab(session);
@@ -156,6 +192,7 @@ public final class LauncherActivity extends Activity {
     private void openCustomTab(CustomTabsSession session) {
         if (!opening || launched || isFinishing()) return;
         handler.removeCallbacks(connectionTimeout);
+        startupSplash.revoke();
         try {
             CustomTabsIntent tab = new CustomTabsIntent.Builder(session)
                     .setDefaultColorSchemeParams(browserColors())
@@ -171,6 +208,7 @@ public final class LauncherActivity extends Activity {
 
     private void openExternalBrowser() {
         handler.removeCallbacks(connectionTimeout);
+        startupSplash.revoke();
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, gameUri);
             intent.addCategory(Intent.CATEGORY_BROWSABLE);
@@ -221,6 +259,7 @@ public final class LauncherActivity extends Activity {
     @Override
     protected void onDestroy() {
         releaseConnection();
+        if (startupSplash != null) startupSplash.revoke();
         super.onDestroy();
     }
 }

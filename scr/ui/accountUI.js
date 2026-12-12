@@ -159,9 +159,9 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
         <span class="login-emblem" aria-hidden="true"><i class="ico i-shield"></i></span>
         <h2>เข้าสู่เกม</h2>
         <p class="login-intro">เข้าสู่บัญชีเพื่อเล่นออนไลน์ ความคืบหน้าจะบันทึกบนเซิร์ฟเวอร์ เซฟเดิมยังเก็บไว้และส่งออกได้</p>
-        <button class="login-github account-github" type="button" aria-describedby="loginAvailability" hidden>เข้าสู่ระบบด้วย GitHub</button>
-        <div class="login-divider" hidden>หรือ</div>
-        <button class="login-google" type="button" aria-describedby="loginAvailability" hidden><img width="20" height="20" alt="">เข้าสู่ระบบด้วย Google</button>
+        <button class="login-github account-github" type="button" aria-describedby="loginAvailability" disabled>เข้าสู่ระบบด้วย GitHub</button>
+        <div class="login-divider">หรือ</div>
+        <button class="login-google" type="button" aria-describedby="loginAvailability" disabled><img width="20" height="20" alt="">เข้าสู่ระบบด้วย Google</button>
         <div class="account-status" role="status"></div>
         <div class="login-provider" role="group" hidden></div>
         <p class="login-availability" id="loginAvailability"></p>
@@ -173,22 +173,24 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
   const { signal } = controller;
   const google = shell.querySelector(".login-google"), github = shell.querySelector(".login-github");
   const provider = shell.querySelector(".login-provider"), availability = shell.querySelector(".login-availability"), reconnect = shell.querySelector(".login-reconnect");
-  let attempt = null, settled = false;
+  let attempt = null, settled = false, checkingAvailability = false;
   function updateAvailability(canRetry = false) {
     const googleEnabled = online.providerAvailable("google"), githubEnabled = online.providerAvailable("github");
-    google.hidden = !googleEnabled || Boolean(attempt); google.disabled = !googleEnabled;
-    github.hidden = !githubEnabled || Boolean(attempt); github.disabled = !githubEnabled;
-    if (googleEnabled && !google.querySelector("img").hasAttribute("src"))
+    google.hidden = false; google.disabled = !googleEnabled || Boolean(attempt) || checkingAvailability;
+    github.hidden = false; github.disabled = !githubEnabled || Boolean(attempt) || checkingAvailability;
+    if (!google.querySelector("img").hasAttribute("src"))
       google.querySelector("img").src = new URL("../../assets/art/google-g.png", import.meta.url).href;
-    shell.querySelector(".login-divider").hidden = !googleEnabled || !githubEnabled || Boolean(attempt);
+    shell.querySelector(".login-divider").hidden = false;
     availability.textContent = online.available() && (githubEnabled || googleEnabled)
-      ? (githubEnabled && !googleEnabled ? "เข้าออนไลน์ด้วย GitHub · Google ยังไม่เปิดให้บริการ" : "ใช้ผู้ให้บริการและบัญชีเดิมเมื่อเปลี่ยนอุปกรณ์")
+      ? (githubEnabled && !googleEnabled ? "เข้าออนไลน์ด้วย GitHub · Google ยังไม่พร้อมให้บริการบนเว็บไซต์นี้ กดตรวจสอบการเชื่อมต่ออีกครั้งเพื่อลองใหม่" : "ใช้ผู้ให้บริการและบัญชีเดิมเมื่อเปลี่ยนอุปกรณ์")
         + " · " + (online.config.features?.battles ? "ช่วงทดสอบออนไลน์" : "การต่อสู้ออนไลน์และอันดับยังไม่เปิด")
         + " · ยังไม่เปิดเชื่อมหรือรวมบัญชี"
       : online.available() ? "ยังไม่มีผู้ให้บริการเข้าสู่ระบบพร้อมใช้งาน กรุณาตรวจสอบอีกครั้ง"
         : "ระบบบัญชีออนไลน์ยังไม่พร้อมให้บริการ กรุณาตรวจสอบอีกครั้ง";
     if (!online.config) availability.textContent = "ยังเชื่อมต่อระบบบัญชีไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง";
-    reconnect.hidden = Boolean(attempt) || (!canRetry && online.available() && (githubEnabled || googleEnabled));
+    if (checkingAvailability) availability.textContent = "กำลังตรวจสอบการเชื่อมต่อและสถานะ Google…";
+    else if (attempt) availability.textContent = "กำลังดำเนินการเข้าสู่ระบบ กรุณาทำขั้นตอนด้านล่างให้เสร็จหรือกดยกเลิก";
+    reconnect.hidden = Boolean(attempt) || (!canRetry && !checkingAvailability && online.available() && googleEnabled);
   }
   view.onClose(() => controller.abort());
   updateAvailability(Boolean(problem && problem.code !== "SESSION_REQUIRED"));
@@ -213,7 +215,7 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
     startupSignal?.addEventListener("abort", abortStartup, { once: true });
     if (startupSignal?.aborted) { abortStartup(); return; }
     async function startProvider(name) {
-      if (attempt || signal.aborted || !online.providerAvailable(name)) return;
+      if (attempt || checkingAvailability || signal.aborted || !online.providerAvailable(name)) return;
       const current = new AbortController(); attempt = current;
       const cancel = () => current.abort(signal.reason);
       signal.addEventListener("abort", cancel, { once: true });
@@ -247,7 +249,8 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
     google.onclick = () => { void startProvider("google"); };
     github.onclick = () => { void startProvider("github"); };
     reconnect.onclick = async () => {
-      reconnect.disabled = true; google.disabled = github.disabled = true;
+      if (attempt || checkingAvailability || signal.aborted) return;
+      checkingAvailability = true; reconnect.disabled = true; updateAvailability(true);
       let retryRequired = false;
       try {
         await online.loadConfig({ signal });
@@ -259,7 +262,10 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
           if (error?.code === "CONTENT_RELOAD_REQUIRED") navigateOnline();
           else { retryRequired = true; view.error(error); }
         }
-      } finally { if (!signal.aborted) { reconnect.disabled = false; updateAvailability(retryRequired); } }
+      } finally {
+        checkingAvailability = false;
+        if (!signal.aborted) { reconnect.disabled = false; updateAvailability(retryRequired); }
+      }
     };
     shell.querySelector(".login-backup").onclick = () => {
       try { downloadLegacySave(); view.status.textContent = "เตรียมไฟล์เซฟเดิมแล้ว"; } catch (error) { view.error(error); }
@@ -274,7 +280,7 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
     // The regular dialog manager records the opener in its mutation observer.
     queueMicrotask(() => {
       if (!signal.aborted && !view.overlay.inert)
-        (!github.hidden ? github : !google.hidden ? google : !reconnect.hidden ? reconnect : shell.querySelector(".login-backup")).focus({ preventScroll: true });
+        ([github, google, reconnect].find(control => !control.hidden && !control.disabled) || shell.querySelector(".login-backup")).focus({ preventScroll: true });
     });
   });
 }

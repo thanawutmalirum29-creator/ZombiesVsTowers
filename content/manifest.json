@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-13",
-    "sequence": 13,
+    "version": "online-alpha-content-14",
+    "sequence": 14,
     "appBuildMin": 5,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-3",
-    "createdAt": "2026-12-12T08:18:12Z",
+    "createdAt": "2026-12-12T08:47:21Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 1057233,
-        "sha256": "028b50dd6905860d86a69785911579969ae8c1243439a119b5533099d14df7f8",
+        "bytes": 1057979,
+        "sha256": "c2a791e79a225591e4f4153843d9bda5ea21c8817bcc4466990c6b2ab0192fb5",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -649,8 +649,8 @@
           },
           {
             "url": "/scr/ui/accountUI.js",
-            "bytes": 35536,
-            "sha256": "d88cc426af00ddda3f160ef5b14eeebff3a041dd3222445e15deaa0996bd0450",
+            "bytes": 36282,
+            "sha256": "45d90d538605126a8ae2f45aa84c24587c520484eee307f8cb4db87e5077dec3",
             "mime": "text/javascript"
           },
           {
@@ -2566,6 +2566,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "_gOeXzZkBESBH3FdCJYiUhoGsxEP4Jy6ZzN2tt8LwqX57CRVCldrtxAaSXysC8PZMIWbOD-LYw1Gu4WWj2lcJA"
+    "value": "2otDy1P0tpvnonITQCOflHmkG7VM2sAWXFws4Mmbw0ZgNe6kLr7L_lCxnKbxBbuJe8T4_tFBkFtQckRC38nBKg"
   }
 }

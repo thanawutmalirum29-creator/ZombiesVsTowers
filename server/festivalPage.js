@@ -1,59 +1,43 @@
-// Both hosts render the same public landing page. Social crawlers do not run
-// the game, so the preview and loader must agree in the initial HTML.
-const festivals = {
-  christmas: 'คริสต์มาส',
-  'lunar-new-year': 'ตรุษจีน',
-  songkran: 'สงกรานต์',
-  halloween: 'ฮาโลวีน',
-  'loy-krathong': 'ลอยกระทง',
-};
+// No account/database calls: HTML, favicon, share image and native startup
+// metadata resolve one public theme using Bangkok time.
+import { FESTIVALS, THEMES, festivalOn, selectedTheme, nextBangkokMidnight } from '../assets/content-loader/seasonalCalendar.js';
+import { startupMetadata } from '../assets/content-loader/startupAssets.js';
+import { STARTUP_PREVIEWS } from './startupPreviews.generated.js';
+export { festivalOn };
 
-let lunarCalendar;
-function isLunarNewYear(timestamp, month, day) {
-  // From the last week of the lunar year through the Lantern Festival.
-  try {
-    lunarCalendar ??= new Intl.DateTimeFormat('en-u-ca-chinese', {
-      timeZone: 'Asia/Bangkok', month: 'numeric', day: 'numeric',
-    });
-    if (lunarCalendar.resolvedOptions().calendar === 'chinese') {
-      const lunar = Object.fromEntries(lunarCalendar.formatToParts(timestamp).map(p => [p.type, p.value]));
-      return (lunar.month === '12' && +lunar.day >= 23) || (lunar.month === '1' && +lunar.day <= 15);
-    }
-  } catch { /* Small ICU builds may lack the calendar or time zone data. */ }
-  return (month === 1 && day >= 20) || month === 2;
+function linkHref(html, id, value) {
+  return html.replace(new RegExp('(<link\\b[^>]*\\bid="' + id + '"[^>]*\\bhref=")[^"]*"'), '$1' + value + '"');
 }
-
-export function festivalOn(timestamp = Date.now()) {
-  // Bangkok is UTC+7 year-round. Keep the calendar independent of the host.
-  const local = new Date(timestamp + 7 * 60 * 60 * 1000);
-  const month = local.getUTCMonth() + 1, day = local.getUTCDate();
-  if (month === 12 || (month === 1 && day <= 5)) return 'christmas';
-  if (month === 4) return 'songkran';
-  if (month === 10) return 'halloween';
-  if (month === 11) return 'loy-krathong';
-  if (month <= 3 && isLunarNewYear(timestamp, month, day)) return 'lunar-new-year';
-  return 'default';
-}
-
 export function renderGamePage(html, url, timestamp = Date.now()) {
+  const theme = selectedTheme(url, timestamp), assets = startupMetadata(theme);
   const requested = url.searchParams.get('theme');
-  const pinned = requested === 'default' || Object.hasOwn(festivals, requested);
-  const theme = pinned ? requested : festivalOn(timestamp);
-  // Only the documented theme survives in a share URL, never login or app parameters.
-  if (pinned) html = html.replace(/(<meta property="og:url" content="[^"]+)"/, `$1?theme=${theme}"`);
-  if (theme === 'default') return html;
-  return html
-    .replace('data-festival="default"', `data-festival="${theme}"`)
-    .replaceAll('/assets/content-loader/outpost-strip.webp', `/assets/content-loader/festivals/${theme}.webp`)
-    .replaceAll('/assets/content-loader/zombies-vs-towers.jpg', `/assets/content-loader/festivals/${theme}.jpg`)
-    .replaceAll('ซอมบี้บุกหอคอยกลางป่าใต้แสงจันทร์', `ซอมบี้บุกหอคอยในเทศกาล${festivals[theme]}`);
+  if (THEMES.includes(requested)) html = html.replace(/(<meta property="og:url" content="[^"]+)"/, '$1?theme=' + theme + '"');
+  html = html.replace('data-festival="default"', 'data-festival="' + theme + '"')
+    .replace(/(<meta name="zvt-startup-theme" content=")[^"]*"/, '$1' + theme + '"')
+    .replaceAll(/\/assets\/content-loader\/outpost-strip\.webp(?:\?v=[a-f0-9]{64})?/g, assets.cover.url)
+    .replaceAll(/\/assets\/content-loader\/zombies-vs-towers\.jpg(?:\?v=[a-f0-9]{64})?/g, assets.shareImage);
+  html = linkHref(html, 'seasonalFavicon', assets.favicon.url);
+  html = linkHref(html, 'seasonalTouchIcon', assets.touchIcon.url);
+  html = linkHref(html, 'seasonalWebManifest', assets.webManifest);
+  html = html.replace(STARTUP_PREVIEWS.default, STARTUP_PREVIEWS[theme]);
+  if (theme !== 'default') html = html.replaceAll('ซอมบี้บุกหอคอยกลางป่าใต้แสงจันทร์', 'ซอมบี้บุกหอคอยในเทศกาล' + FESTIVALS[theme]);
+  return html;
+}
+
+export function serveStartupMetadata(request, timestamp = Date.now()) {
+  if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+  const assets = startupMetadata(selectedTheme(new URL(request.url), timestamp));
+  const maxAge = Math.max(0, Math.min(300, Math.floor((nextBangkokMidnight(timestamp) - timestamp) / 1000)));
+  const etag = '"' + assets.assetVersion + '-' + assets.theme + '"';
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'public, max-age=' + maxAge + ', must-revalidate', ETag: etag };
+  if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
+  return new Response(request.method === 'HEAD' ? null : JSON.stringify(assets), { headers });
 }
 
 export async function serveGamePage(request, assets, timestamp) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return assets.fetch(request);
   const url = new URL(request.url);
-  // The source is always the public, unpersonalized root document. Its ETag
-  // and length cannot validate a different season, including after midnight.
   const source = await assets.fetch(new Request(new URL('/', url)));
   if (source.status !== 200 || !source.headers.get('content-type')?.includes('text/html')) return source;
   const headers = new Headers(source.headers);

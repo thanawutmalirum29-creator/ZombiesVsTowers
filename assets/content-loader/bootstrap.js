@@ -4,6 +4,7 @@ import { ContentStore } from "./store.js";
 import { ContentUpdater } from "./updater.js";
 import { initializeBehindGate, prepareLobby } from "./scene.js";
 import { nativeContext } from "./compatibility.js";
+import { initSeasonalPage } from "./seasonal.js";
 
 let tabStorage;
 try { tabStorage = sessionStorage; } catch { /* Optional native-version UX context. */ }
@@ -19,16 +20,11 @@ const development = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostna
 const startup = new AbortController();
 const synchronizers = new Set();
 const gate = document.getElementById("contentGate");
-// Only the classic artwork is guaranteed to be in the offline shell.
-const cover = gate.querySelector(".content-loader-cover img");
-if (cover && gate.dataset.festival !== "default") {
-  const useClassicCover = () => {
-    gate.dataset.festival = "default";
-    cover.src = "/assets/content-loader/outpost-strip.webp";
-  };
-  if (cover.complete && !cover.naturalWidth) useClassicCover();
-  else cover.addEventListener("error", useClassicCover, { once: true });
-}
+const stopSeasonalPage = initSeasonalPage();
+startup.signal.addEventListener("abort", stopSeasonalPage, { once: true });
+// Artwork starts independently of status/signature/version checks. The tiny
+// preview is already in HTML, so a slow optional cover never delays an action.
+const showStartupDetails = prepareCoverPresentation();
 const shell = document.getElementById("appShell");
 const info = document.getElementById("contentInfo");
 const transfer = document.getElementById("contentTransfer");
@@ -59,6 +55,107 @@ let focusBeforeGate = null;
 let pauseRevision = 0;
 let pendingDeploy = null;
 
+function prepareCoverPresentation() {
+  const previewPanel = document.getElementById("contentPreview");
+  const preview = document.getElementById("startupPreview");
+  const panel = gate.querySelector(".content-loader-panel");
+  const artwork = gate.querySelector(".content-loader-cover");
+  const cover = artwork?.querySelector("img");
+  // A cached document can briefly span a bootstrap deployment. Keep the old
+  // gate usable if it does not yet contain the inline-preview markup.
+  if (!previewPanel || !preview || !panel || !artwork || !cover) {
+    if (panel) panel.hidden = false;
+    gate.dataset.startupView = "details";
+    gate.setAttribute("aria-labelledby", "contentTitle");
+    gate.setAttribute("aria-describedby", "contentMessage");
+    return () => {};
+  }
+  let previewReady = false, previewSettled = false, coverReady = false, generation = 0;
+  let detailsRequested = false;
+  let cancelCover = () => {};
+
+  function presentArtwork() {
+    // Only a decoded image may occupy the artwork area. If even the inline
+    // image is unavailable, use a compact text card until an image is ready.
+    artwork.hidden = !previewReady && !coverReady;
+    if (previewReady) artwork.style.backgroundImage = `url("${preview.src}")`;
+    cover.style.visibility = coverReady ? "visible" : "hidden";
+    cover.style.opacity = coverReady ? "1" : "0";
+    if (coverReady) delete gate.dataset.coverFallback;
+    else gate.dataset.coverFallback = previewReady ? "preview" : "text";
+  }
+  function maybeReveal() {
+    if (!detailsRequested || (!previewReady && !coverReady && !previewSettled)) return;
+    panel.hidden = false;
+    previewPanel.hidden = true;
+    gate.dataset.startupView = "details";
+    gate.setAttribute("aria-labelledby", "contentTitle");
+    gate.setAttribute("aria-describedby", "contentMessage");
+  }
+  function decodePreview() {
+    let finished = false;
+    const finish = ready => {
+      if (finished) return;
+      finished = true; clearTimeout(timeout);
+      preview.removeEventListener("load", loaded);
+      preview.removeEventListener("error", failed);
+      startup.signal.removeEventListener("abort", failed);
+      previewReady = ready;
+      previewSettled = true;
+      gate.dataset.previewState = ready ? "ready" : "fallback";
+      presentArtwork(); maybeReveal();
+    };
+    const failed = () => finish(false);
+    const loaded = () => finish(preview.complete && preview.naturalWidth > 0);
+    // This is a failure bound, never a minimum display duration. Version
+    // checks continue while it guarantees a usable text-only fallback.
+    const timeout = setTimeout(failed, 1500);
+    startup.signal.addEventListener("abort", failed, { once: true });
+    preview.addEventListener("error", failed, { once: true });
+    if (typeof preview.decode === "function") preview.decode().then(loaded, failed);
+    else if (preview.complete) loaded();
+    else preview.addEventListener("load", loaded, { once: true });
+  }
+  function decodeCover() {
+    cancelCover();
+    const revision = ++generation;
+    let finished = false;
+    coverReady = false;
+    gate.dataset.coverState = "loading";
+    presentArtwork();
+    const cleanup = () => {
+      clearTimeout(timeout);
+      cover.removeEventListener("load", loaded);
+      cover.removeEventListener("error", failed);
+    };
+    const finish = ready => {
+      if (finished || revision !== generation || startup.signal.aborted) return;
+      finished = true; cleanup();
+      coverReady = ready;
+      gate.dataset.coverState = ready ? "ready" : "fallback";
+      presentArtwork(); maybeReveal();
+    };
+    const failed = () => finish(false);
+    const loaded = () => finish(cover.complete && cover.naturalWidth > 0);
+    const timeout = setTimeout(failed, 8000);
+    cancelCover = () => { finished = true; cleanup(); };
+    cover.addEventListener("error", failed, { once: true });
+    if (typeof cover.decode === "function") cover.decode().then(loaded, failed);
+    else if (cover.complete) loaded();
+    else cover.addEventListener("load", loaded, { once: true });
+  }
+  decodePreview(); decodeCover();
+  // The date/season module changes only src. Ignore late decodes from a
+  // previous season, and keep the inline fallback throughout the change.
+  const observer = new MutationObserver(decodeCover);
+  observer.observe(cover, { attributes: true, attributeFilter: ["src", "srcset"] });
+  startup.signal.addEventListener("abort", () => { cancelCover(); observer.disconnect(); }, { once: true });
+  return () => {
+    detailsRequested = true;
+    presentArtwork(); maybeReveal();
+  };
+}
+
 function showGate(phase, heading, body) {
   if (gate.hidden) focusBeforeGate = document.activeElement;
   gate.dataset.phase = phase;
@@ -67,6 +164,9 @@ function showGate(phase, heading, body) {
   gate.hidden = false;
   title.textContent = heading;
   message.textContent = body;
+  const startupMessage = document.getElementById("contentStartupMessage");
+  if (startupMessage) startupMessage.textContent = heading;
+  if (!["boot", "check"].includes(phase)) showStartupDetails();
   transfer.textContent = "";
   percent.textContent = "";
   progress.removeAttribute("value");
@@ -174,8 +274,13 @@ async function workerMessage(type, data = {}) {
 }
 async function activateLinks() {
   const styles = [];
-  for (const link of document.querySelectorAll("link[data-content-href]")) {
-    if (link.rel === "stylesheet") styles.push(new Promise((resolve, reject) => {
+  // Verified scene preloads are separate from CSS. In particular, an icon or
+  // manifest link can never be replaced through data-content-href activation.
+  for (const link of document.querySelectorAll('link[rel="preload"][as="image"][data-scene-icon][data-content-href], link[rel="preload"][as="font"][data-content-href]')) {
+    link.href = link.dataset.contentHref; link.removeAttribute("data-content-href");
+  }
+  for (const link of document.querySelectorAll('link[rel="stylesheet"][data-content-href]')) {
+    styles.push(new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(new ContentError("STYLE_UNAVAILABLE", "โหลดหน้าตาเกมไม่ครบ กรุณาลองใหม่")), 20000);
       link.addEventListener("load", () => { clearTimeout(timeout); resolve(); }, { once: true });
       link.addEventListener("error", () => { clearTimeout(timeout); reject(new ContentError("STYLE_UNAVAILABLE", "โหลดหน้าตาเกมไม่ครบ กรุณาลองใหม่")); }, { once: true });

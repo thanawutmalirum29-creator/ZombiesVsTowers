@@ -5,14 +5,19 @@ import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_BUILD, API_VERSION, RULESET_VERSION, MANIFEST_URL } from "../assets/content-loader/trust.js";
 import { CONTENT_VERSION } from "../server/contentVersion.generated.js";
-import { renderGamePage } from "../server/festivalPage.js";
+import { renderGamePage, serveStartupMetadata } from "../server/festivalPage.js";
 
 const root = fileURLToPath(new URL(process.env.SERVE_DIST === "1" ? "../dist/" : "../", import.meta.url));
-const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".css":"text/css; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg", ".svg":"image/svg+xml", ".webp":"image/webp", ".flac":"audio/flac", ".woff":"font/woff", ".txt":"text/plain; charset=utf-8" };
+const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".css":"text/css; charset=utf-8", ".ico":"image/x-icon", ".webmanifest":"application/manifest+json", ".png":"image/png", ".jpg":"image/jpeg", ".svg":"image/svg+xml", ".webp":"image/webp", ".flac":"audio/flac", ".woff":"font/woff", ".txt":"text/plain; charset=utf-8" };
 const port = Number(process.env.PORT || 3000);
 createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    if (path === "/startup.json") {
+      const result = serveStartupMetadata(new Request(new URL(req.url, "http://localhost"), { method: req.method, headers: req.headers }));
+      res.writeHead(result.status, Object.fromEntries(result.headers));
+      return res.end(req.method === "HEAD" ? undefined : await result.text());
+    }
     if (path === "/api/config" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(JSON.stringify({ environment: "development", onlineEnabled: false, configured: false,
@@ -26,7 +31,7 @@ createServer(async (req, res) => {
     }
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     const relative = file.slice(root.length);
-    if (!["index.html", "404.html", "about.html", "privacy.html", "terms.html", "sw.js", "content/manifest.json"].includes(relative) && !/^(assets|scr)\//.test(relative)) throw Error();
+    if (!["index.html", "404.html", "about.html", "privacy.html", "terms.html", "sw.js", "favicon.ico", "content/manifest.json"].includes(relative) && !/^(assets|scr)\//.test(relative)) throw Error();
     if (!file.startsWith(resolve(root) + sep)) throw Error();
     const info = await stat(file);
     if (!info.isFile()) throw Error();

@@ -14,7 +14,7 @@
     "deploy": "npm run build:pages && node scripts/deploy.mjs",
     "test:game": "node devtools/consistency_check.js && node --test --test-isolation=none tests/game.test.js tests/zombie-attacks.test.js tests/survival.test.js tests/controller-survival.test.js tests/elemental-towers.test.js && node --experimental-vm-modules devtools/survival_regression.mjs",
     "test:online": "node --test tests/game-service.test.js tests/online-transport.test.js tests/advertisements.test.js tests/online-battle.test.js tests/online-server.test.js tests/online-command-validation.test.js tests/client-analytics.test.js tests/github-auth.test.js tests/authoritative-battle.test.js tests/online-battle-client.test.js tests/online-events.test.js tests/battle-math.test.js tests/battle-kernel-build.test.js tests/player-replay.test.js tests/player-canary.test.js tests/player-canary-client.test.js tests/player-canary-recovery.test.js tests/player-battle-service.test.js tests/public-battle-service.test.js tests/player-release-contract.test.js tests/resource-battle-policy.test.js tests/commerce.test.js tests/festival-page.test.js tests/pages-gateway.test.js tests/pages-gameplay.test.js tests/rewarded-boosts.test.js tests/rewarded-kernel.test.js tests/ad-policy.test.js tests/ad-consent.test.js tests/ad-refresh.test.js tests/banner-ads.test.js",
-    "test:build": "node scripts/check-player-replay.mjs && node --test tests/static-build.test.js tests/content-loader.test.js tests/content-release.test.js tests/idb-recovery.test.js tests/native-ota.test.js",
+    "test:build": "node scripts/check-player-replay.mjs && node --test tests/static-build.test.js tests/content-loader.test.js tests/content-release.test.js tests/idb-recovery.test.js tests/native-ota.test.js tests/startup-assets.test.js tests/startup-cache.test.js tests/seasonal-startup.test.js",
     "dev:online": "npm run build && wrangler dev --env development --local",
     "db:migrate:local": "wrangler d1 migrations apply zombiesvstowers-local --env development --local",
     "test:load": "node devtools/online-load.mjs",
@@ -24,7 +24,8 @@
     "test:player-canary": "node scripts/check-player-replay.mjs && node --test tests/player-canary.test.js tests/player-canary-client.test.js tests/player-canary-recovery.test.js",
     "test:resources": "node devtools/battle-resource-benchmark.mjs && node devtools/battle-resource-http.mjs",
     "test:ads": "node --test tests/advertisements.test.js tests/ad-policy.test.js tests/ad-consent.test.js tests/ad-refresh.test.js tests/banner-ads.test.js",
-    "test:ads:ui": "playwright test --config playwright.banner.config.js"
+    "test:ads:ui": "playwright test --config playwright.banner.config.js",
+    "test:startup": "node --test tests/festival-page.test.js tests/startup-assets.test.js tests/startup-cache.test.js tests/seasonal-startup.test.js tests/content-loader.test.js tests/native-ota.test.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

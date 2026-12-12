@@ -92,6 +92,25 @@ body:has(> #appShell[data-content-await]) > :is(#towerPopup, #towerInspectPopup,
 }
 
 /* The illustration yields space first. Every control and data row sizes to its content. */
+.content-loader-preview {
+  max-width: 100%;
+  color: var(--muted);
+  font: 400 14px/1.45 system-ui, Tahoma, sans-serif;
+}
+.content-loader-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.content-loader-preview p { margin: 12px 0 0; text-wrap: balance; }
+.content-loader-panel:not([hidden]) { animation: zvt-startup-reveal 140ms ease-out both; }
+@keyframes zvt-startup-reveal { from { opacity: 0; } to { opacity: 1; } }
+.content-loader-cover img { transition: opacity 120ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .content-loader-panel:not([hidden]) { animation: none; }
+  .content-loader-cover img { transition: none; }
+}
 .content-loader-panel {
   display: grid;
   grid-template: "art" minmax(0, 1fr) "body" auto "info" auto "storage" auto / minmax(0, 1fr);
@@ -113,6 +132,9 @@ body:has(> #appShell[data-content-await]) > :is(#towerPopup, #towerInspectPopup,
   container: cover / size;
   position: relative;
   border-radius: 17px 17px 0 0;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 .content-loader-cover img, .content-loader-cover::after {
   display: block;
