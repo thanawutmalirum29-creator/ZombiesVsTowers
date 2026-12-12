@@ -2,11 +2,17 @@ import { APP_BUILD, APP_VERSION, TRUSTED_WEB_ORIGINS } from "./trust.js";
 import { ContentError, contentBytes, verifyEnvelope } from "./core.js";
 import { ContentStore } from "./store.js";
 import { ContentUpdater } from "./updater.js";
+import { initializeBehindGate, prepareLobby } from "./scene.js";
 
 const PLAY_MODE_KEY = "tvz_play_mode";
 const startup = new AbortController();
 const synchronizers = new Set();
 const gate = document.getElementById("contentGate");
+const shell = document.getElementById("appShell");
+const info = document.getElementById("contentInfo");
+const transfer = document.getElementById("contentTransfer");
+const percent = document.getElementById("contentPercent");
+const storageResult = document.getElementById("contentStorageResult");
 const title = document.getElementById("contentTitle");
 const message = document.getElementById("contentMessage");
 const detail = document.getElementById("contentDetail");
@@ -16,17 +22,46 @@ const download = document.getElementById("contentDownload");
 const retry = document.getElementById("contentRetry");
 const cleanup = document.getElementById("contentCleanup");
 const persist = document.getElementById("contentPersist");
-const legacy = document.getElementById("contentLegacy");
 const store = new ContentStore();
 let managed = false, runtimeStarted = false, startupComplete = false, blocked = false, busy = false, recovery = null, reloadRequired = false;
 let activeRelease = null, candidate = null, previousId = null;
 
-function showGate(heading, body) {
-  title.textContent = heading; message.textContent = body; gate.hidden = false;
-  document.getElementById("appShell").inert = true;
-  gate.setAttribute("aria-busy", String(busy));
+let launchPhase = null;
+let launchFailed = false;
+let focusBeforeGate = null;
+let pauseRevision = 0;
+
+function showGate(phase, heading, body) {
+  if (gate.hidden) focusBeforeGate = document.activeElement;
+  gate.dataset.phase = phase;
+  gate.toggleAttribute("data-in-game", startupComplete);
+  shell.inert = true;
+  gate.hidden = false;
+  title.textContent = heading;
+  message.textContent = body;
+  transfer.textContent = "";
+  percent.textContent = "";
+  progress.removeAttribute("value");
+  progress.hidden = ["offer", "error", "paused"].includes(phase);
+  for (const control of [download, retry, cleanup, persist, info, packList]) control.hidden = true;
+  info.open = false;
+  storageResult.textContent = "";
+  if (!gate.contains(document.activeElement) && gate.getClientRects().length) gate.focus({ preventScroll: true });
 }
-function hideGate() { gate.hidden = true; gate.removeAttribute("aria-busy"); }
+function revealScene() {
+  if (blocked || !startupComplete || launchFailed) return;
+  shell.removeAttribute("data-content-await");
+  gate.hidden = true;
+  shell.inert = false;
+  if (focusBeforeGate?.isConnected && !focusBeforeGate.closest("[inert]")) focusBeforeGate.focus({ preventScroll: true });
+  focusBeforeGate = null;
+}
+function showLaunch() {
+  if (blocked || launchFailed) return;
+  if (launchPhase === "scene") showGate("scene", "กำลังเตรียมฉาก", "กำลังเตรียมภาพแผนที่ ป้อม และอุปกรณ์ประจำฐาน");
+  else if (launchPhase === "account") showGate("account", "กำลังตรวจบัญชีผู้เล่น", "กำลังตรวจเซสชันและเรียกข้อมูลผู้เล่น");
+  else showGate("boot", "กำลังเปิดเกม", "กำลังโหลดส่วนแสดงผลของเกม");
+}
 function details(status, release = activeRelease) {
   detail.textContent = [
     `เว็บแอป ${APP_VERSION} / build ${APP_BUILD}`,
@@ -36,12 +71,19 @@ function details(status, release = activeRelease) {
   ].filter(Boolean).join(" · ");
 }
 function progressText(event) {
-  if (event.phase === "downloading") {
-    progress.max = Math.max(1, event.plan.downloadBytes);
+  if (event.phase === "downloading" && event.plan.downloadBytes > 0) {
+    if (gate.dataset.phase !== "download") {
+      showGate("download", "กำลังดาวน์โหลดข้อมูลเกม", "ดาวน์โหลดเฉพาะไฟล์ใหม่หรือไฟล์ที่เปลี่ยนแปลง");
+    }
+    progress.max = event.plan.downloadBytes;
     progress.value = Math.min(event.receivedBytes, progress.max);
-    message.textContent = `ดาวน์โหลดและตรวจ SHA-256 ${contentBytes(event.receivedBytes)} / ${contentBytes(event.plan.downloadBytes)} · ${event.completedFiles}/${event.plan.missing.length} ไฟล์`;
-  } else if (event.phase === "verifying") message.textContent = "ตรวจสอบไฟล์ทุกชุดก่อนเปิดใช้เวอร์ชันนี้…";
-  else if (event.phase === "complete") message.textContent = "ตรวจครบแล้ว กำลังเปิดเกมและเชื่อมต่อบัญชีกับเซิร์ฟเวอร์…";
+    percent.textContent = Math.floor(100 * progress.value / progress.max) + "%";
+    transfer.textContent = `${contentBytes(progress.value)} / ${contentBytes(progress.max)} · ${event.completedFiles}/${event.plan.missing.length} ไฟล์`;
+  } else if (event.phase === "verifying") {
+    showGate("verify", "กำลังตรวจไฟล์เกม", "กำลังตรวจความครบถ้วนของชุดข้อมูลก่อนเปิดใช้งาน");
+  } else if (event.phase === "complete") {
+    showGate("verify", "กำลังเปิดชุดข้อมูล", "ตรวจไฟล์ครบแล้ว กำลังเปิดใช้ชุดข้อมูลที่ตรงกับเซิร์ฟเวอร์");
+  }
 }
 const updater = new ContentUpdater({ store, onProgress: progressText, onStatus: status => details(status, candidate || activeRelease) });
 
@@ -67,7 +109,7 @@ function checkCapabilities() {
     throw new ContentError("UNTRUSTED_ORIGIN", "เปิด Online Alpha จากเว็บไซต์ HTTPS ที่กำหนดไว้ในแอปเท่านั้น");
   }
   if (!navigator.serviceWorker || !crypto.subtle || !globalThis.indexedDB || !globalThis.caches || !navigator.locks) {
-    throw new ContentError("BROWSER_UNSUPPORTED", "อัปเดตเบราว์เซอร์เพื่อใช้การตรวจลายเซ็นและการอัปเดต Online Alpha หรือเลือก Legacy");
+    throw new ContentError("BROWSER_UNSUPPORTED", "กรุณาอัปเดตเบราว์เซอร์เพื่อใช้ระบบตรวจสอบชุดข้อมูลเกม");
   }
 }
 async function workerReady() {
@@ -111,29 +153,38 @@ async function activateLinks() {
     link.href = link.dataset.contentHref; link.removeAttribute("data-content-href");
   }
   await Promise.all(styles); startup.signal.throwIfAborted();
-  document.getElementById("appShell").removeAttribute("data-content-await");
 }
 async function launch() {
+  launchPhase = "boot"; showLaunch();
   await activateLinks();
   const { init } = await import("/scr/main.js");
   startup.signal.throwIfAborted(); runtimeStarted = true;
-  hideGate();
+  launchPhase = "account"; showLaunch();
   const entry = document.getElementById("contentAlphaEntry");
   entry.hidden = managed; entry.addEventListener("click", () => { try { requestOnline(); } catch (error) { showFailure(error); } });
-  await init({ signal: startup.signal });
-  startup.signal.throwIfAborted(); startupComplete = true;
+  await initializeBehindGate(init, startup.signal);
+  startup.signal.throwIfAborted();
+  shell.inert = true;
+  launchPhase = "scene"; showLaunch();
+  await prepareLobby(startup.signal);
+  startup.signal.throwIfAborted();
+  startupComplete = true;
+  revealScene();
   // A completed Legacy document can keep its heap/audio through BFCache. Online
   // returns must re-enter the verified startup and account/battle recovery path.
   if (!managed) window.removeEventListener("beforeunload", abortDepartingStartup);
 }
 function blockNetwork(error) {
-  if (!managed || startup.signal.aborted) return;
-  if (!blocked) window.dispatchEvent(new CustomEvent("zvt:content-network-blocked", { detail: { code: error?.code || "NETWORK_REQUIRED" } }));
-  blocked = true; busy = false;
+  if (!managed || startup.signal.aborted || launchFailed) return;
+  pauseRevision++;
+  const firstPause = !blocked;
+  blocked = true;
+  if (firstPause) window.dispatchEvent(new CustomEvent("zvt:content-network-blocked", { detail: { code: error?.code || "NETWORK_REQUIRED" } }));
   reloadRequired ||= ["CACHE_INCOMPLETE", "INVALID_SIGNATURE", "UNLISTED_CONTENT", "VERSION_MISMATCH"].includes(error?.code);
-  showGate("พัก Online Alpha", error?.message || "ขาดการเชื่อมต่อ ต้องติดต่อเซิร์ฟเวอร์และซิงก์ข้อมูลก่อนเล่นต่อ");
-  progress.hidden = true; packList.hidden = true; download.hidden = true;
-  retry.hidden = false; retry.textContent = reloadRequired ? "โหลดใหม่และตรวจชุดเนื้อหา" : "เชื่อมต่อและซิงก์ใหม่"; cleanup.hidden = false;
+  showGate("paused", reloadRequired ? "ต้องตรวจไฟล์เกมอีกครั้ง" : "การเชื่อมต่อหยุดชั่วคราว",
+    error?.message || "กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ต แล้วลองซิงก์กับเซิร์ฟเวอร์อีกครั้ง");
+  retry.hidden = false;
+  retry.textContent = reloadRequired ? "โหลดใหม่และตรวจไฟล์" : "เชื่อมต่ออีกครั้ง";
 }
 async function ensureOnlineReady() {
   if (!managed || !activeRelease) throw new ContentError("CONTENT_RELOAD_REQUIRED", "เปิด Online Alpha ผ่านตัวตรวจชุดเนื้อหาก่อนเล่น");
@@ -141,19 +192,25 @@ async function ensureOnlineReady() {
   catch (error) { blockNetwork(error); throw error; }
 }
 async function recover() {
-  if (reloadRequired) return;
-  if (!managed || !runtimeStarted) return prepare();
+  if (reloadRequired || launchFailed || !managed) return;
   if (recovery) return recovery;
+  const revision = pauseRevision;
   recovery = (async () => {
-    busy = true; retry.disabled = true; showGate("กำลังเชื่อมต่อใหม่", "ตรวจเวอร์ชันและกู้คืนข้อมูลบัญชีกับการรบจากเซิร์ฟเวอร์…");
+    retry.disabled = true; showGate("reconnect", "กำลังเชื่อมต่อใหม่", "กำลังตรวจการเชื่อมต่อกับเซิร์ฟเวอร์");
     try {
       await ensureOnlineReady();
       // Authentication may still be waiting for a popup callback. Do not reload it.
+      message.textContent = "กำลังซิงก์ข้อมูลบัญชีและสถานะการรบ";
       for (const synchronize of [...synchronizers]) await synchronize();
-      startup.signal.throwIfAborted(); blocked = false; hideGate();
+      startup.signal.throwIfAborted();
+      if (reloadRequired || launchFailed || pauseRevision !== revision) return;
+      if (!navigator.onLine) throw new ContentError("NETWORK_REQUIRED", "การเชื่อมต่อขาดหาย กรุณาต่ออินเทอร์เน็ตแล้วลองอีกครั้ง");
+      blocked = false;
+      if (startupComplete) revealScene();
+      else showLaunch();
       window.dispatchEvent(new CustomEvent("zvt:content-network-ready"));
     } catch (error) { blockNetwork(error); }
-    finally { busy = false; retry.disabled = false; recovery = null; }
+    finally { retry.disabled = false; recovery = null; }
   })();
   return recovery;
 }
@@ -170,22 +227,26 @@ Object.defineProperty(window, "zvtContent", { configurable: false, writable: fal
 async function showFailure(error) {
   if (startup.signal.aborted) return;
   busy = false; retry.disabled = false;
-  showGate("ยังเปิดเกมไม่ได้", error?.message || "การเตรียมเนื้อหาไม่สำเร็จ กรุณาลองใหม่");
-  progress.hidden = true; download.hidden = true; retry.hidden = false; cleanup.hidden = false;
-  retry.textContent = runtimeStarted ? "โหลดใหม่และตรวจอีกครั้ง" : "ตรวจอีกครั้ง";
+  launchFailed = launchPhase !== null;
+  showGate("error", error?.code === "SCENE_UNAVAILABLE" ? "ยังเตรียมฉากไม่สำเร็จ" : "ยังเปิดเกมไม่ได้", error?.message || "การเตรียมเนื้อหาไม่สำเร็จ กรุณาลองใหม่");
+  retry.hidden = false;
+  info.hidden = cleanup.hidden = false;
+  retry.textContent = launchFailed ? "โหลดใหม่และตรวจอีกครั้ง" : "ตรวจอีกครั้ง";
   // Incomplete downloads never changed the active pointer. A failed new runtime can
   // restore the previous complete signed release, without lowering replay protection.
   if (managed && activeRelease && previousId && previousId !== activeRelease.id && error?.code !== "NETWORK_REQUIRED") {
     try {
       const result = await workerMessage("ZVT_CONTENT_ROLLBACK", { failedVersion: activeRelease.id });
-      if (result.rolledBack) message.textContent += ` คืนชุดที่ตรวจครบแล้ว ${result.version} ไว้ในเครื่องแล้ว Online จะยังต้องตรงกับเซิร์ฟเวอร์`;
+      if (result.rolledBack) {
+        message.textContent += ` คืนชุดที่ตรวจครบแล้ว ${result.version} ไว้ในเครื่องแล้ว Online จะยังต้องตรงกับเซิร์ฟเวอร์`;
+      }
     } catch { /* The existing release is retained; an incomplete rollback is never activated. */ }
   }
 }
 async function install() {
   if (busy || !candidate) return;
-  busy = true; download.hidden = true; retry.hidden = true; progress.hidden = false; cleanup.disabled = true;
-  showGate("กำลังเตรียม Online Alpha", "ดาวน์โหลดเฉพาะไฟล์ที่ขาดหรือเปลี่ยนแปลง…");
+  busy = true;
+  showGate("verify", "กำลังเตรียมชุดข้อมูล", "กำลังตรวจไฟล์เกมที่มีอยู่");
   try {
     previousId = (await store.state()).active;
     await updater.install(candidate, { signal: startup.signal });
@@ -197,31 +258,43 @@ async function install() {
 }
 async function prepare() {
   if (busy) return;
-  busy = true; retry.hidden = true; download.hidden = true; progress.hidden = false; progress.removeAttribute("value");
-  showGate("ตรวจ Online Alpha", "ติดต่อเซิร์ฟเวอร์และตรวจลายเซ็นรายการเนื้อหา…");
+  busy = true;
+  showGate("check", "กำลังตรวจข้อมูลเกม", "กำลังตรวจเวอร์ชันและลายเซ็นชุดข้อมูลจากเซิร์ฟเวอร์");
   try {
     checkCapabilities();
     const status = await updater.status({ signal: startup.signal });
     candidate = await updater.release(status, { signal: startup.signal });
     await workerReady();
     const plan = await updater.plan(candidate);
+    if (!plan.missing.length) {
+      busy = false;
+      await install();
+      return;
+    }
+    const estimate = await store.estimate();
+    const offer = plan.resumedBytes
+      ? `ดาวน์โหลดต่อจาก ${contentBytes(plan.resumedBytes)} เหลืออีก ${contentBytes(plan.downloadBytes)}`
+      : `ดาวน์โหลดเพิ่ม ${contentBytes(plan.downloadBytes)} เพื่อเตรียมแผนที่ ป้อม และซอมบี้สำหรับเล่น`;
+    showGate("offer", "ดาวน์โหลดชุดข้อมูลเกม", offer);
+    const names = { audio: "เสียง", fonts: "แบบอักษร", runtime: "ระบบเกม", styles: "หน้าตาเกม",
+      "tower-art": "ภาพป้อม", "world-art": "แผนที่และอุปกรณ์", "zombie-art": "ภาพซอมบี้" };
     const missingHashes = new Set(plan.missing.map(file => file.sha256));
-    packList.replaceChildren(); packList.hidden = false;
+    packList.replaceChildren();
     for (const pack of candidate.manifest.packs) {
       const missing = pack.files.filter(file => missingHashes.has(file.sha256));
       const row = document.createElement("li");
-      row.textContent = `${pack.id}: ${missing.length ? `${missing.length} ไฟล์ที่ขาดหรือเปลี่ยน` : "พร้อมแล้ว"} · ${contentBytes(pack.bytes)}`;
-      packList.append(row);
+      const label = document.createElement("span"), size = document.createElement("span");
+      label.textContent = names[pack.id] || pack.id;
+      size.textContent = missing.length ? `${missing.length} ไฟล์ · ${contentBytes(missing.reduce((bytes, file) => bytes + file.bytes, 0))}` : "พร้อมแล้ว";
+      row.append(label, size); packList.append(row);
     }
-    details(status, candidate); progress.hidden = true;
-    const estimate = await store.estimate();
-    message.textContent = `ดาวน์โหลดเพิ่ม ${contentBytes(plan.downloadBytes)} จากเนื้อหาทั้งหมด ${contentBytes(plan.totalBytes)} · ใช้ไฟล์เดิม ${plan.reusedFiles}/${plan.totalFiles}`
+    details(status, candidate);
+    detail.textContent += ` · ใช้ไฟล์เดิม ${plan.reusedFiles}/${plan.totalFiles} ไฟล์`
       + (plan.resumedBytes ? ` · ดาวน์โหลดต่อจาก ${contentBytes(plan.resumedBytes)}` : "")
       + (Number.isFinite(estimate.quota) ? ` · พื้นที่ว่างประมาณ ${contentBytes(Math.max(0, estimate.quota - (estimate.usage || 0)))}` : "");
-    download.textContent = `ดาวน์โหลด ${contentBytes(plan.downloadBytes)} และเปิด Online Alpha`;
-    download.hidden = false; cleanup.hidden = false; persist.hidden = !navigator.storage?.persist;
-    busy = false; gate.setAttribute("aria-busy", "false");
-    if (plan.missing.length === 0) await install();
+    download.textContent = `ดาวน์โหลด ${contentBytes(plan.downloadBytes)}`;
+    download.hidden = info.hidden = packList.hidden = cleanup.hidden = false;
+    persist.hidden = !navigator.storage?.persist;
   } catch (error) { await showFailure(error); }
   finally { busy = false; }
 }
@@ -249,9 +322,8 @@ async function launchLegacy() {
 }
 
 download.addEventListener("click", install);
-legacy.addEventListener("click", () => { try { chooseLegacy(); } catch (error) { showFailure(error); } });
 retry.addEventListener("click", () => {
-  if (reloadRequired || (runtimeStarted && !blocked) || (preference() !== "online" && location.hash !== "#alpha")) location.reload();
+  if (reloadRequired || launchFailed || (runtimeStarted && !blocked) || (preference() !== "online" && location.hash !== "#alpha")) location.reload();
   else if (managed) recover();
   else prepare();
 });
@@ -260,26 +332,31 @@ cleanup.addEventListener("click", async () => {
   cleanup.disabled = true;
   try {
     await workerReady(); const result = await workerMessage("ZVT_CONTENT_CLEANUP");
-    message.textContent = `ล้างไฟล์เก่าที่ไม่ได้ใช้ ${result.removedBlobs} ไฟล์แล้ว ชุดปัจจุบัน ชุดก่อนหน้า และข้อมูลผู้เล่นยังเก็บอยู่`;
-  } catch (error) { message.textContent = error.message; }
+    storageResult.textContent = `ล้างไฟล์เก่าที่ไม่ได้ใช้ ${result.removedBlobs} ไฟล์แล้ว ชุดปัจจุบัน ชุดก่อนหน้า และข้อมูลผู้เล่นยังเก็บอยู่`;
+  } catch (error) { storageResult.textContent = error.message; }
   finally { cleanup.disabled = false; }
 });
 persist.addEventListener("click", async () => {
   persist.disabled = true;
-  try { message.textContent = await navigator.storage.persist() ? "เบราว์เซอร์อนุญาตให้เก็บชุดเนื้อหาต่อเนื่องแล้ว" : "เบราว์เซอร์ยังอาจคืนพื้นที่เมื่อจำเป็น เกมจะตรวจและดาวน์โหลดไฟล์ที่หายใหม่"; }
+  try { storageResult.textContent = await navigator.storage.persist() ? "เบราว์เซอร์อนุญาตให้เก็บชุดเนื้อหาต่อเนื่องแล้ว" : "เบราว์เซอร์ยังอาจคืนพื้นที่เมื่อจำเป็น เกมจะตรวจและดาวน์โหลดไฟล์ที่หายใหม่"; }
+  catch (error) { storageResult.textContent = error.message; }
   finally { persist.disabled = false; }
 });
 gate.addEventListener("keydown", event => {
-  if (event.key !== "Tab" || gate.hidden) return;
-  const buttons = [...gate.querySelectorAll("button")].filter(button => !button.hidden && !button.disabled);
-  const first = buttons[0], last = buttons.at(-1);
-  if (event.shiftKey && (document.activeElement === first || !gate.contains(document.activeElement))) { event.preventDefault(); last?.focus(); }
-  else if (!event.shiftKey && (document.activeElement === last || !gate.contains(document.activeElement))) { event.preventDefault(); first?.focus(); }
+  if (event.key !== "Tab" || !gate.getClientRects().length) return;
+  event.stopPropagation();
+  const controls = [...gate.querySelectorAll("button:not(:disabled),summary")].filter(el => el.getClientRects().length);
+  const first = controls[0], last = controls.at(-1);
+  if (!first || (event.shiftKey && (document.activeElement === first || !controls.includes(document.activeElement)))) {
+    event.preventDefault(); (last || gate).focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !controls.includes(document.activeElement))) {
+    event.preventDefault(); first.focus();
+  }
 });
 window.addEventListener("offline", () => blockNetwork(new ContentError("NETWORK_REQUIRED", "อินเทอร์เน็ตขาดการเชื่อมต่อ การรบพักไว้จนซิงก์เซิร์ฟเวอร์สำเร็จ")));
 window.addEventListener("online", () => { if (blocked) recover(); });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && managed && runtimeStarted && !startup.signal.aborted) {
+  if (!document.hidden && managed && runtimeStarted && !recovery && !startup.signal.aborted && !launchFailed) {
     blockNetwork(new ContentError("RESUMING", "ตรวจเซิร์ฟเวอร์และซิงก์ข้อมูลก่อนกลับเข้าเกม…")); recover();
   }
 });

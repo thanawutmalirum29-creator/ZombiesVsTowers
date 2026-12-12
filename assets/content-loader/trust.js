@@ -12,5 +12,6 @@ export const API_VERSION = "online-alpha-1";
 export const RULESET_VERSION = "survival-s2-online-alpha-2";
 export const MANIFEST_URL = "/content/manifest.json";
 export const BOOTSTRAP_PATHS = Object.freeze(["/index.html", "/assets/content-loader/bootstrap.js", "/assets/content-loader/style.css",
+  "/assets/content-loader/scene.js", "/assets/content-loader/outpost-strip.webp",
   "/assets/content-loader/core.js", "/assets/content-loader/store.js", "/assets/content-loader/updater.js", "/assets/content-loader/trust.js"]);
 
