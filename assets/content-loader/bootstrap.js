@@ -30,6 +30,7 @@ let launchPhase = null;
 let launchFailed = false;
 let focusBeforeGate = null;
 let pauseRevision = 0;
+let pendingDeploy = null;
 
 function showGate(phase, heading, body) {
   if (gate.hidden) focusBeforeGate = document.activeElement;
@@ -53,12 +54,17 @@ function revealScene() {
   shell.removeAttribute("data-content-await");
   gate.hidden = true;
   shell.inert = false;
+  if (pendingDeploy) {
+    pendingDeploy.disabled = false;
+    pendingDeploy.removeAttribute("aria-busy");
+    pendingDeploy = null;
+  }
   if (focusBeforeGate?.isConnected && !focusBeforeGate.closest("[inert]")) focusBeforeGate.focus({ preventScroll: true });
   focusBeforeGate = null;
 }
 function showLaunch() {
   if (blocked || launchFailed) return;
-  if (launchPhase === "scene") showGate("scene", "กำลังเตรียมฉาก", "กำลังเตรียมภาพแผนที่ ป้อม และอุปกรณ์ประจำฐาน");
+  if (launchPhase === "scene") showGate("scene", "กำลังเตรียมฉาก", "กำลังเตรียมภาพแผนที่และอุปกรณ์ประจำฐาน");
   else if (launchPhase === "account") showGate("account", "กำลังตรวจบัญชีผู้เล่น", "กำลังตรวจเซสชันและเรียกข้อมูลผู้เล่น");
   else showGate("boot", "กำลังเปิดเกม", "กำลังโหลดส่วนแสดงผลของเกม");
 }
@@ -165,6 +171,12 @@ async function launch() {
   await initializeBehindGate(init, startup.signal);
   startup.signal.throwIfAborted();
   shell.inert = true;
+  const deploy = document.getElementById("deployBtn");
+  if (deploy && !deploy.disabled) {
+    pendingDeploy = deploy;
+    deploy.disabled = true;
+    deploy.setAttribute("aria-busy", "true");
+  }
   launchPhase = "scene"; showLaunch();
   await prepareLobby(startup.signal);
   startup.signal.throwIfAborted();

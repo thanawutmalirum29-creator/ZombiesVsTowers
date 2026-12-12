@@ -61,13 +61,10 @@ export async function prepareLobby(signal) {
   const base = document.getElementById("baseView");
   if (!base) return;
   const hero = document.getElementById("baseHero");
-  const [{ loadTowerSprites }, { playerData }] = await Promise.all([
-    import("/scr/render/outpostSprites.js"), import("/scr/systems/playerData.js"),
-  ]);
-  signal.throwIfAborted();
-  const skins = new Set(["default", ...Object.values(playerData.skins.equipped)]);
+  // The lobby uses its cover, operation cards and UI icons. Optional tower
+  // atlases have a synchronous renderer and can finish on the battlefield.
   const icons = [...document.querySelectorAll("link[data-scene-icon]")].map(link => decodeURL(link.href));
-  await decodeScene(base, hero, signal, [...icons, ...[...skins].map(loadTowerSprites)]);
+  await decodeScene(base, hero, signal, icons);
   // Commit visibility at a rendering boundary, after image decoding and layout.
   await new Promise(resolve => requestAnimationFrame(resolve));
   signal.throwIfAborted();
