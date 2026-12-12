@@ -30,3 +30,14 @@ test('midnight wakeup is bounded to one appearance check per Bangkok day', () =>
     assert.equal(new Date(next).getUTCHours(), 17);
   }
 });
+
+test('each public document has one PNG tab icon and a touch icon before game startup', async () => {
+  const { favicon, touchIcon } = startupMetadata('default');
+  for (const page of ['index', 'about', 'privacy', 'terms', '404']) {
+    const html = await readFile(new URL('../' + page + '.html', import.meta.url), 'utf8');
+    const links = html.match(/<link [^>]*rel="(?:shortcut )?icon"[^>]*>/g) || [];
+    assert.equal(links.length, 1, page);
+    assert.ok(links[0].includes(favicon.url), page);
+    assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="' + touchIcon.url + '"'), page);
+  }
+});

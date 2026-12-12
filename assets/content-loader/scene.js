@@ -47,7 +47,8 @@ export async function initializeBehindGate(init, signal) {
         panel.dataset.sceneReady = "";
         const active = document.activeElement;
         if (getComputedStyle(panel).visibility === "visible" && (active === document.body || active?.closest("#contentGate"))) {
-          (panel.querySelector("button:not(:disabled)") || panel).focus({ preventScroll: true });
+          const choice = panel.querySelector(".login-options button:not(:disabled, [hidden])");
+          (choice || panel.querySelector("button:not(:disabled)") || panel).focus({ preventScroll: true });
         }
       }, error => { if (panel.isConnected) reject(error); });
     });

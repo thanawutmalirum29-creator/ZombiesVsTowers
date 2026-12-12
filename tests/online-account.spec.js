@@ -557,6 +557,7 @@ async function openAccountHarness(page, suffix = "") {
   // The actual account modules are exercised independently from the content
   // bootstrap. Every provider/API response in these tests is a local fixture.
   await page.goto("/privacy.html" + suffix);
+  await page.addStyleTag({ url: "/assets/content-loader/player-shell.css" });
   await page.evaluate(() => {
     window.accountInitialization = import("/scr/ui/accountUI.js").then(module => module.initializeAccount());
     window.accountInitialization.then(() => { window.accountReady = true; }, error => { window.accountInitError = error.message; });
@@ -584,11 +585,11 @@ test("GitHub account UI keeps unavailable Google visible and only starts OAuth a
   expect(providerRequests).toEqual([]);
   expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
   await page.getByRole("button", { name: "เข้าสู่ระบบด้วย GitHub", exact: true }).click();
-  await expect(page.locator(".login-github")).toBeVisible();
+  await expect(page.locator(".login-github")).toBeHidden();
   await expect(page.locator(".login-github")).toBeDisabled();
-  await expect(page.locator(".login-google")).toBeVisible();
+  await expect(page.locator(".login-google")).toBeHidden();
   await expect(page.locator(".login-google")).toBeDisabled();
-  await expect(page.locator(".login-divider")).toBeVisible();
+  await expect(page.locator(".login-divider")).toBeHidden();
   await expect(page.getByRole("button", { name: "ดำเนินการด้วย GitHub", exact: true })).toBeEnabled();
   expect(await page.locator("#accountPage").evaluate(element => element.scrollWidth > element.clientWidth)).toBe(false);
   expect(starts).toEqual([]);
@@ -787,6 +788,35 @@ async function googleLoginProviders(page) {
   }));
 }
 
+test("the game login replaces the chooser with one Google or GitHub action and restores focus on cancel", async ({ page }) => {
+  await googleLoginApi(page);
+  await googleLoginProviders(page);
+  await page.route("**/api/config", route => json(route, { ...config, authProviders: { github: true, google: true } }));
+  await page.route("https://challenges.cloudflare.com/turnstile/**", route => route.fulfill({
+    contentType: "application/javascript", body: fakeTurnstile,
+  }));
+  await page.goto("/");
+  const github = page.locator(".login-github"), google = page.locator(".login-google");
+  const cancel = page.getByRole("button", { name: "ยกเลิกการเข้าสู่ระบบ", exact: true });
+  const githubMark = button => button.evaluate(el => getComputedStyle(el, "::before").maskImage);
+  await expect(github).toBeVisible();
+  expect(await githubMark(github)).toContain("image/svg+xml");
+  await expect(google.locator("img")).toHaveJSProperty("naturalWidth", 48);
+  for (const [choice, next] of [[google, "เลือกบัญชีทดสอบ"], [github, "ดำเนินการด้วย GitHub"]]) {
+    await choice.click();
+    const action = page.getByRole("button", { name: next, exact: true });
+    await expect(action).toBeEnabled();
+    await expect(page.locator(".login-options button:visible")).toHaveCount(2);
+    await expect(google).toBeHidden();
+    await expect(github).toBeHidden();
+    if (choice === github) expect(await githubMark(action)).toContain("image/svg+xml");
+    await cancel.click();
+    await expect(choice).toBeFocused();
+    await expect(google).toBeVisible();
+    await expect(github).toBeVisible();
+  }
+});
+
 test("a remembered valid session resumes at startup without a nonce or identity provider", async ({ page }) => {
   const requests = await googleLoginApi(page, true), providers = [];
   await page.addInitScript(() => {
@@ -834,7 +864,7 @@ test("session outage retries stay available until the remembered account can res
   expect(providers).toEqual([]);
 });
 
-test("Google stays visible and disabled while its SDK starts and a cancelled load cannot log in", async ({ page }) => {
+test("Google hands off to a single picker and a cancelled SDK load cannot log in", async ({ page }) => {
   const requests = await googleLoginApi(page);
   await googleLoginProviders(page);
   let releaseScript;
@@ -855,12 +885,12 @@ test("Google stays visible and disabled while its SDK starts and a cancelled loa
     expect(providerLoads).toEqual([]);
     await signIn.click();
     await expect(page.locator(".account-status")).toContainText("กำลังเตรียมปุ่ม Google");
-    await expect(signIn).toBeVisible();
-    await expect(signIn).toBeDisabled();
-    await expect(page.locator(".login-github")).toBeVisible();
+    await expect(signIn).toBeHidden();
+    await expect(page.locator(".login-google")).toBeDisabled();
+    await expect(page.locator(".login-github")).toBeHidden();
     await expect(page.locator(".login-github")).toBeDisabled();
-    await expect(page.locator(".login-divider")).toBeVisible();
-    await signIn.dispatchEvent("click");
+    await expect(page.locator(".login-divider")).toBeHidden();
+    await page.locator(".login-google").dispatchEvent("click");
     await expect.poll(() => providerLoads.length).toBe(1);
     expect(requests.nonces).toBe(0);
     await page.getByRole("button", { name: "ยกเลิกการเข้าสู่ระบบ", exact: true }).click();
@@ -872,8 +902,8 @@ test("Google stays visible and disabled while its SDK starts and a cancelled loa
     expect(await page.evaluate(() => window.accountReady)).toBeUndefined();
     await signIn.click();
     await expect(page.getByRole("button", { name: "เลือกบัญชีทดสอบ", exact: true })).toBeVisible();
-    await expect(signIn).toBeVisible();
-    await expect(signIn).toBeDisabled();
+    await expect(signIn).toBeHidden();
+    await expect(page.locator(".login-google")).toBeDisabled();
     expect(requests.nonces).toBe(1);
     expect(providerLoads).toHaveLength(1);
     await page.getByRole("button", { name: "ยกเลิกการเข้าสู่ระบบ", exact: true }).click();
@@ -893,8 +923,8 @@ test("fresh Google login selects an account before Turnstile and retries an expi
   await expect(signIn).toBeEnabled();
   await signIn.click();
   await expect(choose).toBeVisible();
-  await expect(signIn).toBeVisible();
-  await expect(signIn).toBeDisabled();
+  await expect(signIn).toBeHidden();
+  await expect(page.locator(".login-google")).toBeDisabled();
   expect(challengeLoads).toEqual([]);
   expect(await page.evaluate(() => ({ nonce: window.googleOptions.nonce, autoSelect: window.googleOptions.auto_select })))
     .toEqual({ nonce: "fixture-nonce-1", autoSelect: false });

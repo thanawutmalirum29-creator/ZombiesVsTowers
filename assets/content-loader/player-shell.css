@@ -1,0 +1,388 @@
+/* Presentation shared by the signed game and the sign-in gate. Keep the
+   existing provider controls, keyboard flow and session handling intact. */
+
+/* Sign in */
+.account-entry .login-shell { max-width: 1000px; }
+.login-shell .login-card {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  border-color: #42544b;
+  border-radius: 12px;
+  background: #111c19;
+  box-shadow: 0 20px 68px #02080799;
+}
+.login-shell .login-poster {
+  min-height: clamp(460px, 66dvh, 610px);
+  border-color: #42544b;
+  padding: clamp(26px, 3vw, 42px);
+}
+.login-shell .login-poster-title { font-size: clamp(64px, 7.5vw, 100px); }
+.login-shell .login-options {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 14px;
+  padding: clamp(24px, 3.4vw, 44px);
+  background: radial-gradient(ellipse at top right, #22372d, transparent 66%), #131e1a;
+}
+.login-options > :not(.login-emblem, h2) { grid-column: 1 / -1; }
+.login-options .login-emblem {
+  display: grid;
+  margin: 0;
+  background: #233822;
+  border-color: #465f39;
+  border-radius: 9px;
+}
+.login-options h2 { font-size: clamp(30px, 3vw, 40px); }
+.login-options .login-intro { margin: 16px 0 24px; color: #c3cec6; text-wrap: pretty; }
+.login-shell :is(.account-github, .login-google) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 52px;
+  border-radius: 7px;
+  box-shadow: none;
+  font-size: 16px;
+  font-weight: 600;
+}
+.login-shell .account-github { background: #0d1117; color: #fff; border: 1px solid #65736f; }
+/* GitHub Octicons, mark-github-24.svg
+MIT License
+
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+.account-github::before {
+  content: "";
+  flex: none;
+  width: 23px;
+  height: 23px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.login-shell .account-github:enabled:hover { background: #1d252d; border-color: #b6c4bc; }
+.login-shell .login-google { background: #f8faf8; color: #202521; border: 1px solid #fff; }
+.login-google img { width: 27px; height: 27px; margin-inline: -2px; }
+.login-shell :is(.account-github, .login-google):disabled {
+  color: #b5bfb9;
+  background: #22302b;
+  border-color: #42524a;
+}
+.login-shell .login-divider { margin: 8px 0; color: #acbbb3; }
+.login-shell .login-availability {
+  margin-top: 20px;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid #34443b;
+  color: #adbbb4;
+}
+.login-shell .account-status:not(:empty) { background: #302c1e; border-radius: 6px; }
+.login-shell .login-reconnect { width: 100%; min-height: 44px; font-size: 14px; border-radius: 6px; }
+
+/* A provider owns the entire action area until it completes, fails or is
+   cancelled. This also removes the inactive choices from keyboard navigation. */
+.login-options:has(> .login-provider:not([hidden])) > :is(.login-github, .login-google, .login-divider, .login-availability) {
+  display: none;
+}
+.login-options:has(> .login-provider:not([hidden])) .account-status {
+  padding: 0;
+  margin: 0;
+  color: var(--phosphor, #c0fb50);
+  background: none;
+  font-size: 15px;
+}
+.login-options .login-provider { margin-top: 14px; }
+.login-provider .account-providers {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 400px;
+  margin-inline: auto;
+}
+.account-providers > div { max-width: 100%; }
+/* Allow the Google iframe's built-in 10px transparent focus gutters. */
+.account-providers iframe { max-width: calc(100% + 20px); }
+.login-provider .account-providers:focus { outline: none; }
+
+@media (max-width: 680px) {
+  .account-entry .login-shell { max-width: 460px; }
+  .login-shell .login-card { grid-template-columns: minmax(0, 1fr); }
+  .login-shell .login-poster { min-height: clamp(148px, 26dvh, 232px); padding: 18px 22px; }
+  .login-shell .login-poster-title { font-size: clamp(43px, 13vw, 64px); }
+  .login-shell .login-options { padding: clamp(14px, 5vw, 24px); column-gap: 10px; }
+  .login-options .login-emblem { width: 34px; height: 34px; }
+  .login-options .login-emblem .ico { font-size: 19px; }
+  .login-options .login-intro { margin: 10px 0 16px; font-size: 14px; }
+  .login-options .login-availability { margin-top: 14px; padding-top: 10px; }
+}
+@media (max-width: 340px), (max-height: 680px) {
+  body > .account-entry { padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
+  .login-shell .login-bar { padding-bottom: 8px; }
+  .login-shell :is(.account-github, .login-google) { min-height: 44px; font-size: 14px; padding-inline: 6px; }
+  .login-shell .login-intro { margin: 8px 0 12px; }
+  .login-shell .login-divider { margin: 4px 0; }
+  .login-shell .login-location { display: none; }
+}
+@media (min-width: 681px) and (max-height: 580px) {
+  .login-shell .login-options { padding-block: 16px; }
+  .login-shell .login-poster { min-height: 300px; }
+}
+
+@media (max-width: 680px) and (max-height: 540px) {
+  .login-shell .login-poster { min-height: 94px; padding: 12px 18px; }
+  .login-shell .login-poster-title { font-size: 38px; }
+  .login-shell .login-options { padding-block: 12px; }
+  .login-shell .login-intro { line-height: 1.45; }
+}
+
+@media (min-width: 475px) and (max-width: 680px) and (max-height: 430px) {
+  .account-entry .login-shell { max-width: none; }
+  .login-shell .login-card { grid-template-columns: minmax(0, 35%) minmax(0, 1fr); }
+  .login-shell .login-poster { padding-inline: 12px; background-position: center, 65% center; }
+  .login-shell .login-poster-title { font-size: 7.3vw; }
+  .login-shell .login-options { padding: 12px 14px; }
+  .login-shell .login-intro { font-size: 13px; }
+}
+
+/* Player profile. The battlefield keeps its scrollable dialog. The lobby
+   uses its own available height after navigation and safe-area insets. */
+.profile-heading { gap: 8px; }
+#appShell .profile-heading { background: none; }
+.profile-heading h1 { margin-inline-end: auto; }
+#openAccountBtn {
+  color: var(--phosphor);
+  background: #24341c;
+  border-color: #526b39;
+}
+#openAccountBtn::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  mask: url("../art/interface.png") -5em 0 / 35em 1em no-repeat;
+}
+#openAccountBtn:hover { border-color: var(--phosphor); }
+.profile-heading .back-button { border-radius: 6px; }
+.profile-content .profile-identity {
+  border: 1px solid #4c6047;
+  border-radius: 10px;
+  background-image: linear-gradient(90deg, #0c1717f5, #101b18a8 44%, #111c140d 85%), url("../art/outpost.webp");
+  background-position: center, 80% 42%;
+}
+.profile-content .profile-rank-button {
+  background: linear-gradient(#0d1917cf, #0d1513);
+  border-color: #968459;
+  box-shadow: 0 3px 12px #080b0b60;
+}
+.profile-content .profile-rank-button:hover { border-color: #ffe49c; }
+.profile-content .profile-name-row h2 { color: #fffdea; text-shadow: 0 2px 5px #050806; }
+#editNameBtn { color: #e2edda; background: #16221ce6; border-color: #697964; }
+.profile-stats { margin: 0; }
+.profile-stats > div { background: #15211d; border-color: #33463c; }
+.profile-stats dt { color: #c2cdc6; }
+.profile-stats > div:first-child .ico { color: #ffca58; }
+.profile-stats > div:nth-child(2) .ico { color: var(--phosphor); }
+.profile-links .profile-link { background: #19211c; border-color: #39483c; }
+.profile-links .profile-link:hover { background: #243422; border-color: #89b652; }
+.profile-links .i-arrow { color: #a9b4ab; }
+#openAchievementBtn > .ico:first-child, #openDailyQuestBtn > .ico:first-child { color: #ffce6a; }
+#openLeaderboardBtn > .ico:first-child, #openPrestigeBtn > .ico:first-child { color: #82d4f4; }
+@container (max-width: 350px) {
+  .profile-heading { gap: 4px; }
+  .profile-heading h1 { font-size: 20px; }
+  .profile-heading .back-button { gap: 4px; font-size: 12px; padding-inline: 6px; }
+  #openAccountBtn::before { display: none; }
+}
+
+@container lobby (min-width: 800px) and (min-height: 560px) {
+  .profile-content {
+    width: min(calc(100% - 2 * var(--gutter)), 1160px);
+    grid-template: "title title" auto "player records" auto "player links" auto / minmax(0, 2fr) minmax(0, 3fr);
+    --profile-gap: clamp(12px, 2.8cqh, 32px);
+    column-gap: clamp(20px, 3cqw, 44px);
+    padding-block: clamp(16px, 4.5cqh, 60px);
+  }
+  .profile-heading { grid-area: title; }
+  .profile-content > [aria-labelledby="profileStatsTitle"] { grid-area: records; }
+  .profile-content .profile-identity {
+    grid-area: player;
+    align-items: end;
+    gap: clamp(12px, 1.4cqw, 22px);
+    padding: clamp(14px, 2cqw, 30px);
+    background-image: linear-gradient(0deg, #091513 3%, #0a1715d9 22%, transparent 62%), url("../art/outpost.webp");
+    background-position: center, 74% center;
+  }
+  .profile-name-row { display: grid; justify-items: start; gap: 10px; }
+  .profile-name-row h2 { max-width: 100%; white-space: normal; font-size: clamp(22px, 2.4cqw, 34px); }
+  .profile-rank-button { --crest-size: clamp(52px, 5cqw, 76px); --star-size: 17px; padding: 7px; }
+  .profile-groups { grid-area: links; grid-template-columns: 1fr; gap: var(--profile-gap); }
+  .profile-content :is(.profile-stats, .profile-links) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(8px, 1.5cqh, 16px);
+  }
+  .profile-section-title { font-size: clamp(17px, 2.9cqh, 23px); margin-bottom: clamp(6px, 1.3cqh, 14px); }
+  .profile-stats > div {
+    position: relative;
+    padding: clamp(8px, 1.8cqh, 20px) 8px clamp(8px, 1.8cqh, 20px) clamp(52px, 5cqw, 72px);
+  }
+  .profile-stats dt .ico { position: absolute; left: .65em; top: calc(50% - .5em); font-size: clamp(22px, 2.1cqw, 32px); }
+  .profile-stats dd { font-size: clamp(20px, 3.6cqh, 32px); }
+  .profile-links .profile-link { min-height: clamp(48px, 8.7cqh, 85px); gap: 14px; }
+  .profile-link > .ico:first-child { font-size: 23px; }
+  #openPrestigeBtn small { display: inline; margin-inline-start: 8px; color: #becbc5; }
+}
+@container lobby (max-width: 799px) and (min-height: 575px) {
+  .profile-content {
+    --profile-gap: clamp(9px, 5cqh - 20px, 26px);
+    width: min(calc(100% - 28px), 660px);
+  }
+  .profile-content .profile-identity { min-height: 19cqh; padding: 12px; gap: 14px; }
+  .profile-rank-button { --crest-size: clamp(44px, 7.5cqh, 70px); padding: 6px; }
+  .profile-name-row { display: grid; justify-items: start; gap: 6px; }
+  .profile-name-row h2 { max-width: 100%; font-size: clamp(20px, 3.5cqh, 32px); }
+  #editNameBtn { min-height: 34px; padding-inline: 10px; }
+  .profile-groups { grid-template-columns: 1fr; gap: var(--profile-gap); }
+  .profile-stats, .profile-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1cqh, 12px); }
+  .profile-section-title { font-size: clamp(15px, 2.4cqh, 21px); margin-bottom: 1cqh; }
+  .profile-stats > div { gap: 0; padding: 1cqh 10px; }
+  .profile-stats dd { font-size: clamp(18px, 2.8cqh, 26px); }
+  .profile-stats dt { font-size: 13px; }
+  .profile-links .profile-link { min-height: clamp(44px, 7cqh, 80px); padding: 4px 8px; font-size: clamp(13px, 3.6cqw, 16px); }
+}
+@media (max-width: 355px) {
+  body[data-view="profile"] .topbar .wordmark-type { display: none; }
+}
+@container lobby (max-width: 340px) {
+  .profile-stats > div { padding-inline: 5px; }
+  .profile-stats dt { font-size: 11px; }
+  .profile-link > .i-arrow { display: none; }
+  .profile-links .profile-link { gap: 5px; padding-inline: 5px; }
+}
+
+@container lobby (min-width: 475px) and (max-width: 700px) and (max-height: 540px) {
+  .profile-heading h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .profile-heading .back-button { padding-inline: 6px; gap: 4px; font-size: 12px; }
+  .profile-link > .i-arrow { display: none; }
+  .profile-stats dt { font-size: 11px; }
+}
+
+/* Account management */
+.account-manage .account-panel {
+  width: min(100%, 56rem);
+  background: #121c19;
+  border-color: #43554a;
+  border-top: 3px solid var(--phosphor, #c0fb50);
+  border-radius: 12px;
+}
+.account-panel .account-columns { align-items: stretch; }
+.account-panel .account-overview { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.account-panel .account-card { background: #0e1714; border-color: #3e5146; border-radius: 9px; }
+.account-panel .account-portrait {
+  min-height: 168px;
+  padding: 22px;
+  background-image: linear-gradient(0deg, #071410f5 3%, #0b16135e 72%, transparent),
+    linear-gradient(90deg, #0a141698, transparent 85%), url("../art/login-outpost.webp");
+  background-position: center, center, center 12%;
+}
+.account-portrait .account-caption { color: var(--phosphor, #c0fb50); font-size: 13px; }
+.account-panel .account-provider { margin-top: 4px; }
+.account-panel .account-id { padding-block: 12px; border-color: #384a41; }
+.account-id button { color: var(--phosphor, #c0fb50); background: #24321f; }
+.account-overview .account-access {
+  margin: 0;
+  border: 1px solid #34473c;
+  border-radius: 8px;
+  background: #1a2922;
+  padding: 12px 16px;
+  flex: 1;
+}
+.account-access .ico { color: var(--phosphor, #c0fb50); }
+.account-panel :is(.account-access p, #accountSaveNote) { color: #becdc3; }
+.account-panel .account-controls { display: contents; }
+.account-controls section { min-width: 0; }
+.account-controls h3 { font-size: 18px; }
+.account-controls .account-data-actions { margin-top: 12px; gap: 8px; }
+.account-data-actions button {
+  min-height: 52px;
+  border-color: #394d43;
+  border-radius: 7px;
+  background: #1d2a25;
+  font-size: 15px;
+}
+.account-data-actions button::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline: auto 4px;
+  border: solid #a2b8ab;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.account-data-actions .account-action-icon {
+  width: 27px;
+  border-radius: 5px;
+  background-color: #2c4031;
+  color: #c8e6a5;
+}
+.account-data-actions [data-account-action="store"]::before {
+  content: "";
+  flex: none;
+  width: 27px;
+  height: 27px;
+  box-sizing: border-box;
+  border: 4px solid #2c4031;
+  border-radius: 5px;
+  background: #2c4031 url("../art/field-icons.png") 80% center / 2100% 100% no-repeat padding-box;
+  image-rendering: pixelated;
+}
+.account-controls #accountSaveNote { margin-top: 12px; }
+.account-controls [aria-labelledby="accountSessionTitle"] {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #39493e;
+}
+.account-controls .account-session-actions { margin: 0; gap: 8px; }
+.account-session-actions button { background: #17211c; border-color: #526657; }
+.account-panel .account-delete { padding-block: 14px; background: #241c1b; border-color: #49312b; }
+.account-panel .account-delete p { color: #e0c1bb; }
+@media (max-width: 660px) {
+  .account-panel .menu-header { padding-block: 6px; }
+  .account-panel .account-columns { gap: 12px; padding-block: 12px; }
+  .account-panel .account-portrait { min-height: 112px; padding: 12px 16px; }
+  .account-panel .account-id { padding: 8px 10px; }
+  .account-controls .account-data-actions, .account-controls #accountSaveNote { margin-top: 8px; }
+  .account-controls [aria-labelledby="accountSessionTitle"] { padding-top: 12px; gap: 8px; }
+  .account-overview .account-access { padding: 10px 12px; }
+  .account-panel .account-overview { gap: 10px; }
+  .account-data-actions button { min-height: 46px; font-size: 14px; }
+  .account-controls .account-session-actions { width: 100%; }
+  .account-panel .account-delete { align-items: stretch; flex-direction: column; padding-block: 10px; }
+  .account-panel .account-delete p { flex: auto; }
+}
+
+@media (min-width: 350px) and (max-width: 660px) {
+  .account-controls .account-data-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-data-actions button { flex-direction: column; justify-content: center; gap: 5px; font-size: 13px; text-align: center; }
+  .account-data-actions button::after { content: none; }
+}

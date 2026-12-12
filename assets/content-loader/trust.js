@@ -12,6 +12,7 @@ export const API_VERSION = "online-alpha-1";
 export const RULESET_VERSION = "survival-s2-online-alpha-3";
 export const MANIFEST_URL = "/content/manifest.json";
 export const BOOTSTRAP_PATHS = Object.freeze(["/index.html", "/assets/content-loader/bootstrap.js", "/assets/content-loader/style.css",
+  "/assets/content-loader/player-shell.css",
   "/assets/content-loader/scene.js", "/assets/content-loader/seasonal.js", "/assets/content-loader/seasonalCalendar.js",
   "/assets/content-loader/startupCatalog.js", "/assets/content-loader/startupAssets.js", "/assets/content-loader/startupCache.js",
   "/assets/content-loader/core.js", "/assets/content-loader/store.js", "/assets/content-loader/updater.js", "/assets/content-loader/compatibility.js", "/assets/content-loader/trust.js"]);
