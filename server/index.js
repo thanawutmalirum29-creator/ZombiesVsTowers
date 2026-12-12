@@ -9,6 +9,7 @@ import { BATTLE_VERIFICATION, battleAvailability } from './battleMetadata.js';
 import { battleRoute } from './battleRoutes.js';
 import { CONTENT_VERSION, CONTENT_MANIFEST_URL } from './contentVersion.generated.js';
 import { advertisementConfig, createAdClaim, rejectAdCallback } from './advertisements.js';
+import { rewardedBoostAccount } from './rewardedBoosts.js';
 import { recordClientEvents } from './analytics.js';
 import { publicEvents } from './events.js';
 import { resolvePlayerBattleAccess, publicPlayerBattleAccess, PLAYER_CANARY_SCOPE } from './playerBattleAccess.js';
@@ -32,7 +33,7 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       try { const next = decodeURIComponent(decodedPath); if (next === decodedPath) break; decodedPath = next; }
       catch { return new Response('Not found', { status: 404 }); }
     }
-    const config = getConfig(env), timestamp = now();
+    const config = getConfig(env, request), timestamp = now();
     if (!path.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
     if (!internalBattleService && isPlayerBattleServicePath(path) && config.playerBattleExecutionMode !== 'direct') {
       requireOnline(env);
@@ -64,7 +65,11 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
         contentVersion: CONTENT_VERSION, contentManifestUrl: CONTENT_MANIFEST_URL,
         resourcePolicy: publicResourcePolicy(settings),
         monetization: { purchases: commerce, ads: { mode: ads.mode, provider: ads.provider, configurationReady: ads.configurationReady,
-          reason: ads.reason, minimumIntervalSeconds: ads.minimumIntervalSeconds, rewardVerificationAvailable: ads.rewardVerificationAvailable } },
+          reason: ads.reason, minimumIntervalSeconds: ads.minimumIntervalSeconds, rewardVerificationAvailable: ads.rewardVerificationAvailable,
+          rewardedOffers: { schemaVersion: 1, available: ads.rewardedOffers.available, battleIntegrationReady: ads.rewardedOffers.battleIntegrationReady,
+            reason: ads.rewardedOffers.reason, offerCount: ads.rewardedOffers.offers.length,
+            providerVerificationRequired: ads.rewardedOffers.providerVerificationRequired,
+            requiresH5GamesAdsApproval: ads.rewardedOffers.requiresH5GamesAdsApproval, verificationAdapter: null } } },
         endpoints: { auth: authProviders, state: config.onlineEnabled && config.configured,
           commands: config.onlineEnabled && config.configured && !maintenance && quotaPolicy(settings.budgetLevel, 'command'),
           battles: battle.battles, leaderboard: battle.leaderboard } });
@@ -150,6 +155,7 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       return json({ deleted: true, backupRetentionDays: 7 }, 200, { 'Set-Cookie': cookie('session', '', config, 0) });
     }
     const settings = await repository.settings();
+    if (path === '/api/ads/boost' && !write) return json(await rewardedBoostAccount({ repository, auth, now: timestamp }));
     if (path === '/api/commerce/catalog' && !write) return json(publicCommerceCatalog(config, settings));
     if (path === '/api/commerce/account' && !write) return json(await commerceAccount({ repository, auth, config, settings }));
     if (path === '/api/commerce/equip' && write) {

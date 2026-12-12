@@ -24,6 +24,14 @@ export function fixtures(extended=false){
   {tick:1,kind:'speed',speed:2},{tick:5,kind:'target',slot:0,mode:'bossFirst',priority:'ground'},
   {tick:40,kind:'focus',group:0,ordinal:0},{tick:70,kind:'clear_focus'},{tick:1550,kind:'retreat'}]},
  ];
+ for (const [offerId, remainingUnits] of [['speed_x3_5m', 721], ['attack_10_1wave', 0], ['shield_10_1wave', 0]]) {
+  const setup = spec(50, upper, { max: true }); setup.mode = 'practice';
+  setup.rewardBoost = { schemaVersion: 1, grantId: 'reward-parity-' + offerId, grantRevision: 0, offerId,
+   remainingUnits, remainingWaves: offerId === 'speed_x3_5m' ? 0 : 1 };
+  setup.team[0].condition = { health: .4, respawnProgress: 1, cooldown: 0 };
+  list.push({ name: 'reward-' + offerId, seed: 168347, spec: setup, chunks: Array(16).fill(120), resumeAt: [0, 2, 3, 7],
+   commands: offerId === 'speed_x3_5m' ? [{ tick: 1, kind: 'speed', speed: 3 }] : [] });
+ }
  if(extended)for(const type of Object.keys(TOWER_TYPES))list.push({name:'tower-'+type,seed:8147,spec:spec(30,[type,'healer','barrier_relay','rapid']),chunks:Array(8).fill(120),resumeAt:[2,5]});
  if(extended){
   const enemies=new Map([...waveRoster(1000),...waveRoster(1010)].map(e=>[e.key,e]));

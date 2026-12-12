@@ -75,6 +75,42 @@ for (const batchTicks of [120, 600]) test(`client predicts ${batchTicks}-tick ba
     costs, checkpointRequests: calls.filter(call => call.path === '/api/battles/checkpoint').length }));
 });
 
+test('retreat between checkpoints includes its unadvanced input tick and settles the real D1 round', async t => {
+  const env = await createOnlineEnv(); t.after(() => env.close());
+  const account = await env.seedAccount(), repository = new Repository(env.db), calls = [];
+  const game = createGameService({ initialState: account.state, playerId: account.id, authoritative: true });
+  await game.api.placeTower('normal', 0);
+  await repository.run('UPDATE player_state SET state_json=? WHERE player_id=?', JSON.stringify(game.exportState()), account.id);
+  const auth = { player_id: account.id, tokenHash: account.tokenHash };
+  const transport = new OnlineTransport({ storage: storage(), fetcher: async (path, options = {}) => {
+    try {
+      if (path === '/api/state') {
+        const record = await repository.state(account.id);
+        return Response.json({ state: createGameService({ initialState: record.state, playerId: account.id, authoritative: true }).clientState(),
+          revision: record.revision, playerId: account.id });
+      }
+      if (path === '/api/battles/active') return Response.json({ battle: await new BattleRepository(repository).active(account.id) });
+      const body = JSON.parse(options.body); calls.push({ path, body });
+      return Response.json(await executeBattleAction(path.slice('/api/battles/'.length), body, { repository, auth, now: env.now }));
+    } catch (error) { return errorResponse(error); }
+  } });
+  transport.mode = 'online'; transport.session = { player: { id: account.id }, csrfToken: 'test-csrf-only' };
+  transport.config = { features: { battles: true }, battleVerification: { maxTicksPerCheckpoint: 600, checkpointTicks: 600 } };
+  const client = new OnlineBattleClient(transport);
+  await client.start({});
+  for (let tick = 0; tick < 13; tick++) client.step();
+  await client.settle({ retreat: true });
+  const checkpoints = calls.filter(call => call.path.endsWith('/checkpoint'));
+  assert.equal(checkpoints.length, 1);
+  assert.equal(checkpoints[0].body.checkpoint.toTick, 14);
+  assert.deepEqual(checkpoints[0].body.checkpoint.commands, [{ tick: 14, kind: 'retreat' }]);
+  assert.equal(client.battle.summary.tick, 13);
+  assert.equal(client.battle.summary.outcome, 'retreated');
+  assert.equal(client.blocked, false);
+  assert.equal((await repository.state(account.id)).state.campaign.active_wave, null);
+  assert.equal(await client.readPending(), null);
+});
+
 test('queued and in-flight battle commands cannot cross accounts or erase another account journal', async () => {
   const saved = storage(); let requests = 0, release;
   const transport = new OnlineTransport({ storage: saved, fetcher: async () => {

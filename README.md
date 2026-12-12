@@ -103,7 +103,7 @@ npm run build
 npx wrangler deploy --dry-run --env=""
 ```
 
-## Cloudflare Pages (ช่องทางเดิม)
+## Cloudflare Pages (URL เกมฟรีที่ใช้บัญชีออนไลน์เดิม)
 
 `npm run build` สร้างเว็บสแตติกไว้ที่ `dist/` รวมฟอนต์และภาพในตัว เปิดเสิร์ฟผ่าน HTTP(S) เพื่อให้เบราว์เซอร์โหลด ES modules ได้ เอกสารออกแบบเดิมและเครื่องมือพัฒนาอยู่ภายนอกโฟลเดอร์เผยแพร่
 
@@ -112,8 +112,14 @@ Workflow **Game checks** ทำงานเมื่อเปิดหรือ�
 - `CLOUDFLARE_API_TOKEN` ใน Actions secrets ให้สิทธิ์ **Account → Cloudflare Pages → Edit** สำหรับบัญชีเป้าหมาย
 - `CLOUDFLARE_ACCOUNT_ID` ใน Actions secrets หรือ variables
 
-คำสั่ง `npm run deploy` ใช้ค่าทั้งสองจาก environment สร้างโปรเจกต์ Pages ชื่อ `zombies-vs-towers` เมื่อยังไม่มี และอัปโหลด `dist/` ไปยัง production branch `main` ดู URL ที่ Cloudflare ส่งกลับได้ในขั้นตอน **Build and publish game**
+โปรเจกต์ Pages `zvt-play-20261212` ใช้ `https://zvt-play-20261212.pages.dev` เป็น URL เพิ่มเติมของเกมเดียวกัน `npm run build:pages` ตรวจลายเซ็นและชุดไฟล์สาธารณะเหมือน Workers แล้วสร้าง `dist-pages/` แยกจาก `dist/` โดยเพิ่ม `_routes.json` ให้เฉพาะ `/api/*` เข้า Pages Functions รูป เสียง JavaScript และ `/ads.txt` จึงเสิร์ฟเป็นไฟล์สแตติก
 
-`wrangler.pages.jsonc` เก็บการตั้งค่า Pages แยกจาก Workers โดย `npm run deploy` และ GitHub Actions ใช้ไฟล์นี้ผ่าน `--config` โดยอัตโนมัติ หากเชื่อม Pages ผ่าน Git โดยตรง ให้ใช้ `npm run build` เป็น build command และ `dist` เป็น output directory ตาม Dashboard หรือใช้ GitHub Actions เดิม
+Pages Git integration ใช้ Root directory `pages`, Build command `npm --prefix .. ci && npm --prefix .. run build:pages`, Output directory `../dist-pages` และ Node `24.24.0` การตั้งค่า `pages/wrangler.jsonc` ผูก `GAME_SERVICE` กับ Worker `zombiesvstowers` เดิม ไม่มี D1 หรือ Durable Object ชุดใหม่ คำขอ API รักษา URL, Origin, cookie และ CSRF header ไว้ทั้งชุด และไม่มีการส่งผ่านเครือข่ายสาธารณะสำรอง Preview ไม่มี Service Binding และไม่สามารถใช้บัญชี Production ผ่าน hostname อื่นได้
+
+`npm run deploy` เรียก Wrangler จากไดเรกทอรี `pages/` เพื่อใช้ `pages/wrangler.jsonc` และ Pages Functions ชุดเดียวกับ Git integration โดยไม่ใช้ `--config` ซึ่ง Pages deploy ไม่รองรับ ไฟล์ `wrangler.pages.jsonc` ที่ root เก็บค่าคู่กันสำหรับตรวจความสอดคล้องเท่านั้น CLI จำกัดบัญชี Cloudflare เดิม `75831f8d3b9b68c374052b0e3fb15c4f` และ production branch `main` การเผยแพร่ Pages ไม่เปลี่ยน `APP_ORIGIN` ของ Workers หรือลิงก์เริ่มต้นของ Android TWA ผู้ดูแลต้องเพิ่ม hostname Pages ที่ระบุไว้อย่างเจาะจงใน Turnstile, GitHub callback และ Google authorized JavaScript origins ก่อนทดสอบล็อกอินจริง
+
+บัญชี Online บน URL ใหม่อ่านและเขียนฐาน Production เดิม เมื่อเข้าสู่ระบบด้วยผู้ให้บริการและบัญชีเดิมจะพบข้อมูลผู้เล่นเดิม แต่ cookie เป็นแบบ HttpOnly/Secure เฉพาะแต่ละ hostname จึงต้องเข้าสู่ระบบบน URL ใหม่อีกครั้ง โฆษณายังคง OFF และการมี meta/`ads.txt` ไม่ใช่หลักฐานว่า Google อนุมัติแล้ว
+
+**Google บน Pages:** `PAGES_GOOGLE_ENABLED=false` ใน Worker Production หมายถึงยังไม่ได้เปิด Google สำหรับ hostname Pages ใหม่ ส่วน Google บน Workers/TWA เดิมคงการทำงานเดิมไว้ และ GitHub บน Pages ใช้ callback ที่เพิ่มไว้แล้ว ผู้ที่เคยเล่นด้วย Google ต้องใช้ลิงก์ Workers เดิมเพื่อเข้าบัญชีเดิมจนกว่าจะตั้งค่า Pages พร้อม ผู้มีสิทธิ์แก้ Google OAuth client ต้องเพิ่ม `https://zvt-play-20261212.pages.dev` ใน Authorized JavaScript origins ของ client เดิม ตรวจ Turnstile hostname แล้วจึงตั้ง `PAGES_GOOGLE_ENABLED=true` และ Deploy Worker จากนั้นทดสอบ Google Login จริงก่อนประกาศพร้อมใช้งานและปรับข้อความสถานะในคู่มือ การอัปเกรดแผน Cloudflare ไม่เปิดสวิตช์นี้ให้อัตโนมัติ
 
 ข้อมูล Legacy เก็บใน localStorage ของโดเมนที่เล่น; บัญชี Online ใช้ D1 ของ environment แยกกัน การคัดลอก repository หรือเผยแพร่ที่โดเมนใหม่ไม่ย้ายเซฟระหว่าง `pages.dev` และ `workers.dev` หรือระหว่างบัญชี Cloudflare ให้โดยอัตโนมัติ [เว็บไซต์เดิม](https://zombiesvstowers.tanawutmalirum29.workers.dev/) เป็นช่องทางเปิดเซฟเดิมด้วยเบราว์เซอร์และเครื่องที่เคยเล่น ลิงก์นี้เก็บไว้สำหรับประวัติโครงการและการเข้าถึงเซฟเดิม ไม่ใช่ URL เผยแพร่ของบัญชีใหม่

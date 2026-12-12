@@ -5,6 +5,7 @@ import { createBattleKernel, KERNEL_SOURCE_HASH, BATTLE_RULESET_VERSION, BATTLE_
   KERNEL_SNAPSHOT_VERSION, isCurrentKernelSnapshot } from '../scr/shared/battleKernel.generated.js';
 import { createGameService } from '../scr/systems/gameService.js';
 import { publicBattleAvailability } from './battleReleasePolicy.js';
+import { validRewardBoost, REWARD_TIME_UNITS_PER_SECOND } from '../scr/shared/rewardedBattleEffects.js';
 export { BATTLE_RULESET_VERSION, BATTLE_MATH_VERSION, KERNEL_SNAPSHOT_VERSION };
 export const BATTLE_VERIFICATION = Object.freeze({
   available: false,
@@ -156,7 +157,7 @@ function command(command, fromTick, toTick) {
         !["air", "ground"].includes(command.priority)) fail("INVALID_BATTLE_TARGET", "คำสั่งป้อมไม่ถูกต้อง", 400);
   } else if (command.kind === "speed") {
     keys(command, [...base, "speed"]);
-    if (![1, 2].includes(command.speed)) fail("INVALID_BATTLE_SPEED", "ความเร็วไม่ถูกต้อง", 400);
+    if (![1, 2, 3].includes(command.speed)) fail("INVALID_BATTLE_SPEED", "ความเร็วไม่ถูกต้อง", 400);
   } else {
     fail("INVALID_BATTLE_COMMAND", "ไม่รู้จักคำสั่งการต่อสู้", 400);
   }
@@ -191,6 +192,11 @@ export async function appendCheckpoint(session, submission, { playerId, ownerSes
     tick = item.tick;
     if (item.kind === "speed" && item.speed === 2 && !(session.snapshot.prestigeLevel >= 1)) {
       fail("BATTLE_SPEED_NOT_UNLOCKED", "ยังไม่ได้ปลดล็อกความเร็วนี้", 400);
+    }
+    if (item.kind === 'speed' && item.speed === 3 && !(session.mode === 'practice'
+      && validRewardBoost(session.snapshot.rewardBoost) && session.snapshot.rewardBoost.offerId === 'speed_x3_5m'
+      && session.summary.rewardBoostRemainingUnits > 0)) {
+      fail('BATTLE_SPEED_NOT_UNLOCKED', 'สิทธิ์ความเร็วโฆษณายังไม่พร้อมหรือหมดเวลาแล้ว', 400);
     }
   }
   const fingerprint = await digest(payload);
@@ -292,7 +298,7 @@ async function replayKernel(seed, setup, saved, ticks = 0, commands = []) {
 
 /** Trusted command entry point. account is read from D1, never request JSON. */
 export async function prepareVerifiedBattle({ account, options = {}, randomWords = crypto.getRandomValues(new Uint32Array(1)),
-  rewardRandom = cryptographicRandom(), ...context }) {
+  rewardRandom = cryptographicRandom(), rewardBoost = null, ...context }) {
   keys(options, ['practice', 'practiceStage', 'generation']);
   if ((options.practice != null && typeof options.practice !== 'boolean') ||
     (options.practiceStage != null && !integer(options.practiceStage, 1)) ||
@@ -303,16 +309,21 @@ export async function prepareVerifiedBattle({ account, options = {}, randomWords
   try { result = await service.api.startWave(options); }
   catch (error) { fail('GAME_RULE_REJECTED', error.message, 409); }
   const nextState = service.exportState(), row = nextState.challenge || nextState.campaign;
+  const mode = row.challenge_session ? 'challenge' : options.practice ? 'practice' : 'campaign';
+  if (rewardBoost != null && (mode !== 'practice' || !validRewardBoost(rewardBoost)))
+    fail('INVALID_BATTLE_OPTIONS', 'บัฟโฆษณาใช้ได้เฉพาะโหมดฟาร์มที่เซิร์ฟเวอร์อนุญาต', 400);
   const snapshot = {
+    mode,
     wave: result.wave, encounterId: result.encounterId, enemies: result.enemies, startedPlayTime: row.total_play_time || 0,
     team: row.placed_towers.map(t => ({ ...t, research: row.tower_research[t.type.replace(/_evo1$/, '')] || 0 })),
     skins: row.skins?.equipped || {}, zombieSkins: row.zombie_skin?.equipped || {},
     prestigeLevel: nextState.campaign.prestige_level || 0, challengeSession: result.challengeSession,
     teamGeneration: row.saved_teams?.generation || 0,
+    ...(rewardBoost ? { rewardBoost: { ...rewardBoost } } : {}),
   };
   const session = await createBattleSession({ ...context, battleId, snapshot,
     seed: randomWords[0].toString(16).padStart(8, '0') + '0'.repeat(24),
-    mode: row.challenge_session ? 'challenge' : options.practice ? 'practice' : 'campaign' });
+    mode });
   const replay = await replayKernel(randomWords[0], snapshot);
   const saved = replay.saved; kernelSize(saved);
   return { session: { ...session, verificationStatus: 'server_replay', kernelHash: KERNEL_SOURCE_HASH,
@@ -333,7 +344,7 @@ export async function advanceVerifiedBattle(session, submission, { account, ...c
   const summary = replay.summary;
   // Latency slack is bounded. Hiding/reloading never advances a challenge's
   // active-play clock, and an arbitrary client speed cannot outrun wall time.
-  if (summary.elapsedUnits / 120 * 1000 > context.now - session.createdAt + 2250)
+  if (summary.elapsedUnits / REWARD_TIME_UNITS_PER_SECOND * 1000 > context.now - session.createdAt + 2250)
     fail('BATTLE_TOO_FAST', 'ช่วงการต่อสู้เร็วกว่าเวลาจริง กรุณารอสักครู่แล้วส่งรายการเดิม', 429);
   const saved = replay.saved; kernelSize(saved);
   const ledger = replay.ledger;
@@ -345,7 +356,7 @@ export async function advanceVerifiedBattle(session, submission, { account, ...c
   });
   const targets = submission.commands.filter(command => command.kind === 'target');
   const row = account.challenge || account.campaign;
-  let elapsedSeconds = Math.max(0, session.snapshot.startedPlayTime + summary.elapsedUnits / 120 - row.total_play_time);
+  let elapsedSeconds = Math.max(0, session.snapshot.startedPlayTime + summary.elapsedUnits / REWARD_TIME_UNITS_PER_SECOND - row.total_play_time);
   if (!Number.isFinite(elapsedSeconds) || elapsedSeconds > 10.000001)
     fail('INVALID_BATTLE_CHECKPOINT', 'ช่วงตรวจสอบการต่อสู้ไม่ถูกต้อง', 400);
   // Keep the pinned economy adapter's original two-second bound and formulas.

@@ -17,7 +17,8 @@ export async function handlePlayerReplay(request) {
       playerRevision: input.playerRevision, battleId: input.battleId, now: input.now, account: input.account };
     // Default production core entropy is crypto.getRandomValues: independent
     // combat seed, private loot draws, and persisted settlement tickets.
-    const prepared = input.action === 'start' ? await core.prepareVerifiedBattle({ ...context, options: input.options })
+    const prepared = input.action === 'start' ? await core.prepareVerifiedBattle({ ...context, options: input.options,
+      rewardBoost: input.rewardBoost })
       : await core.advanceVerifiedBattle({ ...input.session, ownerSessionId: SYNTHETIC_OWNER }, input.checkpoint, context);
     const proposal = compactPrepared(prepared, input);
     // Validate before emitting, then front validates again against its own D1

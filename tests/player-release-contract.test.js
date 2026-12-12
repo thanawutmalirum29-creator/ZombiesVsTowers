@@ -21,6 +21,8 @@ test('source contract rejects capacity, origin, admission and release-scope misc
     config => { config.durable_objects.bindings[0].script_name = 'other-worker'; },
     config => { config.migrations = []; },
     config => { config.vars.APP_ORIGIN = 'https://other.example'; },
+    config => { config.vars.PAGES_ORIGIN = 'https://other.pages.dev'; },
+    config => { config.env.staging.vars.PAGES_ORIGIN = 'https://zvt-play-20261212.pages.dev'; },
     config => { config.env.staging.d1_databases[0].database_name = 'zombiesvstowers-production'; },
     config => { config.vars.ONLINE_ENABLED = 'false'; },
     config => { config.vars.MAINTENANCE = 'true'; },

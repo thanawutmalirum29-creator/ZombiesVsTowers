@@ -4,6 +4,7 @@ import { canonical } from './security.js';
 import { PLAYER_REPLAY, SYNTHETIC_OWNER, version, validVersion, exact, integer, identifier, invalid,
   encode, readBounded, limit, safeTree } from './playerReplayProtocol.js';
 import { assertAccount, assertSession, assertPrepared, SESSION_DELTA_KEYS } from './playerReplaySchema.js';
+import { validRewardBoost } from '../scr/shared/rewardedBattleEffects.js';
 
 const inputKeys = ['protocol', 'rulesetVersion', 'mathVersion', 'kernelHash', 'kernelSnapshotVersion', 'requestId',
   'action', 'playerId', 'battleId', 'playerRevision', 'priorRevision', 'ownershipEpoch', 'intentHash', 'now', 'account'];
@@ -49,12 +50,15 @@ function validateCheckpoint(command, session) {
     else if (value.kind === 'target') invalid(exact(value, ['tick', 'kind', 'slot', 'mode', 'priority']) && integer(value.slot, 0, 9)
       && ['nearest', 'maxHpLow', 'maxHpHigh', 'bossFirst', 'hpPercentLow'].includes(value.mode) && ['air', 'ground'].includes(value.priority));
     else if (value.kind === 'speed') invalid(exact(value, ['tick', 'kind', 'speed'])
-      && (value.speed === 1 || (value.speed === 2 && session.snapshot.prestigeLevel >= 1)));
+      && (value.speed === 1 || (value.speed === 2 && session.snapshot.prestigeLevel >= 1)
+        || (value.speed === 3 && session.mode === 'practice' && validRewardBoost(session.snapshot.rewardBoost)
+          && session.snapshot.rewardBoost.offerId === 'speed_x3_5m' && session.summary.rewardBoostRemainingUnits > 0)));
     else invalid(false);
   }
 }
 export function assertInput(input) {
-  invalid(exact(input, [...inputKeys, ...(input.action === 'start' ? ['options'] : ['session', 'checkpoint'])])
+  invalid(exact(input, [...inputKeys, ...(input.action === 'start' ? ['options'] : ['session', 'checkpoint'])],
+    input.action === 'start' ? ['rewardBoost'] : [])
     && validVersion(input) && ['start', 'checkpoint'].includes(input.action) && identifier(input.requestId)
     && identifier(input.playerId) && identifier(input.battleId) && integer(input.playerRevision)
     && integer(input.ownershipEpoch, 1) && integer(input.now) && /^[A-Za-z0-9_-]{43}$/.test(input.intentHash));
@@ -64,6 +68,8 @@ export function assertInput(input) {
       && (input.options.practice === undefined || typeof input.options.practice === 'boolean')
       && (input.options.practiceStage === undefined || integer(input.options.practiceStage, 1))
       && (input.options.generation === undefined || integer(input.options.generation)));
+    invalid(input.rewardBoost === undefined || (input.options.practice === true && input.account.challenge === null
+      && validRewardBoost(input.rewardBoost)));
   } else {
     assertSession(input.session, input);
     invalid(input.priorRevision === input.session.revision && input.ownershipEpoch === input.session.ownershipEpoch
@@ -72,7 +78,7 @@ export function assertInput(input) {
   }
   return input;
 }
-export async function createReplayInput(action, body, record, previous, auth, now, intentHash) {
+export async function createReplayInput(action, body, record, previous, auth, now, intentHash, rewardBoost = null) {
   if (previous) {
     requireValue(previous.playerId === auth.player_id, 'BATTLE_NOT_FOUND', 'ไม่พบการต่อสู้นี้', 404);
     requireValue(previous.ownerSessionId === auth.tokenHash, 'BATTLE_OTHER_DEVICE', 'การต่อสู้นี้อยู่ในอุปกรณ์อื่น กรุณากู้คืนก่อน', 409);
@@ -100,6 +106,9 @@ export async function createReplayInput(action, body, record, previous, auth, no
       && (input.options.practiceStage === undefined || integer(input.options.practiceStage, 1))
       && (input.options.generation === undefined || integer(input.options.generation)),
     'INVALID_BATTLE_OPTIONS', 'ข้อมูลเริ่มเวฟไม่ถูกต้อง', 400);
+    // The caller selected this from the authenticated server reward ledger.
+    // Browser options never carry a grant, receipt, clock or combat modifier.
+    if (rewardBoost != null) input.rewardBoost = structuredClone(rewardBoost);
   }
   // This is a private server-to-server document, never a browser request.
   assertInput(input); const encoded = await encode(input);

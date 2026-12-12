@@ -1,5 +1,5 @@
 import { state } from "../core/state.js";
-import { playerData, maxBattleSpeed, getBattleSpeed } from "../systems/playerData.js";
+import { playerData, maxBattleSpeed, getBattleSpeed, nextBattleSpeed } from "../systems/playerData.js";
 import { CHALLENGES } from "../data/challenges.js";
 import { canAttackAir } from "../data/towerTypes.js";
 import { ENEMY_BASE, practiceWave } from "../data/waveConfig.js";
@@ -107,8 +107,9 @@ export function updateUI() {
   ui.battleSpeedBtn.hidden = maxBattleSpeed() < 2;
   const speed = getBattleSpeed();
   write(ui.battleSpeedBtn, `×${speed}`);
-  ui.battleSpeedBtn.setAttribute("aria-pressed", String(speed === 2));
-  const speedLabel = `ความเร็วสนาม ×${speed} · แตะเปลี่ยนเป็น ×${speed === 2 ? 1 : 2}`;
+  ui.battleSpeedBtn.setAttribute("aria-pressed", String(speed > 1));
+  const rewardTime = state.rewardBoostRemainingSeconds > 0 ? ` · บัฟเหลือ ${Math.ceil(state.rewardBoostRemainingSeconds)} วินาทีที่เล่น` : '';
+  const speedLabel = `ความเร็วสนาม ×${speed} · แตะเปลี่ยนเป็น ×${nextBattleSpeed()}${rewardTime}`;
   ui.battleSpeedBtn.title = speedLabel;
   ui.battleSpeedBtn.setAttribute("aria-label", speedLabel);
   if (!state.inBattle) return;

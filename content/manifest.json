@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-10",
-    "sequence": 10,
+    "version": "online-alpha-content-11",
+    "sequence": 11,
     "appBuildMin": 5,
     "apiVersion": "online-alpha-1",
-    "rulesetVersion": "survival-s2-online-alpha-2",
-    "createdAt": "2026-12-12T06:05:03Z",
+    "rulesetVersion": "survival-s2-online-alpha-3",
+    "createdAt": "2026-12-12T07:10:00Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 989106,
-        "sha256": "d9be9d53c037a6e511375dae4c8d1abd670d7541ca525cbc2bb9ce0846c61080",
+        "bytes": 1010024,
+        "sha256": "1f1d8b1bdc3272d2010a3e8725d83fa12c38a1129695af35d9c29cee76963c58",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -247,8 +247,8 @@
           },
           {
             "url": "/scr/main.js",
-            "bytes": 16872,
-            "sha256": "08a73e363767ab54f6fae20d8d71abe35ca272f291c07ce73cd284a867cc0843",
+            "bytes": 16954,
+            "sha256": "bd0a9acd0ce10f91606d23909ce0692ea32ac00f5bff04b808f1942c53f0becc",
             "mime": "text/javascript"
           },
           {
@@ -379,8 +379,8 @@
           },
           {
             "url": "/scr/services/adRuntime.js",
-            "bytes": 6633,
-            "sha256": "aa15fd216ba44f9dab01741103fb46319061741efa1c1b6a66082660fa4dd345",
+            "bytes": 7251,
+            "sha256": "439f01427d65706091f076aad61e1ccb0d536c9d831a2dab61a74b70c7af8d78",
             "mime": "text/javascript"
           },
           {
@@ -409,14 +409,14 @@
           },
           {
             "url": "/scr/services/onlineBattleClient.js",
-            "bytes": 22432,
-            "sha256": "217eff9e28b14d94bac23f3dd98ae4cc1b8219355179dd5860018b3c692208a6",
+            "bytes": 22701,
+            "sha256": "447ef1f59862767f70d7f5fd7a564183744dac3724195527d51dff63e86d1365",
             "mime": "text/javascript"
           },
           {
             "url": "/scr/services/onlineBattleRuntime.js",
-            "bytes": 18080,
-            "sha256": "d56f4382fc4a0e6abaaefeceee66903a97be5297dc692fabcd2013caef3cb009",
+            "bytes": 18989,
+            "sha256": "f9adb8918cdfe26a64ef30d5fff7aede5905686ffb0510477304f6eed7e6da42",
             "mime": "text/javascript"
           },
           {
@@ -427,8 +427,20 @@
           },
           {
             "url": "/scr/shared/battleKernel.generated.js",
-            "bytes": 147743,
-            "sha256": "e64e9c7dbb066704f1597b76977ff770fe7c7b1256a0f9f0c71b505edd20cf88",
+            "bytes": 152010,
+            "sha256": "0d004987b299783b7c7cc3ba9eed6f9422633f61d13e6a8ab65fa377be9e27bc",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/shared/rewardedBattleEffects.js",
+            "bytes": 3661,
+            "sha256": "0de86dab1885b26433825eca27fb1e6ce8f2470d40b5560a99222a6b9587aa43",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/shared/rewardedOfferCatalog.js",
+            "bytes": 2944,
+            "sha256": "aba5e540acba09216db57370e48f54f42d6d9a407877bad9a37b447189422df0",
             "mime": "text/javascript"
           },
           {
@@ -505,8 +517,8 @@
           },
           {
             "url": "/scr/systems/playerData.js",
-            "bytes": 5608,
-            "sha256": "4e4c7e04eca0add80f9abea2ef3a2a169bc62efd584bccc29840aac42980e8af",
+            "bytes": 6556,
+            "sha256": "3b96cf750a7c26b2f9b56340fc5ea9cf5b8a70dd77c335abbe08a9a501010677",
             "mime": "text/javascript"
           },
           {
@@ -679,8 +691,8 @@
           },
           {
             "url": "/scr/ui/hud.js",
-            "bytes": 12813,
-            "sha256": "4ea57ffab7eb7d2e96e314d77286d4897c64449f5d424014a36e258d3da673cc",
+            "bytes": 13025,
+            "sha256": "9a23cf5ddc94ed7ea292d768427425b4f542f1f7eadfe09276a3342f5af82adf",
             "mime": "text/javascript"
           },
           {
@@ -735,6 +747,12 @@
             "url": "/scr/ui/rarityUtils.js",
             "bytes": 591,
             "sha256": "e7d0b39b2a386c02b4202c1b6e7b4ba77ea14160b7b0115d959e455bf00172f6",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/ui/rewardedOffersUI.js",
+            "bytes": 7008,
+            "sha256": "7c1bc9f7fd5e10b51fd283454b9443d09cd2f2240685dc8f1ae9f62080070dda",
             "mime": "text/javascript"
           },
           {
@@ -807,8 +825,8 @@
       },
       {
         "id": "styles",
-        "bytes": 233505,
-        "sha256": "f09cf6bc06118ff89ca57ed4d0aaf9a458247117686cd41064c7e6b7c4d45e79",
+        "bytes": 235512,
+        "sha256": "1a9d2c4f5edc7ed6c23ee15ebd0bb4abd2ed9219ff208602ff40239970c6ca3f",
         "files": [
           {
             "url": "/assets/account.css",
@@ -898,6 +916,12 @@
             "url": "/assets/player.css",
             "bytes": 23477,
             "sha256": "5f28e3c8458718ba0c05bef5f2caf8406fb054e3d3259d2eff916b265a23c282",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/rewarded-offers.css",
+            "bytes": 2007,
+            "sha256": "b2fad5d273a96852638c014b4d843c04d26ec4380fd42a079559abf5a1572ef5",
             "mime": "text/css"
           },
           {
@@ -2446,6 +2470,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "J3zgD4Z1gSjgVMcBs41-U9FoHTpVCzjq6B5Wq0Z46Pov2j5hfls6d4q2mF4meB5rl4lvn7U47K275x0Z6wFikg"
+    "value": "M7akEwz_PrYo1VlWcTM1xqP24Fic1B1FTIn7g6tKy3Naw5DnOTtMEwNFptrW81dRl6dThGDAV7n4eMLHU0iu2Q"
   }
 }

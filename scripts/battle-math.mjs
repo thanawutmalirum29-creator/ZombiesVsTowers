@@ -3,9 +3,9 @@
 // implementation-approximated transcendental functions are never called.
 // This defines combat rules, not a tolerance comparator. Any algorithm/bound
 // change requires a new math/ruleset version. Legacy/global Math is untouched.
-export const BATTLE_RULESET_VERSION = 'survival-s2-online-alpha-2';
+export const BATTLE_RULESET_VERSION = 'survival-s2-online-alpha-3';
 export const BATTLE_MATH_VERSION = 'zvt-binary64-spatial-1';
-export const KERNEL_SNAPSHOT_VERSION = 2;
+export const KERNEL_SNAPSHOT_VERSION = 3;
 // Server tower validation uses TOWER_TYPES.maxLevel || MAX_TOWER_LEVEL.
 // The generator verifies this ceiling against that same catalog before build.
 export const BATTLE_MATH_LIMITS = Object.freeze({ maxAngle: 1048576, maxIntegerExponent: 29 });

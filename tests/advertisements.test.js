@@ -3,6 +3,8 @@ import { test } from "node:test";
 import {
   AD_PLACEMENTS, createAdvertisementService, createMockAdProvider, createGoogleH5Provider,
 } from "../scr/services/advertisements.js";
+import { advertisementConfig, rejectAdCallback } from "../server/advertisements.js";
+import { publicRewardedOffers, rewardOffer } from "../scr/shared/rewardedOfferCatalog.js";
 
 const testConfig = { environment: "staging", mode: "TEST", provider: "mock" };
 
@@ -165,4 +167,34 @@ test("provider environments must match and server remaining-view hint hides exha
   assert.equal(mismatch.getStatus("shop_free_reward").reason, "provider_mismatch");
   const exhausted = createAdvertisementService({ config: { ...testConfig, remainingViews: 0 }, provider: createMockAdProvider({ environment: "staging" }) });
   assert.equal(exhausted.getStatus("shop_free_reward").reason, "server_limit");
+});
+
+test("server approval alone cannot turn a planned speed or combat reward into an active benefit", () => {
+  const config = advertisementConfig({ environment: "production", adsMode: "LIVE", adsProvider: "google-h5",
+    publisherId: "ca-pub-7010717484217313", adsApproved: true, adsPrivacyReady: true },
+    { adsMode: "LIVE", placements: { wave_reward_bonus: true, shop_free_reward: true, return_to_base: true } });
+  assert.equal(config.rewardedOffers.available, false);
+  assert.equal(config.rewardedOffers.battleIntegrationReady, true);
+  assert.equal(config.rewardVerificationAvailable, false);
+  assert.equal(config.placements.wave_reward_bonus, false);
+  assert.equal(config.placements.return_to_base, true);
+  assert.throws(rejectAdCallback, { code: "UNVERIFIED_AD_CALLBACK" });
+  assert.deepEqual(config.rewardedOffers.offers.map(offer => offer.id), ["speed_x3_5m", "attack_10_1wave", "shield_10_1wave"]);
+  assert.ok(config.rewardedOffers.offers.every(offer => offer.rankEligible === false &&
+    !offer.allowedModes.includes("challenge") && !offer.allowedModes.includes("campaign")));
+});
+
+test("reading or changing a public offer copy cannot issue an entitlement or change the server catalog", () => {
+  const preview = publicRewardedOffers();
+  preview.available = true;
+  preview.offers[0].allowedModes.push("challenge");
+  preview.offers[0].multiplier = 999;
+  const current = publicRewardedOffers();
+  assert.equal(current.available, false);
+  assert.deepEqual(current.offers[0].allowedModes, ["practice"]);
+  assert.equal(current.offers[0].multiplier, 3);
+  assert.equal(current.offers[0].activePlaySeconds, 300);
+  assert.equal(rewardOffer("__proto__"), null);
+  assert.equal(current.maximumActiveBoosts, 1);
+  assert.equal(current.stackingAllowed, false);
 });

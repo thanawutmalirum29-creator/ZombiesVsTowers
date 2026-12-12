@@ -1,6 +1,7 @@
 import { ApiError } from './errors.js';
 import { readPlayerCanaryConfig } from './playerBattleAccess.js';
 import { readCommercePrices } from './commerceCatalog.js';
+import { requestAppOrigin } from './appOrigins.js';
 
 export const STATE_SCHEMA_VERSION = 1;
 export const BUILD_VERSION = 'online-alpha-1';
@@ -10,9 +11,15 @@ const enabled = value => value === true || value === 'true';
 export function environment(env) {
   return ['development', 'staging'].includes(env.ENVIRONMENT) ? env.ENVIRONMENT : 'production';
 }
-export function getConfig(env) {
+export function getConfig(env, request) {
   const stage = environment(env);
-  const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID);
+  const origin = requestAppOrigin(env, stage, request);
+  const isPages = stage === 'production' && origin === env.PAGES_ORIGIN;
+  // The canonical Google client is already in use. A new Pages hostname must
+  // be added to that client's authorized JavaScript origins and verified by an
+  // operator before this separate gate is enabled; a hosting-plan change is
+  // unrelated. Existing canonical sessions and Google login remain unchanged.
+  const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID) && (!isPages || enabled(env.PAGES_GOOGLE_ENABLED));
   const githubConfigured = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
   const commerceMode = ['TEST', 'LIVE'].includes(env.COMMERCE_MODE) ? env.COMMERCE_MODE : 'OFF';
   const commerceSecret = typeof env.STRIPE_SECRET_KEY === 'string' ? env.STRIPE_SECRET_KEY : '';
@@ -24,7 +31,7 @@ export function getConfig(env) {
     betaOnly: env.BETA_ONLY !== 'false',
     maxPlayers: Math.min(1000, Math.max(1, Number.parseInt(env.MAX_PLAYERS || '250', 10) || 250)),
     maintenance: enabled(env.MAINTENANCE),
-    origin: env.APP_ORIGIN || (stage === 'development' ? 'http://localhost:8787' : ''),
+    origin,
     googleClientId: env.GOOGLE_CLIENT_ID || '',
     githubClientId: env.GITHUB_CLIENT_ID || '',
     authProviders: { github: githubConfigured, google: googleConfigured },

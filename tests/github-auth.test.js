@@ -96,7 +96,7 @@ test('GitHub OAuth uses a real isolated D1 store and mocked provider HTTP only',
     assert.equal(status.json.ok, true);
     assert.equal(status.json.apiVersion, 'online-alpha-1');
     assert.equal(status.json.appMinVersion, 1);
-    assert.equal(status.json.rulesetVersion, 'survival-s2-online-alpha-2');
+    assert.equal(status.json.rulesetVersion, 'survival-s2-online-alpha-3');
     assert.equal(status.json.contentManifestUrl, '/content/manifest.json');
     assert.equal(typeof status.json.contentVersion, 'string');
     assert.deepEqual(status.json.endpoints.auth, { github: true, google: false });

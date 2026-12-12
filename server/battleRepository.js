@@ -4,6 +4,7 @@ import { BATTLE_RULESET_VERSION } from './battleMetadata.js';
 import { PLAYER_REPLAY } from './playerReplayProtocol.js';
 import { PLAYER_CANARY_SCOPE, playerCanaryEligibility, canaryClosed } from './playerBattleAccess.js';
 import { battleReleaseEligibility, battleReleaseChanged, PUBLIC_BATTLE_BUDGET } from './battleReleasePolicy.js';
+import { rewardBattleEligibility, rewardBattleStatements } from './rewardedBoosts.js';
 
 export async function assertNoActiveBattle(repository, auth) {
   const row = await repository.first("SELECT id FROM battle_sessions WHERE player_id=? AND status='active'", auth.player_id);
@@ -97,10 +98,11 @@ export class BattleRepository extends Repository {
     // or old-ruleset record without replay; all other writes require its lease.
     const lease = command !== 'battle:abandon';
     const eligibility = battleEligibility(previous, auth, expectedRevision, now, lease);
+    const rewardEligibility = rewardBattleEligibility({ session, previous, playerId: auth.player_id, now });
     const valid = `${activeSessionSql} AND EXISTS(SELECT 1 FROM player_state WHERE player_id=? AND revision=?)
-      AND ${eligibility.sql}${lease ? ' AND ?>?' : ''} AND ${scope.sql} AND ${release.sql}`;
+      AND ${eligibility.sql}${lease ? ' AND ?>?' : ''} AND ${scope.sql} AND ${release.sql} AND ${rewardEligibility.sql}`;
     const validArgs = [...activeSessionArgs(auth, now), auth.player_id, expectedRevision, ...eligibility.args,
-      ...(lease ? [session.expiresAt, now] : []), ...scope.args, ...release.args];
+      ...(lease ? [session.expiresAt, now] : []), ...scope.args, ...release.args, ...rewardEligibility.args];
     const committed = 'EXISTS(SELECT 1 FROM transactions WHERE id=?)';
     const recovery = ['battle:resume', 'battle:abandon'].includes(command);
     const counter = (recovery ? 'battle-recovery:' : 'battle:') + dayOf(now);
@@ -127,6 +129,7 @@ export class BattleRepository extends Repository {
       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${committed}`,
     session.battleId, auth.player_id, session.ownerSessionId, session.status, session.rulesetVersion, session.revision,
     sessionJson, session.createdAt, session.expiresAt, session.closedAt || null, id, BATTLE_RULESET_VERSION, session.playerRevision, session.ownershipEpoch, id));
+    statements.push(...rewardBattleStatements(this, { session, previous, playerId: auth.player_id, now, transactionId: id }));
     statements.push(this.statement(`INSERT INTO analytics_daily(day,player_id,commands,waves,money_earned,money_spent,diamonds_earned,diamonds_spent,last_active_at)
       SELECT ?,?,1,?,?,?,?,?,? WHERE ${committed}
       ON CONFLICT(day,player_id) DO UPDATE SET commands=commands+1,waves=waves+excluded.waves,

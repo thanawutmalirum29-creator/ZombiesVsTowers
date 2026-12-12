@@ -230,7 +230,10 @@ export class OnlineBattleClient {
     if (!this.active) return Promise.resolve({ result: this.result, battle: this.battle });
     const summary = this.kernel.summary();
     if (summary.tick === this.battle.checkpoint.tick && summary.outcome === 'ongoing') return Promise.resolve(null);
-    const toTick = Math.max(summary.tick, this.battle.checkpoint.tick + 1);
+    // Retreat is an input at the next tick and ends the kernel before that
+    // tick advances. Include the executed command in a partial batch too;
+    // otherwise the server replays an ongoing round and cannot match it.
+    const toTick = Math.max(summary.tick + (summary.outcome === 'retreated' ? 1 : 0), this.battle.checkpoint.tick + 1);
     const checkpoint = { battleId: this.battle.battleId, rulesetVersion: this.battle.rulesetVersion,
       ownershipEpoch: this.battle.ownershipEpoch, sequence: this.battle.checkpoint.sequence + 1,
       fromTick: this.battle.checkpoint.tick, toTick,

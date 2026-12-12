@@ -12,6 +12,8 @@
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     #contentGate { position: fixed; inset: 0; display: grid; place-items: center; background-color: #0a1514; color: #f1f6e7; }
     #contentGate[hidden] { display: none !important; }
+    .content-public-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0; font: 13px/1.6 system-ui,sans-serif; }
+    .content-public-links a { color: #d4e997; text-underline-offset: 3px; }
     #appShell[data-content-await] { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     body:has(> #appShell[data-content-await]) > :is(#towerPopup, #towerInspectPopup, #helpOverlay, #uxToast) { visibility: hidden !important; }
     #zoomRecovery[hidden] { display: none !important; }
@@ -360,6 +362,11 @@
     <div class="content-loader-body">
       <h2 id="contentTitle">กำลังเปิดเกม</h2>
       <p id="contentMessage" role="status" aria-live="polite">กำลังเตรียมข้อมูลสำหรับเข้าเกม</p>
+      <nav class="content-public-links" aria-label="ข้อมูลเกมสาธารณะ">
+        <a href="/about.html">เกี่ยวกับเกมและวิธีเล่น</a>
+        <a href="/privacy.html">ข้อมูลส่วนบุคคล</a>
+        <a href="/terms.html">เงื่อนไขการใช้งาน</a>
+      </nav>
       <div class="content-loader-meter">
         <div class="content-loader-count"><span id="contentTransfer"></span><strong id="contentPercent"></strong></div>
         <progress id="contentProgress" aria-label="ความคืบหน้าในการเตรียมเกม"></progress>
@@ -381,7 +388,7 @@
     </div>
   </section>
 </div>
-<noscript>โปรดเปิด JavaScript เพื่อเล่น Zombies vs Towers</noscript>
+<noscript>โปรดเปิด JavaScript เพื่อเล่น Zombies vs Towers หรืออ่าน <a href="/about.html">ข้อมูลเกมและวิธีเล่น</a></noscript>
 <script type="module" src="/assets/content-loader/bootstrap.js"></script>
 </body>
 </html>

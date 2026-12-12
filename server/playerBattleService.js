@@ -17,7 +17,7 @@ export function createPlayerBattleService(options = {}) {
   return {
     async fetch(request, env, context = {}) {
       try {
-        const config = getConfig(env);
+        const config = getConfig(env, request);
         assertPlayerBattleServiceRequest(request, config);
         requireValue(config.playerBattleExecutionMode === 'durable-object', 'PLAYER_BATTLE_SERVICE_UNAVAILABLE',
           'บริการตรวจต่อสู้ยังไม่พร้อม กรุณาลองรายการเดิมภายหลัง', 503);

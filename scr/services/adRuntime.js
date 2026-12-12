@@ -5,6 +5,7 @@ import { state } from "../core/state.js";
 import { confirmGameAction } from "../ui/dialogs.js";
 import { showToast } from "../ui/toast.js";
 import { isAdvertisementMuted, setAdvertisementMuted } from "../systems/soundSystem.js";
+import { mountRewardedOfferEntry } from "../ui/rewardedOffersUI.js";
 
 let service, configuration;
 const fighting = () => Boolean(!state.planning || state.waveStarting || state.waveCompleting || state.settlementError);
@@ -66,11 +67,23 @@ function waitingOverlay() {
 
 export function mountAdPlacement(container, placementId) {
   const ads = getService();
-  if (!container || !ads) return null;
+  if (!container) return null;
+  // Offer details stay visible while advertisements are closed, without
+  // loading an ad SDK or promising a reward that cannot yet be verified.
+  const offers = isOnlineMode() ? mountRewardedOfferEntry(container, placementId, {
+    canOpen: () => !fighting(),
+    loadBoost: async () => {
+      const playerId = online.session?.player?.id;
+      if (!playerId) return null;
+      const result = await online.request("/api/ads/boost");
+      return online.session?.player?.id === playerId ? result : null;
+    },
+  }) : null;
+  if (!ads) return offers;
   const previous = container.querySelector(`[data-ad-placement="${placementId}"]`);
   if (previous) return previous;
   const status = ads.getStatus(placementId);
-  if (!status.available) return null;
+  if (!status.available) return offers;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "btn-secondary optional-ad-button";

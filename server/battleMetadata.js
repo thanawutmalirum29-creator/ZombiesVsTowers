@@ -3,10 +3,10 @@
 // Importing this module must never initialize the combat kernel.
 import { ApiError } from './errors.js';
 import { publicBattleAvailability } from './battleReleasePolicy.js';
-export const BATTLE_RULESET_VERSION = 'survival-s2-online-alpha-2';
+export const BATTLE_RULESET_VERSION = 'survival-s2-online-alpha-3';
 export const BATTLE_MATH_VERSION = 'zvt-binary64-spatial-1';
-export const KERNEL_SNAPSHOT_VERSION = 2;
-export const KERNEL_SOURCE_HASH = 'a5de316045d638ea4b725aca61416f2fd0253ea7d72e68af7226ac525cfd7d18';
+export const KERNEL_SNAPSHOT_VERSION = 3;
+export const KERNEL_SOURCE_HASH = '0e592ec07013070b40cf13fe8c5fa33cafe923c3702b34d39e40b640c825580b';
 export const BATTLE_LIMITS = Object.freeze({ checkpointBytes: 16384, snapshotBytes: 131072,
   commandsPerCheckpoint: 32, ticksPerCheckpoint: 600, leaseMilliseconds: 86400000, kernelBytes: 262144 });
 export const BATTLE_VERIFICATION = Object.freeze({ available: false, version: BATTLE_RULESET_VERSION,

@@ -4,7 +4,7 @@ import { verifyContentRelease } from "./content-manifest.mjs";
 
 const root = new URL("../", import.meta.url);
 const output = new URL("dist/", root);
-const publicEntries = ["index.html", "assets", "scr", "sw.js", "content/manifest.json", "ads.txt", "privacy.html", "terms.html", "_headers", "404.html", ".well-known/assetlinks.json"];
+const publicEntries = ["index.html", "about.html", "assets", "scr", "sw.js", "content/manifest.json", "ads.txt", "privacy.html", "terms.html", "_headers", "404.html", ".well-known/assetlinks.json"];
 
 // The Android directory and signing material are never website assets. Audit
 // before copying so a rejected build cannot leave private files in dist/.

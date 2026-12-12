@@ -14,6 +14,8 @@ export function assertPlayerReleaseContract(config) {
     const vars = target.vars;
     assert.equal(vars.ENVIRONMENT, name, name + ': exact environment');
     assert.equal(vars.APP_ORIGIN, origin, name + ': exact origin');
+    assert.equal(vars.PAGES_ORIGIN ?? '', name === 'production' ? 'https://zvt-play-20261212.pages.dev' : '',
+      name + ': only the reviewed production Pages alias');
     assert.equal(target.d1_databases.find(binding => binding.binding === 'DB')?.database_name, database, name + ': own database');
     assert.equal(vars.PLAYER_BATTLE_CANARY_ENABLED ?? 'false', 'false', name + ': no implicit canary authorization');
     for (const key of ['PLAYER_BATTLE_CANARY_IDENTITIES', 'PLAYER_BATTLE_CANARY_START_AT', 'PLAYER_BATTLE_CANARY_END_AT'])

@@ -12,7 +12,7 @@ import { flushPlayTime } from "./core/playTime.js";
 import { initInputHandler } from "./ui/inputHandler.js";
 import { initHud, setFieldWalletMode, updateUI } from "./ui/hud.js";
 import { initWavePreviewUI, openPracticePicker, hideWavePreview, showWavePreview, showWaveRewards, showWaveDefeat } from "./ui/wavePreviewUI.js";
-import { ensurePlayerDataShape, loadPlayerData, playerData, getBattleSpeed, setBattleSpeed } from "./systems/playerData.js";
+import { ensurePlayerDataShape, loadPlayerData, playerData, getBattleSpeed, setBattleSpeed, nextBattleSpeed } from "./systems/playerData.js";
 import { createSettingsPage, openSettings } from "./ui/settingsUI.js";
 import { initSoundSystem, syncVolumes, playSFX } from "./systems/soundSystem.js";
 import { applyFullGameData, saveGame } from "./systems/saveSystem.js";
@@ -79,6 +79,7 @@ export async function init({ signal } = {}) {
     updateUI();
     refreshProfileUI();
   });
+  mountAdPlacement(document.querySelector(".base-footer"), "return_to_base");
   if (isOnlineMode()) {
     const { installAnnouncements } = await import('./ui/announcementsUI.js');
     installAnnouncements({ enabled: () => isOnlineMode() && Boolean(currentOnlinePlayer()), signal });
@@ -310,7 +311,7 @@ function initControls() {
   document.getElementById("battleSpeedBtn").onclick = () => {
     if (!state.inBattle || state.modalOpen) return;
     try {
-      if (setBattleSpeed(getBattleSpeed() === 2 ? 1 : 2)) updateUI();
+      if (setBattleSpeed(nextBattleSpeed())) updateUI();
     } catch (error) { showToast(error.message); }
   };
   document.getElementById("autoPlayBtn").onclick = () => {

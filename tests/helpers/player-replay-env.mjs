@@ -95,8 +95,8 @@ export async function localPlayerReplay({ rankingsAllowed = false } = {}) {
               if (mode === 'bad-time') proposal.nextState.campaign.total_play_time = 9999999;
               if (mode === 'bad-elapsed-span') {
                 const delta = proposal.delta;
-                delta.summary.elapsedUnits += 120;
-                delta.summary.elapsedSeconds = delta.summary.elapsedUnits / 120;
+                delta.summary.elapsedUnits += 360;
+                delta.summary.elapsedSeconds = delta.summary.elapsedUnits / 360;
                 delta.kernel.graph.nodes[delta.kernel.graph.root.ref].values.elapsedUnits = delta.summary.elapsedUnits;
                 proposal.nextState.campaign.total_play_time += 1;
               }

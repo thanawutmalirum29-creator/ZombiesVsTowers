@@ -1,5 +1,6 @@
 // src/systems/playerData.js
 import { isOnlineMode } from "../services/onlineTransport.js";
+import { rewardSpeedLimit } from "../shared/rewardedBattleEffects.js";
 export let playerData = {
   name: "Player",
   level: 1,
@@ -45,6 +46,7 @@ export let playerData = {
 // Only a campaign state application establishes the entitlement, not the
 // editable profile mirror, the UI label, or a developer-speed setting.
 let campaignSpeedLimit = 1;
+let rewardedSpeedLimit = 1;
 let campaignLoaded = false;
 export function setPlayerData(data) {
   const prevSettings = playerData.settings;
@@ -58,15 +60,33 @@ export function setPlayerData(data) {
 // Campaign identity is retained when entering a challenge. Both fields use
 // the same earned unlock and setting, never the temporary arena's prestige.
 export function maxBattleSpeed() {
-  return campaignSpeedLimit;
+  return Math.max(campaignSpeedLimit, rewardedSpeedLimit);
 }
 
 export function getBattleSpeed() {
-  return maxBattleSpeed() === 2 && playerData.settings?.gameSpeed === 2 ? 2 : 1;
+  return availableBattleSpeeds().includes(playerData.settings?.gameSpeed) ? playerData.settings.gameSpeed : 1;
+}
+
+export function availableBattleSpeeds() {
+  return [1, ...(campaignSpeedLimit === 2 ? [2] : []), ...(rewardedSpeedLimit === 3 ? [3] : [])];
+}
+
+export function nextBattleSpeed() {
+  const choices = availableBattleSpeeds();
+  return choices[(choices.indexOf(getBattleSpeed()) + 1) % choices.length];
+}
+
+/** Ephemeral display allowance from the authenticated battle snapshot. This
+ * never grants a server entitlement and is never restored from local settings. */
+export function setRewardedBattleSpeed(boost, remainingUnits = 0, mode = null) {
+  rewardedSpeedLimit = isOnlineMode() && mode === 'practice'
+    ? rewardSpeedLimit(boost, remainingUnits, campaignSpeedLimit) : 1;
+  if (playerData.settings?.gameSpeed === 3 && rewardedSpeedLimit !== 3)
+    playerData.settings.gameSpeed = campaignSpeedLimit;
 }
 
 export function setBattleSpeed(speed) {
-  if ((speed !== 1 && speed !== 2) || speed > maxBattleSpeed()) return false;
+  if (!availableBattleSpeeds().includes(speed)) return false;
   const previous = playerData.settings.gameSpeed;
   playerData.settings.gameSpeed = speed;
   try { savePlayerData(); }

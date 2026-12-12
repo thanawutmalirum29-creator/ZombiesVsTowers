@@ -7,7 +7,8 @@ import { Tower } from '../entities/Tower.js';
 import { Zombie } from '../entities/Zombie.js';
 import { Bullet, LightningBullet } from '../entities/Bullet.js';
 import { ZombieBullet, ZombieLightning } from '../entities/ZombieProjectiles.js';
-import { getBattleSpeed } from '../systems/playerData.js';
+import { getBattleSpeed, setRewardedBattleSpeed } from '../systems/playerData.js';
+import { REWARD_TIME_UNITS_PER_SECOND } from '../shared/rewardedBattleEffects.js';
 import { failWave, completeWaveOnServer, spawnWave, resetWave, refreshPlanningPreview } from '../systems/waveController.js';
 import { applyFullGameData } from '../systems/saveSystem.js';
 import { showToast } from '../ui/toast.js';
@@ -41,12 +42,20 @@ function renderCopy(value, seen = new WeakSet()) {
 function syncView() {
   if (!client?.kernel) return;
   const view = client.kernel.view(), summary = client.kernel.summary();
+  syncRewardSpeed(summary);
   const copied = renderCopy(view);
   for (const key of ['towers', 'zombies', 'bullets', 'zombieProjectiles', 'poisonPools', 'fireWalls', 'buildSlots',
     'focusedZombie', 'waveElapsed', 'waveTowerDeaths', 'zombiesTotalThisWave', 'zombiesPendingSpawn', 'waveBoss']) state[key] = copied[key];
   state.totalPlayTime = (client.battle.setup.startedPlayTime || 0) + summary.elapsedSeconds;
   state.waveTimeLeft = client.battle.setup.challengeSession?.timeLimitSeconds == null ? null
     : Math.max(0, client.battle.setup.challengeSession.timeLimitSeconds - summary.elapsedSeconds);
+}
+function syncRewardSpeed(summary = client?.kernel?.summary()) {
+  const active = client?.active && summary?.outcome === 'ongoing';
+  const boost = active ? client.battle.setup?.rewardBoost : null;
+  setRewardedBattleSpeed(boost, active ? summary.rewardBoostRemainingUnits : 0, active ? client.battle.mode : null);
+  state.rewardBoostRemainingSeconds = active ? (summary.rewardBoostRemainingUnits || 0) / REWARD_TIME_UNITS_PER_SECOND : 0;
+  state.rewardBoostOfferId = boost?.offerId || null;
 }
 function identity(z) { return z ? z.groupIndex + ':' + z.rewardOrdinal : null; }
 function present(dt) {
@@ -74,6 +83,7 @@ function presentClosedReceipt(data) {
   // device ended it. The receipt has no settlement result of its own: sync
   // only the actual latest account, never manufacture a reward or defeat.
   client.kernel = null; client.commands = []; accumulator = 0; copies = new WeakMap();
+  syncRewardSpeed();
   applyFullGameData(data.state); resetWave(); refreshPlanningPreview();
   showToast('รอบนี้สิ้นสุดแล้ว อัปเดตข้อมูลบัญชีที่เซิร์ฟเวอร์ยืนยันล่าสุดแล้ว');
   return true;
@@ -132,7 +142,7 @@ export function installOnlineBattleRuntime() {
   if (client) return;
   client = new OnlineBattleClient(online, { onError: error => {
     state.settlementError = error.message; showToast(error.message); recoveryDialog(error); updateUI();
-  }, onSnapshot: () => { copies = new WeakMap(); accumulator = 0; state.settlementError = null; } });
+  }, onSnapshot: () => { copies = new WeakMap(); accumulator = 0; state.settlementError = null; syncRewardSpeed(); } });
   const driver = {
     get active() { return isOnlineMode() && client.active; },
     get blocked() { return client.blocked; },
@@ -140,15 +150,19 @@ export function installOnlineBattleRuntime() {
       if (!client.active || client.blocked || client.inFlight || !Number.isFinite(seconds) || seconds <= 0) return 0;
       try {
         const view = client.kernel.view(), summary = client.kernel.summary();
+        syncRewardSpeed(summary);
         if (identity(state.focusedZombie) !== identity(view.focusedZombie)) {
           client.queue(state.focusedZombie ? { kind: 'focus', group: state.focusedZombie.groupIndex, ordinal: state.focusedZombie.rewardOrdinal }
             : { kind: 'clear_focus' });
         }
         if (summary.speed !== getBattleSpeed()) client.queue({ kind: 'speed', speed: getBattleSpeed() });
-        accumulator += Math.min(seconds, .1) * getBattleSpeed();
+        // Keep a real-time accumulator so an expiring 3x entitlement cannot
+        // spend the rest of this frame at its former accelerated rate.
+        accumulator += Math.min(seconds, .1);
         let advanced = 0;
-        while (accumulator + 1e-9 >= 1 / 60 && advanced < 12 && !client.inFlight) {
-          accumulator = Math.max(0, accumulator - 1 / 60); const result = client.step(); advanced++;
+        while (accumulator + 1e-9 >= 1 / (60 * getBattleSpeed()) && advanced < 18 && !client.inFlight) {
+          accumulator = Math.max(0, accumulator - 1 / (60 * getBattleSpeed())); const result = client.step(); advanced++;
+          syncRewardSpeed(result);
           if (result?.outcome !== 'ongoing') break;
         }
         syncView(); present(advanced / 60); terminal(); return advanced / 60;

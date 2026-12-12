@@ -1,6 +1,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "zombies-vs-towers",
-  "pages_build_output_dir": "./dist",
-  "compatibility_date": "2026-12-01"
+  "name": "zvt-play-20261212",
+  "pages_build_output_dir": "./dist-pages",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    "PAGES_ORIGIN": "https://zvt-play-20261212.pages.dev"
+  },
+  "services": [
+    { "binding": "GAME_SERVICE", "service": "zombiesvstowers" }
+  ],
+  "env": {
+    "preview": {
+      "vars": { "PAGES_ORIGIN": "" },
+      "services": []
+    }
+  }
 }

@@ -1,8 +1,8 @@
 {
-  "version": "online-alpha-content-10",
-  "sequence": 10,
+  "version": "online-alpha-content-11",
+  "sequence": 11,
   "appBuildMin": 5,
   "apiVersion": "online-alpha-1",
-  "rulesetVersion": "survival-s2-online-alpha-2",
-  "createdAt": "2026-12-12T06:05:03Z"
+  "rulesetVersion": "survival-s2-online-alpha-3",
+  "createdAt": "2026-12-12T07:10:00Z"
 }

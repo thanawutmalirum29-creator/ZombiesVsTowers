@@ -14,10 +14,13 @@ import { buildSpawnSchedule, LAST_SPAWN_TIME } from '../scr/systems/waveGenerato
 import { loadZombieAttackManifest, getZombieAttackClip } from '../scr/render/zombieAttacks.js';
 import { clearHealerPulses } from '../scr/systems/survival.js';
 import { advanceCombatStep } from '../scr/systems/combatStep.js';
+import { rewardBattleEffects, applyRewardTowerStats, advanceRewardClock,
+  rewardSpeedLimit, REWARD_TIME_UNITS_PER_SECOND } from '../scr/shared/rewardedBattleEffects.js';
 import { kills, emitPresentation, drainPresentation } from './battle-kernel-bridge.mjs';
 export { drainPresentation };
 
 let queue = [], spawned = 0, tick = 0, elapsedUnits = 0, speed = 1, outcome = 'ongoing';
+let rewardBoost = null, rewardBoostRemainingUnits = 0, ordinarySpeedLimit = 1;
 const prototypes = { Tower, Zombie, Bullet, LightningBullet, ZombieBullet, ZombieLightning };
 const fields = ['towers', 'zombies', 'bullets', 'zombieProjectiles', 'poisonPools', 'fireWalls', 'buildSlots',
   'focusedZombie', 'wave', 'waveElapsed', 'waveOutcome', 'waveTowerDeaths', 'totalZombiesKilled',
@@ -28,6 +31,10 @@ export async function initialize() {
   setZombieMapConfig(canvasRef.canvas);
 }
 export function start(spec) {
+  const rewardEffects = rewardBattleEffects(spec.rewardBoost, spec.mode);
+  rewardBoost = spec.rewardBoost ? { ...spec.rewardBoost } : null;
+  rewardBoostRemainingUnits = rewardEffects.remainingUnits;
+  ordinarySpeedLimit = spec.prestigeLevel >= 1 ? 2 : 1;
   // Match authoritative command validation exactly. The generator separately
   // checks this catalog fits the versioned integer exponent domain.
   for (const member of spec.team) {
@@ -53,6 +60,7 @@ export function start(spec) {
     if (member.targetMode) tower.targetMode = member.targetMode;
     if (member.targetPriority) tower.targetPriority = member.targetPriority;
     if (member.condition) restoreCondition(tower, member.condition);
+    applyRewardTowerStats(tower, rewardEffects);
     state.towers.push(tower);
   }
   const limit = spec.challengeSession?.timeLimitSeconds;
@@ -66,7 +74,12 @@ function apply(command) {
   else if (command.kind === 'target') {
     const tower = state.towers.find(t => t.slot.index === command.slot);
     if (tower) { tower.targetMode = command.mode; tower.targetPriority = command.priority; }
-  } else if (command.kind === 'speed') speed = command.speed;
+  } else if (command.kind === 'speed') {
+    if (command.speed === 3 && rewardSpeedLimit(rewardBoost, rewardBoostRemainingUnits, ordinarySpeedLimit) !== 3) {
+      const error = Error('Rewarded speed is not active'); error.code = 'BATTLE_SPEED_NOT_UNLOCKED'; error.status = 400; throw error;
+    }
+    speed = command.speed;
+  }
   else if (command.kind === 'retreat') { outcome = 'retreated'; state.waveOutcome = 'retreated'; }
 }
 export function step(ticks = 120, commands = []) {
@@ -76,8 +89,15 @@ export function step(ticks = 120, commands = []) {
     while (cursor < commands.length && commands[cursor].tick === tick + 1) apply(commands[cursor++]);
     if (outcome !== 'ongoing') break;
     const limit = state.challengeSession?.timeLimitSeconds;
-    if (limit != null && elapsedUnits >= limit * 120) { outcome = 'timeout'; state.waveOutcome = 'timeout'; break; }
-    tick++; elapsedUnits += speed === 2 ? 1 : 2;
+    if (limit != null && elapsedUnits >= limit * REWARD_TIME_UNITS_PER_SECOND) { outcome = 'timeout'; state.waveOutcome = 'timeout'; break; }
+    // Integer units represent one third of the original 1/120-second clock,
+    // so 1x/2x/3x all advance exactly without accumulating floating drift.
+    const elapsed = speed === 3 ? 2 : speed === 2 ? 3 : 6;
+    tick++; elapsedUnits += elapsed;
+    if (rewardBoost?.offerId === 'speed_x3_5m') {
+      rewardBoostRemainingUnits = advanceRewardClock(rewardBoostRemainingUnits, elapsed);
+      if (!rewardBoostRemainingUnits && speed === 3) speed = ordinarySpeedLimit;
+    }
     state.waveElapsed = tick / 60;
     while (spawned < queue.length && queue[spawned].at <= state.waveElapsed + 1e-9) {
       const { enemy: group, groupIndex, ordinal } = queue[spawned++];
@@ -95,7 +115,8 @@ export function step(ticks = 120, commands = []) {
   return summary();
 }
 export function summary() {
-  return { outcome, tick, elapsedUnits, elapsedSeconds: elapsedUnits / 120, speed, wave: state.wave,
+  return { outcome, tick, elapsedUnits, elapsedSeconds: elapsedUnits / REWARD_TIME_UNITS_PER_SECOND, speed,
+    rewardBoostRemainingUnits, wave: state.wave,
     kills: state.totalZombiesKilled, towerDeaths: state.waveTowerDeaths, spawned, total: queue.length,
     remaining: state.zombies.length, remainingHp: state.zombies.reduce((sum, z) => sum + Math.max(0, z.hp), 0),
     towers: state.towers.map(t => ({ type: t.type, hp: t.hp, progress: t.respawnProgress, assistUsed: t.rebuildAssistUsed, shots: t.shotIndex })) };
@@ -166,12 +187,12 @@ function decode(graph) {
   return visit(graph.root);
 }
 export function snapshot() {
-  return encode({ field: Object.fromEntries(fields.map(key => [key, state[key]])), spawned, tick, elapsedUnits, speed, outcome, kills });
+  return encode({ field: Object.fromEntries(fields.map(key => [key, state[key]])), spawned, tick, elapsedUnits, speed, rewardBoostRemainingUnits, outcome, kills });
 }
 export function restore(graph) {
   const saved = decode(graph);
   Object.assign(state, saved.field);
-  ({ spawned, tick, elapsedUnits, speed, outcome } = saved);
+  ({ spawned, tick, elapsedUnits, speed, rewardBoostRemainingUnits, outcome } = saved);
   kills.length = 0; kills.push(...saved.kills);
   clearHealerPulses();
 }

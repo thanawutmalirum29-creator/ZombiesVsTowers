@@ -201,14 +201,15 @@ export class Repository {
   }
 
   async exportAccount(playerId) {
-    const [player, identities, state, transactions, entitlements] = await Promise.all([
+    const [player, identities, state, transactions, entitlements, rewardedBoosts] = await Promise.all([
       this.first('SELECT id,display_name,created_at,status FROM players WHERE id=?', playerId),
       this.all('SELECT provider,subject,created_at FROM auth_identities WHERE player_id=?', playerId),
       this.state(playerId),
       this.all('SELECT id,command,result_revision,result_json,created_at FROM transactions WHERE player_id=? ORDER BY created_at DESC LIMIT 1000', playerId),
       this.all('SELECT product_id,provider,provider_transaction_id,status,granted_at FROM purchase_entitlements WHERE player_id=?', playerId),
+      this.all('SELECT id,offer_id,status,remaining_units,remaining_waves,created_at,expires_at FROM rewarded_boosts WHERE player_id=? ORDER BY created_at DESC LIMIT 100', playerId),
     ]);
-    return { format: 'zvt-account-export-v1', player, identities, ...state, state: accountExportState(state.state), transactions, entitlements,
+    return { format: 'zvt-account-export-v1', player, identities, ...state, state: accountExportState(state.state), transactions, entitlements, rewardedBoosts,
       note: 'Personal export is not an import authorization. Unclaimed battle reward rolls are omitted; earned rewards and progress are retained. Full database backups use D1 export/Time Travel.' };
   }
   async deleteAccount(auth, now) {
@@ -232,5 +233,6 @@ export class Repository {
     for (const [table, key, column, cutoff] of plans) await this.run(`DELETE FROM ${table} WHERE ${key} IN (SELECT ${key} FROM ${table} WHERE ${column}<? LIMIT 250)`, cutoff);
     await this.run('DELETE FROM analytics_daily WHERE rowid IN (SELECT rowid FROM analytics_daily WHERE day<? LIMIT 250)', dayOf(now - 90 * DAY));
     await this.run("DELETE FROM battle_sessions WHERE id IN (SELECT id FROM battle_sessions WHERE expires_at<? AND status!='active' LIMIT 100)", now - 7 * DAY);
+    await this.run("DELETE FROM rewarded_boosts WHERE id IN (SELECT id FROM rewarded_boosts WHERE expires_at<? AND status!='reserved' LIMIT 100)", now - 30 * DAY);
   }
 }

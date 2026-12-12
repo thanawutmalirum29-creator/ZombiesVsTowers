@@ -2,15 +2,16 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 
-const config = JSON.parse(readFileSync(new URL("../wrangler.pages.jsonc", import.meta.url), "utf8"));
+const config = JSON.parse(readFileSync(new URL("../pages/wrangler.jsonc", import.meta.url), "utf8"));
 const project = config.name;
-const configPath = fileURLToPath(new URL("../wrangler.pages.jsonc", import.meta.url));
-const output = fileURLToPath(new URL("../dist/", import.meta.url));
+const projectDirectory = fileURLToPath(new URL("../pages/", import.meta.url));
+const output = fileURLToPath(new URL("../dist-pages/", import.meta.url));
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
 if (!account || !token) {
   throw new Error("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Cloudflare Pages Edit) to publish.");
 }
+if (account !== "75831f8d3b9b68c374052b0e3fb15c4f") throw new Error("This Pages gateway belongs to the existing ZombiesVsTowers account only.");
 const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/pages/projects";
 const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
 const check = () => fetch(endpoint + "/" + project, { headers });
@@ -29,4 +30,7 @@ if (!info.success || info.result.production_branch !== "main") {
   throw Error("The target Pages project's production branch must be main.");
 }
 const wrangler = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
-execFileSync(process.execPath, [wrangler, "pages", "deploy", output, "--config", configPath, "--project-name", project, "--branch", "main"], { stdio:"inherit" });
+// Pages deploy does not support --config. Running inside the dedicated Pages
+// directory discovers its wrangler.jsonc and functions/, never the Worker file.
+execFileSync(process.execPath, [wrangler, "pages", "deploy", output, "--project-name", project, "--branch", "main"],
+  { cwd: projectDirectory, stdio: "inherit" });

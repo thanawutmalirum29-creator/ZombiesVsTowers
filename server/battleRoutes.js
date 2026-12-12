@@ -10,6 +10,7 @@ import { publicClientState } from './statePrivacy.js';
 import { PLAYER_CANARY_SCOPE, assertPlayerCanaryWindow, canaryClosed } from './playerBattleAccess.js';
 import { battleReleaseClosed } from './battleReleasePolicy.js';
 import { resourcePolicy } from './resourcePolicy.js';
+import { prepareRewardBoost } from './rewardedBoosts.js';
 
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(value);
 function clientState(playerId, record, now) {
@@ -87,12 +88,18 @@ async function executeBattleActionOnce(action, body, { repository: base, auth, n
   }
   let prepared;
   const context = { playerId: auth.player_id, ownerSessionId: auth.tokenHash, playerRevision: record.revision, now };
+  // Only a server-ledger read can authorize a boost. The command's options
+  // continue to reject grant/effect fields supplied by the browser.
+  if (action === 'start' && body.options?.practice === true && !record.state.challenge) {
+    const rewardBoost = await prepareRewardBoost(repository, auth.player_id, 'practice', now);
+    if (rewardBoost) context.rewardBoost = rewardBoost;
+  }
   if (action === 'start' || action === 'checkpoint') {
     const mode = config.playerReplayMode || 'direct';
     requireValue(['direct', 'durable-object'].includes(mode), 'PLAYER_REPLAY_UNAVAILABLE', 'ยังไม่ได้ตั้งค่าตัวตรวจต่อสู้', 503);
     if (mode === 'durable-object') {
       requireValue(config.environment === 'staging' && typeof clock === 'function', 'PLAYER_REPLAY_UNAVAILABLE', 'ตัวตรวจต่อสู้แยกยังไม่เปิดในสภาพแวดล้อมนี้', 503);
-      const document = await createReplayInput(action, body, record, previous, auth, now, hash);
+      const document = await createReplayInput(action, body, record, previous, auth, now, hash, context.rewardBoost);
       const reservationTime = clock();
       requireValue(Number.isSafeInteger(reservationTime) && reservationTime >= now, 'INVALID_SERVER_TIME', 'เวลาเซิร์ฟเวอร์ไม่ถูกต้อง', 503);
       await repository.reserveReplayAttempt({ auth, expectedRevision: record.revision, previous, now: reservationTime, canaryAccess, battlePolicy });

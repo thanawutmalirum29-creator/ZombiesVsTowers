@@ -44,7 +44,7 @@ test('inputs replay deterministically, speed uses real-play units, and retreat c
   const commands = [{ tick: 1, kind: 'speed', speed: 2 }, { tick: 5, kind: 'target', slot: 0, mode: 'bossFirst', priority: 'ground' },
     { tick: 40, kind: 'focus', group: 0, ordinal: 0 }, { tick: 70, kind: 'clear_focus' }];
   a.step(120, commands); b.step(60, commands.filter(c => c.tick <= 60)); b.step(60, commands.filter(c => c.tick > 60));
-  assert.deepEqual(a.snapshot(), b.snapshot()); assert.equal(a.summary().elapsedUnits, 120);
+  assert.deepEqual(a.snapshot(), b.snapshot()); assert.equal(a.summary().elapsedUnits, 360);
   a.step(1, [{ tick: 121, kind: 'retreat' }]); assert.equal(a.summary().outcome, 'retreated');
 });
 

@@ -1,6 +1,7 @@
 import { ApiError, requireValue } from './errors.js';
 import { onlyKeys } from './security.js';
 import { dayOf, activeSessionSql, activeSessionArgs } from './repository.js';
+import { publicRewardedOffers } from '../scr/shared/rewardedOfferCatalog.js';
 
 export const PLACEMENTS = ['daily_reward_bonus', 'wave_reward_bonus', 'shop_free_reward', 'return_to_base'];
 export function advertisementConfig(config, settings = {}) {
@@ -18,7 +19,8 @@ export function advertisementConfig(config, settings = {}) {
     dailyLimit: Math.min(3, Math.max(0, settings.adDailyLimit ?? 3)),
     placements: Object.fromEntries(PLACEMENTS.map(id => [id, Boolean(settings.placements?.[id]) &&
       (id === 'return_to_base' || mode === 'TEST') && mode !== 'OFF'])),
-    rewardVerificationAvailable: false, rewardedEconomyEnabled: false };
+    rewardVerificationAvailable: false, rewardedEconomyEnabled: false,
+    rewardedOffers: publicRewardedOffers() };
 }
 export async function createAdClaim(body, { config, settings, repository, auth, now }) {
   onlyKeys(body, ['placementId', 'idempotencyKey']);

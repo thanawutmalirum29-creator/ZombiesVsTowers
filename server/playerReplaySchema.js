@@ -9,6 +9,7 @@ import { ENEMY_BASE, practiceWave } from '../scr/data/waveConfig.js';
 import { canonical } from './security.js';
 import { BATTLE_LIMITS, isCurrentKernelSnapshot } from './battleMetadata.js';
 import { PLAYER_REPLAY, exact, plain, integer, finite, nonnegative, identifier, invalid, limit, digest } from './playerReplayProtocol.js';
+import { validRewardBoost, REWARD_TIME_UNITS_PER_SECOND } from '../scr/shared/rewardedBattleEffects.js';
 
 const same = (a, b) => canonical(a) === canonical(b);
 const text = value => typeof value === 'string';
@@ -153,7 +154,7 @@ export function assertKernel(kernel, summary, session) {
     if (node.type === 'AttackClip') invalid(exact(node.values, ['type', 'skin']) && text(node.values.type) && text(node.values.skin));
   }
   const saved = nodes[root.ref];
-  invalid(saved.type === 'Object' && exact(saved.values, ['field', 'spawned', 'tick', 'elapsedUnits', 'speed', 'outcome', 'kills']));
+  invalid(saved.type === 'Object' && exact(saved.values, ['field', 'spawned', 'tick', 'elapsedUnits', 'speed', 'rewardBoostRemainingUnits', 'outcome', 'kills']));
   const raw = saved.values;
   invalid(ref(raw.field) && nodes[raw.field.ref].type === 'Object' && exact(nodes[raw.field.ref].values, fieldKeys)
     && ref(raw.kills) && nodes[raw.kills.ref].type === 'Array');
@@ -171,7 +172,7 @@ export function assertKernel(kernel, summary, session) {
     for (const [stored, shown] of [['type', 'type'], ['hp', 'hp'], ['respawnProgress', 'progress'], ['rebuildAssistUsed', 'assistUsed'], ['shotIndex', 'shots']])
       invalid(Object.is(scalar(tower[stored]), visible[shown]));
   });
-  for (const key of ['tick', 'elapsedUnits', 'speed', 'outcome', 'spawned']) invalid(raw[key] === summary[key]);
+  for (const key of ['tick', 'elapsedUnits', 'speed', 'rewardBoostRemainingUnits', 'outcome', 'spawned']) invalid(raw[key] === summary[key]);
   const kills = nodes[raw.kills.ref].values, unique = new Set();
   invalid(kills.length === session.rewardCursor && kills.length === summary.kills);
   for (const entry of kills) {
@@ -183,9 +184,10 @@ export function assertKernel(kernel, summary, session) {
   }
 }
 function assertSummary(summary) {
-  invalid(exact(summary, ['outcome', 'tick', 'elapsedUnits', 'elapsedSeconds', 'speed', 'wave', 'kills', 'towerDeaths',
+  invalid(exact(summary, ['outcome', 'tick', 'elapsedUnits', 'elapsedSeconds', 'speed', 'rewardBoostRemainingUnits', 'wave', 'kills', 'towerDeaths',
     'spawned', 'total', 'remaining', 'remainingHp', 'towers']) && outcomes.includes(summary.outcome)
-    && [1, 2].includes(summary.speed) && summary.elapsedSeconds === summary.elapsedUnits / 120
+    && [1, 2, 3].includes(summary.speed) && summary.elapsedSeconds === summary.elapsedUnits / REWARD_TIME_UNITS_PER_SECOND
+    && integer(summary.rewardBoostRemainingUnits, 0, 108000)
     && nonnegative(summary.remainingHp) && array(summary.towers, tower => exact(tower, ['type', 'hp', 'progress', 'assistUsed', 'shots'])
       && towerId(tower.type) && finite(tower.hp) && nonnegative(tower.progress) && nonnegative(tower.assistUsed) && integer(tower.shots, -1), 10));
   for (const key of ['tick', 'elapsedUnits', 'wave', 'kills', 'towerDeaths', 'spawned', 'total', 'remaining']) invalid(integer(summary[key]));
@@ -193,7 +195,9 @@ function assertSummary(summary) {
     && (summary.outcome !== 'clear' || summary.kills === summary.total));
 }
 function validSetup(value) {
-  return exact(value, ['wave', 'encounterId', 'enemies', 'startedPlayTime', 'team', 'skins', 'zombieSkins', 'prestigeLevel', 'challengeSession', 'teamGeneration'])
+  return exact(value, ['mode', 'wave', 'encounterId', 'enemies', 'startedPlayTime', 'team', 'skins', 'zombieSkins', 'prestigeLevel', 'challengeSession', 'teamGeneration'], ['rewardBoost'])
+    && ['campaign', 'practice', 'challenge'].includes(value.mode)
+    && (value.rewardBoost === undefined || (value.mode === 'practice' && value.challengeSession === null && validRewardBoost(value.rewardBoost)))
     && integer(value.wave, 1) && text(value.encounterId) && array(value.enemies, group => validGroup(group), 128)
     && nonnegative(value.startedPlayTime) && validTowers(value.team, true) && map(value.skins, text, towerId)
     && map(value.zombieSkins, text) && integer(value.prestigeLevel) && integer(value.teamGeneration) && validChallenge(value.challengeSession);
@@ -215,6 +219,12 @@ export function assertSession(session, input, completed = false) {
   // Leave room for the real 43-character owner hash and post-commit revision.
   limit({ ...session, ownerSessionId: 'x'.repeat(43), playerRevision: input.playerRevision + 1 }, PLAYER_REPLAY.sessionBytes);
   assertSummary(session.summary); assertKernel(session.kernel, session.summary, session);
+  const boost = session.snapshot.rewardBoost;
+  invalid(session.snapshot.mode === session.mode
+    && session.summary.rewardBoostRemainingUnits === (boost?.offerId === 'speed_x3_5m'
+      ? Math.max(0, boost.remainingUnits - session.summary.elapsedUnits) : 0)
+    && (session.summary.speed !== 3 || (session.mode === 'practice' && boost?.offerId === 'speed_x3_5m'
+      && session.summary.rewardBoostRemainingUnits > 0)));
   invalid(session.summary.tick === session.checkpoint.tick && session.summary.wave === session.snapshot.wave
     && session.summary.total === session.snapshot.enemies.reduce((sum, group) => sum + group.count, 0)
     && (session.status === 'active') === (session.summary.outcome === 'ongoing')
@@ -289,7 +299,7 @@ function unchanged(row, before, input, activeRow, session, result) {
   if (input.action === 'checkpoint' && activeRow) {
     // Preserve the exact production operation order; never normalize floats
     // or accept a wall/play-time jump merely because the shape is numeric.
-    const elapsed = Math.max(0, session.snapshot.startedPlayTime + session.summary.elapsedUnits / 120 - before.total_play_time);
+    const elapsed = Math.max(0, session.snapshot.startedPlayTime + session.summary.elapsedUnits / REWARD_TIME_UNITS_PER_SECOND - before.total_play_time);
     const ticks = session.summary.tick - input.session.summary.tick;
     invalid(Number.isFinite(elapsed) && elapsed <= ticks / 60 + 0.000001);
     // A transport batch contains at most five unchanged economy-adapter calls.
@@ -333,6 +343,7 @@ export async function assertPrepared(prepared, input) {
       && same(session.snapshot.team, row.placed_towers.map(tower => ({ ...tower, research: row.tower_research[tower.type.replace(/_evo1$/, '')] || 0 })))
       && same(session.snapshot.skins, row.skins.equipped) && same(session.snapshot.zombieSkins, row.zombie_skin.equipped)
       && same(session.snapshot.challengeSession, row.challenge_session));
+    invalid(same(session.snapshot.rewardBoost ?? null, input.rewardBoost ?? null));
     invalid(session.snapshotHash === await digest(JSON.parse(canonical(session.snapshot))));
   } else {
     const previous = input.session, command = input.checkpoint;
@@ -350,7 +361,8 @@ export async function assertPrepared(prepared, input) {
     }
     const ticks = session.summary.tick - previous.summary.tick;
     const elapsedUnits = session.summary.elapsedUnits - previous.summary.elapsedUnits;
-    invalid(elapsedUnits >= ticks && elapsedUnits <= ticks * 2
+    const minimumUnits = previous.snapshot.rewardBoost?.offerId === 'speed_x3_5m' ? 2 : 3;
+    invalid(elapsedUnits >= ticks * minimumUnits && elapsedUnits <= ticks * 6
       && session.summary.kills >= previous.summary.kills && session.rewardCursor >= previous.rewardCursor);
   }
   assertResult(prepared.result, session, input);
