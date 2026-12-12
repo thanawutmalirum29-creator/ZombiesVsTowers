@@ -73,6 +73,25 @@ test("the full download offer fits one screen and shows sizes without file count
   await info.locator("summary").click();
   await expect(page.locator("#contentStorage")).toBeHidden();
   await expect(page.locator("#contentDownload")).toBeInViewport();
+  await page.setViewportSize({ width: 568, height: 320 });
+  const panel = await page.locator(".content-loader-panel").boundingBox();
+  const cover = await page.locator(".content-loader-cover img").boundingBox();
+  const button = await page.locator("#contentDownload").boundingBox();
+  const summary = await info.locator("summary").boundingBox();
+  expect(cover.x + cover.width).toBeLessThanOrEqual(button.x);
+  expect(summary.y + summary.height).toBeLessThanOrEqual(panel.y + panel.height);
+});
+
+test("a missing festival cover falls back to the original without blocking the update", async ({ page, onlineApi }) => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(route => json(route, status));
+  await page.route("**/assets/content-loader/festivals/songkran.webp", route => route.fulfill({ status: 404, body: "" }));
+  await page.goto(backend.origin + "/?theme=songkran");
+  await expect(page.locator("#contentDownload")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#contentGate")).toHaveAttribute("data-festival", "default");
+  const cover = page.locator(".content-loader-cover img");
+  await expect(cover).toHaveAttribute("src", "/assets/content-loader/outpost-strip.webp");
+  await cover.evaluate(img => img.decode());
 });
 
 test("unavailable public startup keeps the game covered and preserves the old local save", async ({ page }) => {

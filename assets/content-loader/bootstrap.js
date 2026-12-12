@@ -19,6 +19,16 @@ const development = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostna
 const startup = new AbortController();
 const synchronizers = new Set();
 const gate = document.getElementById("contentGate");
+// Only the classic artwork is guaranteed to be in the offline shell.
+const cover = gate.querySelector(".content-loader-cover img");
+if (cover && gate.dataset.festival !== "default") {
+  const useClassicCover = () => {
+    gate.dataset.festival = "default";
+    cover.src = "/assets/content-loader/outpost-strip.webp";
+  };
+  if (cover.complete && !cover.naturalWidth) useClassicCover();
+  else cover.addEventListener("error", useClassicCover, { once: true });
+}
 const shell = document.getElementById("appShell");
 const info = document.getElementById("contentInfo");
 const transfer = document.getElementById("contentTransfer");

@@ -22,6 +22,35 @@ test("the game link has a public preview card before JavaScript starts", async (
   await expect(page.locator("img")).toHaveJSProperty("naturalHeight", Number(meta["og:image:height"]));
 });
 
+test("festival links show just the chosen cover and a matching full-size social card before startup", async ({ page }) => {
+  await page.route("**/assets/content-loader/bootstrap.js", route => route.fulfill({ contentType: "text/javascript", body: "" }));
+  const requested = new Set();
+  page.on("request", req => {
+    const path = new URL(req.url()).pathname;
+    if (path.startsWith("/assets/content-loader/") && req.resourceType() === "image") requested.add(path);
+  });
+  for (const theme of ["christmas", "songkran", "loy-krathong", "lunar-new-year", "halloween"]) {
+    requested.clear();
+    const artwork = "/assets/content-loader/festivals/" + theme;
+    await page.goto("/?theme=" + theme);
+    await expect(page.locator("#contentGate")).toHaveAttribute("data-festival", theme);
+    const cover = page.locator(".content-loader-cover img");
+    await expect(cover).toBeInViewport();
+    await expect(cover).toHaveJSProperty("naturalWidth", 720);
+    await expect(cover).toHaveJSProperty("naturalHeight", 378);
+    expect([...requested]).toEqual([artwork + ".webp"]);
+    const card = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(card).toBe(CANONICAL_ORIGIN + artwork + ".jpg");
+    const size = await page.evaluate(async url => {
+      const img = new Image();
+      img.src = new URL(url).pathname;
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }, card);
+    expect(size).toEqual([1200, 630]);
+  }
+});
+
 test("the base profile fits the tablet browser while its toolbars resize and the device rotates", async ({ page, browserName, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 740 });

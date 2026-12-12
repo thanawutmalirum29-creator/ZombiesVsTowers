@@ -124,7 +124,7 @@ test('gateway rejects previews, cross-site writes and malformed routes before in
   assert.equal((await onRequest({ request: request(), env: { PAGES_ORIGIN: PAGES } })).status, 503);
 });
 
-test('Git Pages and explicit CLI deployment use the same no-database gateway and API-only routes', async () => {
+test('Git and CLI Pages use the same no-database gateway and only route the homepage and API through Functions', async () => {
   assert.equal(gitGateway, onRequest);
   const cli = JSON.parse(await readFile(new URL('../wrangler.pages.jsonc', import.meta.url), 'utf8'));
   const git = JSON.parse(await readFile(new URL('../pages/wrangler.jsonc', import.meta.url), 'utf8'));
@@ -141,7 +141,9 @@ test('Git Pages and explicit CLI deployment use the same no-database gateway and
     assert.equal(config.env.preview.vars.PAGES_ORIGIN, ''); assert.deepEqual(config.env.preview.services, []);
   }
   const build = await readFile(new URL('../scripts/build-pages.mjs', import.meta.url), 'utf8');
-  assert.match(build, /include: \['\/api\/\*'\]/);
+  assert.match(build, /include: \['\/', '\/api\/\*'\]/);
+  const worker = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.deepEqual(worker.assets.run_worker_first, ['/', '/api/*', '/admin', '/admin/*']);
   assert.match(build, /import '\.\/build\.mjs'/, 'same signature/public-asset audit must run for Pages');
   const trust = await readFile(new URL('../assets/content-loader/trust.js', import.meta.url), 'utf8');
   assert.ok(trust.includes(PAGES)); assert.ok(trust.includes(ORIGINAL));

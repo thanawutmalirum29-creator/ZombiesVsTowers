@@ -5,6 +5,7 @@ import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_BUILD, API_VERSION, RULESET_VERSION, MANIFEST_URL } from "../assets/content-loader/trust.js";
 import { CONTENT_VERSION } from "../server/contentVersion.generated.js";
+import { renderGamePage } from "../server/festivalPage.js";
 
 const root = fileURLToPath(new URL(process.env.SERVE_DIST === "1" ? "../dist/" : "../", import.meta.url));
 const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".css":"text/css; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg", ".svg":"image/svg+xml", ".webp":"image/webp", ".flac":"audio/flac", ".woff":"font/woff", ".txt":"text/plain; charset=utf-8" };
@@ -31,12 +32,12 @@ createServer(async (req, res) => {
     if (!info.isFile()) throw Error();
     // Local gameplay fixtures deliberately opt into the local adapter. This
     // marker is never written to index.html or the published build output.
-    // The local HTTP fixture explicitly requests the unchanged published shell
-    // so service-worker caching/signature tests exercise production bytes.
-    if (relative === "index.html" && process.env.ZVT_LOCAL_DEVELOPMENT === "1"
-        && req.headers["x-zvt-published-assets"] !== "1") {
-      const html = (await readFile(file, "utf8")).replace(/<html\b/, '<html data-zvt-development="true"');
-      res.writeHead(200, { "Content-Type": types[".html"], "Cache-Control": "no-store", "Content-Length": Buffer.byteLength(html) });
+    // The published shell must stay eligible for the service worker's offline cache.
+    if (relative === "index.html") {
+      let html = renderGamePage(await readFile(file, "utf8"), new URL(req.url, "http://localhost"));
+      const dev = process.env.ZVT_LOCAL_DEVELOPMENT === "1" && req.headers["x-zvt-published-assets"] !== "1";
+      if (dev) html = html.replace(/<html\b/, '<html data-zvt-development="true"');
+      res.writeHead(200, { "Content-Type": types[".html"], "Cache-Control": dev ? "no-store" : "no-cache", "Content-Length": Buffer.byteLength(html) });
       return res.end(req.method === "HEAD" ? undefined : html);
     }
     const headers = { "Content-Type": types[extname(file)] || "application/octet-stream", "Cache-Control": "no-cache",

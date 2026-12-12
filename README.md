@@ -112,7 +112,9 @@ Workflow **Game checks** ทำงานเมื่อเปิดหรือ�
 - `CLOUDFLARE_API_TOKEN` ใน Actions secrets ให้สิทธิ์ **Account → Cloudflare Pages → Edit** สำหรับบัญชีเป้าหมาย
 - `CLOUDFLARE_ACCOUNT_ID` ใน Actions secrets หรือ variables
 
-โปรเจกต์ Pages `zvt-play-20261212` ใช้ `https://zvt-play-20261212.pages.dev` เป็น URL เพิ่มเติมของเกมเดียวกัน `npm run build:pages` ตรวจลายเซ็นและชุดไฟล์สาธารณะเหมือน Workers แล้วสร้าง `pages/dist-pages/` แยกจาก `dist/` โดยเพิ่ม `_routes.json` ให้เฉพาะ `/api/*` เข้า Pages Functions รูป เสียง JavaScript และ `/ads.txt` จึงเสิร์ฟเป็นไฟล์สแตติก
+โปรเจกต์ Pages `zvt-play-20261212` ใช้ `https://zvt-play-20261212.pages.dev` เป็น URL เพิ่มเติมของเกมเดียวกัน `npm run build:pages` ตรวจลายเซ็นและชุดไฟล์สาธารณะเหมือน Workers แล้วสร้าง `pages/dist-pages/` แยกจาก `dist/` โดยเพิ่ม `_routes.json` ให้เฉพาะ `/` และ `/api/*` เข้า Pages Functions รูป เสียง JavaScript และ `/ads.txt` จึงเสิร์ฟเป็นไฟล์สแตติก
+
+หน้าแรกใช้ปฏิทินเวลาไทยใน `server/festivalPage.js` เลือกภาพหน้าอัปเดตและภาพแชร์ให้ตรงกันตั้งแต่ HTML แรก หากต้องการแชร์ธีมเฉพาะตลอดปี ให้เติม `?theme=christmas`, `?theme=lunar-new-year`, `?theme=songkran`, `?theme=halloween`, `?theme=loy-krathong` หรือ `?theme=default` สำหรับภาพปกติ ลิงก์เหล่านี้ไม่เปลี่ยนแผนที่ที่เลือกไว้ในเกม
 
 Pages Git integration ใช้ Root directory `pages`, Build command `npm --prefix .. ci && npm --prefix .. run build:pages`, Output directory `dist-pages` และ Node `24.24.0` ไฟล์ผลลัพธ์ต้องอยู่ภายใน root ของโปรเจกต์ Pages: อย่าใช้ `../dist-pages` เพราะ Cloudflare ปฏิเสธไดเรกทอรีผลลัพธ์นอก root การตั้งค่า `pages/wrangler.jsonc` ผูก `GAME_SERVICE` กับ Worker `zombiesvstowers` เดิม ไม่มี D1 หรือ Durable Object ชุดใหม่ คำขอ API รักษา URL, Origin, cookie และ CSRF header ไว้ทั้งชุด และไม่มีการส่งผ่านเครือข่ายสาธารณะสำรอง Preview ไม่มี Service Binding และไม่สามารถใช้บัญชี Production ผ่าน hostname อื่นได้
 
