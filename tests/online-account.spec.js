@@ -71,7 +71,7 @@ test("online welcome requires an explicit choice and can open legacy play on a n
   expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBe("legacy");
 });
 
-test("a remembered online account fails closed during an outage until legacy is explicitly chosen", async ({ page }) => {
+test("a remembered online account remains online during an outage and offers a retry", async ({ page }) => {
   const original = JSON.stringify({ money: 777, diamonds: 3, name: "Original" });
   await page.addInitScript(raw => {
     if (!localStorage.getItem("tvz_play_mode")) localStorage.setItem("tvz_play_mode", "online");
@@ -83,9 +83,12 @@ test("a remembered online account fails closed during an outage until legacy is 
   await expect(page.locator("#contentGate")).toContainText("Online Alpha ยังไม่พร้อมให้บริการ");
   await expect(page.locator("#deployBtn")).toBeDisabled();
   expect(await page.evaluate(() => localStorage.getItem("tvz_local_player"))).toBe(original);
-  await page.locator("#contentLegacy").click();
-  await expect(page.locator("#deployBtn")).toBeEnabled();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tvz_local_player")).money)).toBe(777);
+  await expect(page.locator("#contentLegacy")).toHaveCount(0);
+  await page.locator("#contentRetry").click();
+  await expect(page.locator("#contentGate")).toContainText("Online Alpha ยังไม่พร้อมให้บริการ");
+  await expect(page.locator("#appShell")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("tvz_play_mode"))).toBe("online");
+  expect(await page.evaluate(() => localStorage.getItem("tvz_local_player"))).toBe(original);
 });
 
 test("signed-in play uses server state, keeps legacy bytes intact, and sends versioned name changes", async ({ page, onlineApi }) => {
@@ -638,4 +641,43 @@ test("account actions re-enable after delayed network success and failure", asyn
   }
   expect(count).toBe(2);
   expect(errors).toEqual([]);
+});
+
+test("refresh keeps the lobby covered through account lookup and login artwork decoding", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.exposedLobby = false;
+    function observeFrame() {
+      const shell = document.getElementById("appShell");
+      if (shell && getComputedStyle(shell).visibility !== "hidden") window.exposedLobby = true;
+      requestAnimationFrame(observeFrame);
+    }
+    requestAnimationFrame(observeFrame);
+  });
+  await page.route("**/api/config", route => json(route, config));
+  await page.goto("/");
+  await expect(page.locator("#accountPage")).toBeVisible();
+
+  let releaseConfig, releaseArt;
+  const slowConfig = new Promise(resolve => { releaseConfig = resolve; });
+  const slowArt = new Promise(resolve => { releaseArt = resolve; });
+  await page.route("**/api/config", async route => { await slowConfig; await json(route, config); });
+  await page.route("**/assets/art/login-outpost.webp", async route => { await slowArt; await route.continue(); });
+  try {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const gate = page.locator("#contentGate");
+    await expect(gate).toHaveAttribute("data-phase", "account");
+    await expect(gate).toBeVisible();
+    await expect(page.locator("#appShell")).toBeHidden();
+    releaseConfig();
+    await expect(page.locator("#accountPage")).toBeAttached();
+    await expect(page.locator("#accountPage")).toBeHidden();
+    await expect(gate).toBeVisible();
+    releaseArt();
+    await expect(page.locator("#accountPage")).toBeVisible();
+    await expect(gate).toBeHidden();
+    await expect(page.locator("#appShell")).toBeHidden();
+    expect(await page.evaluate(() => window.exposedLobby)).toBe(false);
+  } finally {
+    releaseConfig(); releaseArt();
+  }
 });

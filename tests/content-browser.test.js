@@ -22,7 +22,7 @@ test('real browser installs with canonical HTML redirects and never caches accou
   assert.equal(item.requests.filter(row => row.query.startsWith('?__zvt_content=')).length, priorDownloads);
 });
 
-test('offline Online startup is blocked while an explicit Legacy choice uses complete cached files', { timeout: 60000 }, async t => {
+test('offline Online startup stays blocked until an online retry, even with complete cached files', { timeout: 60000 }, async t => {
   const item = await browserFixture(t); await item.open(); await item.install();
   await item.page.evaluate(() => localStorage.setItem('tvz_play_mode', 'online'));
   await item.context.setOffline(true); await item.page.reload();
@@ -30,10 +30,12 @@ test('offline Online startup is blocked while an explicit Legacy choice uses com
   assert.equal(await item.page.locator('#deployBtn').isDisabled(), true);
   assert.equal(await item.page.getAttribute('html', 'data-game-ready'), null);
   assert.match(await item.page.locator('#contentMessage').innerText(), /เชื่อมต่อเซิร์ฟเวอร์จริง/);
-  await item.page.locator('#contentLegacy').click();
+  assert.equal(await item.page.locator('#contentLegacy').count(), 0);
+  await item.context.setOffline(false);
+  await item.page.locator('#contentRetry').click();
   await item.page.waitForFunction(() => document.documentElement.dataset.gameReady === '1');
-  assert.equal(await item.page.evaluate(() => localStorage.getItem('tvz_play_mode')), 'legacy');
-  assert.equal(await item.page.evaluate(() => window.zvtContent.managed), false);
+  assert.equal(await item.page.evaluate(() => localStorage.getItem('tvz_play_mode')), 'online');
+  assert.equal(await item.page.evaluate(() => window.zvtContent.managed), true);
 });
 
 test('reconnect stays paused until both account and battle synchronizers complete', { timeout: 60000 }, async t => {
@@ -58,6 +60,10 @@ test('reconnect stays paused until both account and battle synchronizers complet
     await item.page.locator('#contentRetry').click();
   }
   await item.page.waitForFunction(() => Boolean(window.finishAccount));
+  assert.equal(await item.page.getAttribute('#contentGate', 'data-phase'), 'reconnect');
+  assert.equal(await item.page.locator('#contentGate button:visible').count(), 0);
+  assert.equal(await item.page.locator('#contentProgress:indeterminate').isVisible(), true);
+  assert.equal(await item.page.locator('#appShell').evaluate(el => el.inert), true);
   assert.equal(await item.page.locator('#contentGate').isVisible(), true);
   assert.equal(await item.page.evaluate(() => window.readyCount), 0);
   await item.page.evaluate(() => window.finishAccount()); await item.page.waitForFunction(() => Boolean(window.finishBattle));
@@ -65,6 +71,25 @@ test('reconnect stays paused until both account and battle synchronizers complet
   await item.page.evaluate(() => window.finishBattle()); await item.page.waitForFunction(() => document.getElementById('contentGate').hidden);
   assert.deepEqual(await item.page.evaluate(() => window.recoveryOrder), ['account', 'battle']);
   assert.equal(await item.page.evaluate(() => window.readyCount), 1);
+});
+
+test('a completed reconnect cannot uncover a game still initializing', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t);
+  await item.setContent(1, { waitForInit: true });
+  await item.open();
+  await item.page.evaluate(() => {
+    window.fixtureInit = new Promise(resolve => { window.finishFixtureInit = resolve; });
+    window.addEventListener('zvt:content-network-ready', () => { window.reconnectedDuringInit = true; });
+  });
+  await item.page.locator('#contentDownload').click();
+  await item.page.waitForFunction(() => document.getElementById('contentGate').dataset.phase === 'account');
+  await item.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await item.page.waitForFunction(() => window.reconnectedDuringInit);
+  assert.equal(await item.page.locator('#contentGate').isVisible(), true);
+  assert.equal(await item.page.locator('#appShell').isVisible(), false);
+  await item.page.evaluate(() => window.finishFixtureInit());
+  await item.page.waitForFunction(() => document.getElementById('contentGate').hidden);
+  assert.equal(await item.page.locator('#appShell').isVisible(), true);
 });
 
 test('a restored Online document reloads and rechecks live health before allowing play', { timeout: 60000 }, async t => {
@@ -112,7 +137,13 @@ test('failed updates preserve the old active version and failed signed startup r
   await item.page.waitForFunction(() => document.getElementById('contentMessage').textContent.includes('คืนชุด'));
   const state = await item.state(); assert.equal(state.active, original); assert.equal(state.highestSequence, 2);
   assert.equal(state.previous, item.release.id);
-  await item.page.locator('#contentLegacy').click(); await item.page.waitForFunction(() => document.documentElement.dataset.gameReady === '1');
+  assert.equal(await item.page.locator('#contentLegacy').count(), 0);
+  assert.equal(await item.page.locator('#contentGate').isVisible(), true);
+  await item.setContent(3);
+  await item.page.locator('#contentRetry').click();
+  await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);
+  await item.install();
+  assert.equal(await item.page.getAttribute('html', 'data-game-ready'), '3');
 });
 
 test('an interrupted large download persists in actual IDB and resumes with an HTTP Range request', { timeout: 60000 }, async t => {
