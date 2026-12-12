@@ -87,8 +87,8 @@ function showLaunch() {
 }
 function details(status, release = activeRelease) {
   detail.textContent = [
-    `ตัวเปิดเว็บ ${APP_VERSION} / build ${APP_BUILD}`,
-    native.platform === "android" && (native.versionCode ? `แอป Android รายงานรุ่น ${native.versionCode}` : "ตรวจรุ่น Android ที่ติดตั้งไม่ได้"),
+    `เว็บ ${APP_VERSION} (build ${APP_BUILD})`,
+    native.platform === "android" && (native.versionCode ? `Android ${native.versionCode}` : "ไม่ทราบรุ่น Android"),
     status?.apiVersion && `API ${status.apiVersion}`,
     (release?.manifest.version || status?.contentVersion) && `เนื้อหา ${release?.manifest.version || status.contentVersion}`,
     status?.rulesetVersion && `กติกา ${status.rulesetVersion}`,
@@ -103,7 +103,7 @@ function progressText(event) {
     progress.max = event.plan.downloadBytes;
     progress.value = Math.min(event.receivedBytes, progress.max);
     percent.textContent = Math.floor(100 * progress.value / progress.max) + "%";
-    transfer.textContent = `${contentBytes(progress.value)} / ${contentBytes(progress.max)} · ${event.completedFiles}/${event.plan.missing.length} ไฟล์`;
+    transfer.textContent = `${contentBytes(progress.value)} / ${contentBytes(progress.max)}`;
   } else if (event.phase === "verifying") {
     showGate("verify", "กำลังตรวจไฟล์เกม", "กำลังตรวจความครบถ้วนของชุดข้อมูลก่อนเปิดใช้งาน");
   } else if (event.phase === "complete") {
@@ -327,27 +327,25 @@ async function prepare() {
       return;
     }
     const estimate = await store.estimate();
-    const offer = plan.resumedBytes
-      ? `ดาวน์โหลดต่อจาก ${contentBytes(plan.resumedBytes)} เหลืออีก ${contentBytes(plan.downloadBytes)}`
-      : `ดาวน์โหลดเพิ่ม ${contentBytes(plan.downloadBytes)} เพื่อเตรียมแผนที่ ป้อม และซอมบี้สำหรับเล่น`;
-    showGate("offer", "อัปเดตข้อมูลภายในเกม", offer + (plan.downloadBytes >= 20 * 1024 * 1024 ? " · ชุดนี้มีขนาดใหญ่ เลือกใช้ Wi-Fi ได้ก่อนดาวน์โหลด" : ""));
+    const offer = `${plan.resumedBytes ? "ดาวน์โหลดต่ออีก" : "ดาวน์โหลดเพิ่ม"} ${contentBytes(plan.downloadBytes)}`;
+    showGate("offer", "อัปเดตข้อมูลเกม", offer + (plan.downloadBytes >= 20 * 1024 * 1024 ? " · แนะนำให้ใช้ Wi-Fi" : ""));
     const names = { audio: "เสียง", fonts: "แบบอักษร", runtime: "ระบบเกม", styles: "หน้าตาเกม",
       "tower-art": "ภาพป้อม", "world-art": "แผนที่และอุปกรณ์", "zombie-art": "ภาพซอมบี้" };
-    const missingHashes = new Set(plan.missing.map(file => file.sha256));
     packList.replaceChildren();
     for (const pack of candidate.manifest.packs) {
-      const missing = pack.files.filter(file => missingHashes.has(file.sha256));
+      const remaining = pack.files.reduce((bytes, file) => bytes + (plan.remainingByUrl.get(file.url) || 0), 0);
       const row = document.createElement("li");
       const label = document.createElement("span"), size = document.createElement("span");
       label.textContent = names[pack.id] || pack.id;
-      size.textContent = missing.length ? `${missing.length} ไฟล์ · ${contentBytes(missing.reduce((bytes, file) => bytes + file.bytes, 0))}` : "พร้อมแล้ว";
+      size.textContent = remaining ? contentBytes(remaining) : "พร้อมแล้ว";
       row.append(label, size); packList.append(row);
     }
     details(status, candidate);
-    detail.textContent += ` · ใช้ไฟล์เดิม ${plan.reusedFiles}/${plan.totalFiles} ไฟล์`
-      + (plan.resumedBytes ? ` · ดาวน์โหลดต่อจาก ${contentBytes(plan.resumedBytes)}` : "")
-      + (Number.isFinite(estimate.quota) ? ` · พื้นที่ว่างประมาณ ${contentBytes(Math.max(0, estimate.quota - (estimate.usage || 0)))}` : "");
-    download.textContent = `ดาวน์โหลด ${contentBytes(plan.downloadBytes)}`;
+    if (Number.isFinite(estimate.quota)) {
+      const free = Math.max(0, estimate.quota - (estimate.usage || 0));
+      detail.textContent += ` · ว่างประมาณ ${free >= 1024 ** 3 ? (free / 1024 ** 3).toFixed(1) + " GB" : contentBytes(free)}`;
+    }
+    download.querySelector("span").textContent = plan.resumedBytes ? "ดาวน์โหลดต่อ" : "เริ่มดาวน์โหลด";
     download.hidden = info.hidden = packList.hidden = cleanup.hidden = false;
     persist.hidden = !navigator.storage?.persist;
   } catch (error) { await showFailure(error); }
@@ -383,21 +381,21 @@ cleanup.addEventListener("click", async () => {
   if (busy) return;
   cleanup.disabled = true;
   try {
-    await workerReady(); const result = await workerMessage("ZVT_CONTENT_CLEANUP");
-    storageResult.textContent = `ล้างไฟล์เก่าที่ไม่ได้ใช้ ${result.removedBlobs} ไฟล์แล้ว ชุดปัจจุบัน ชุดก่อนหน้า และข้อมูลผู้เล่นยังเก็บอยู่`;
+    await workerReady(); await workerMessage("ZVT_CONTENT_CLEANUP");
+    storageResult.textContent = "ล้างไฟล์เก่าที่ไม่ได้ใช้แล้ว ข้อมูลผู้เล่นยังอยู่ครบ";
   } catch (error) { storageResult.textContent = error.message; }
   finally { cleanup.disabled = false; }
 });
 persist.addEventListener("click", async () => {
   persist.disabled = true;
-  try { storageResult.textContent = await navigator.storage.persist() ? "เบราว์เซอร์อนุญาตให้เก็บชุดเนื้อหาต่อเนื่องแล้ว" : "เบราว์เซอร์ยังอาจคืนพื้นที่เมื่อจำเป็น เกมจะตรวจและดาวน์โหลดไฟล์ที่หายใหม่"; }
+  try { storageResult.textContent = await navigator.storage.persist() ? "เบราว์เซอร์อนุญาตให้เก็บไฟล์เกมแล้ว" : "เบราว์เซอร์อาจลบไฟล์เมื่อพื้นที่เต็ม เกมจะโหลดไฟล์ที่ขาดให้ใหม่"; }
   catch (error) { storageResult.textContent = error.message; }
   finally { persist.disabled = false; }
 });
 gate.addEventListener("keydown", event => {
   if (event.key !== "Tab" || !gate.getClientRects().length) return;
   event.stopPropagation();
-  const controls = [...gate.querySelectorAll("button:not(:disabled),summary")].filter(el => el.getClientRects().length);
+  const controls = [...gate.querySelectorAll("button:not(:disabled),summary,a[href]")].filter(el => el.getClientRects().length);
   const first = controls[0], last = controls.at(-1);
   if (!first || (event.shiftKey && (document.activeElement === first || !controls.includes(document.activeElement)))) {
     event.preventDefault(); (last || gate).focus();

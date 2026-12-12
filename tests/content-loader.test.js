@@ -182,7 +182,9 @@ test('valid 206 resume appends partial bytes and verifies the complete signed ha
     return new Response(all.slice(4), { status: 206, headers: { 'Content-Range': 'bytes 4-8/9', ETag: '"unit-1"', 'Accept-Ranges': 'bytes' } });
   } });
   await store.savePartial(file, { blob: new Blob([all.slice(0, 4)]), received: 4, ranges: true, etag: '"unit-1"' });
-  assert.equal((await updater.plan(fixture.release)).downloadBytes, 5);
+  const plan = await updater.plan(fixture.release);
+  assert.equal(plan.downloadBytes, 5);
+  assert.equal(plan.remainingByUrl.get(file.url), 5);
   await updater.download(file); assert.deepEqual(await store.readBlob(file), all); assert.equal(await store.partial(file), null);
 });
 

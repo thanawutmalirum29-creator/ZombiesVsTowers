@@ -7,7 +7,7 @@ import { APP_BUILD, API_VERSION, RULESET_VERSION, MANIFEST_URL } from "../assets
 import { CONTENT_VERSION } from "../server/contentVersion.generated.js";
 
 const root = fileURLToPath(new URL(process.env.SERVE_DIST === "1" ? "../dist/" : "../", import.meta.url));
-const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".css":"text/css; charset=utf-8", ".png":"image/png", ".svg":"image/svg+xml", ".webp":"image/webp", ".flac":"audio/flac", ".woff":"font/woff", ".txt":"text/plain; charset=utf-8" };
+const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".css":"text/css; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg", ".svg":"image/svg+xml", ".webp":"image/webp", ".flac":"audio/flac", ".woff":"font/woff", ".txt":"text/plain; charset=utf-8" };
 const port = Number(process.env.PORT || 3000);
 createServer(async (req, res) => {
   try {
@@ -25,7 +25,7 @@ createServer(async (req, res) => {
     }
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     const relative = file.slice(root.length);
-    if (!["index.html", "404.html", "privacy.html", "terms.html", "sw.js", "content/manifest.json"].includes(relative) && !/^(assets|scr)\//.test(relative)) throw Error();
+    if (!["index.html", "404.html", "about.html", "privacy.html", "terms.html", "sw.js", "content/manifest.json"].includes(relative) && !/^(assets|scr)\//.test(relative)) throw Error();
     if (!file.startsWith(resolve(root) + sep)) throw Error();
     const info = await stat(file);
     if (!info.isFile()) throw Error();

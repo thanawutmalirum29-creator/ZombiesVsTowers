@@ -68,15 +68,18 @@ export class ContentUpdater {
   }
   async plan(release) {
     const unique = new Map(release.files.map(file => [file.sha256, file]));
-    const missing = [], reused = new Set(); let resumedBytes = 0, missingBytes = 0;
+    const missing = [], reused = new Set(), remainingByUrl = new Map(); let resumedBytes = 0, missingBytes = 0;
     for (const file of unique.values()) {
       if (await this.store.readBlob(file)) reused.add(file.sha256);
       else {
         missing.push(file); missingBytes += file.bytes;
-        resumedBytes += (await this.store.partial(file))?.received || 0;
+        const received = (await this.store.partial(file))?.received || 0;
+        resumedBytes += received;
+        // Pack subtotals follow the same deduplicated, resumable transfers as the total.
+        remainingByUrl.set(file.url, file.bytes - received);
       }
     }
-    return { missing, missingBytes, resumedBytes, downloadBytes: missingBytes - resumedBytes,
+    return { missing, missingBytes, resumedBytes, remainingByUrl, downloadBytes: missingBytes - resumedBytes,
       reusedFiles: release.files.filter(file => reused.has(file.sha256)).length, totalFiles: release.files.length,
       totalBytes: release.totalBytes, packCount: release.manifest.packs.length };
   }

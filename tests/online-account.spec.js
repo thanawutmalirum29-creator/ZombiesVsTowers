@@ -36,6 +36,45 @@ async function openVerifiedOnline(page, origin) {
   await expect(page.locator("#deployBtn")).toBeEnabled({ timeout: 30000 });
 }
 
+test("the full download offer fits one screen and shows sizes without file counts", async ({ page, onlineApi }) => {
+  const status = await signedContentStatus();
+  const backend = await onlineApi(route => json(route, status));
+  await page.goto(backend.origin);
+  const info = page.locator("#contentInfo");
+  await expect(page.locator("#contentMessage")).toContainText(/[\d.]+ (KB|MB)/, { timeout: 15000 });
+  await expect(page.locator("#contentCleanup")).toBeHidden();
+  await info.locator("summary").click();
+  const { manifest } = JSON.parse(await readFile(new URL("../content/manifest.json", import.meta.url), "utf8"));
+  await expect(page.locator("#contentPacks li")).toHaveCount(manifest.packs.length);
+  await expect(page.locator("#contentDetail")).toContainText(manifest.version);
+  await page.locator("#contentCleanup").click();
+  await expect(page.locator("#contentStorageResult")).toContainText("ล้างไฟล์เก่า");
+  await expect(page.locator("#contentGate")).not.toContainText(/\d+\s*ไฟล์/);
+
+  for (const [width, height] of [[280, 320], [280, 520], [320, 568], [390, 844], [480, 270], [568, 320], [844, 390], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    const outside = await page.evaluate(() => {
+      const panel = document.querySelector(".content-loader-panel");
+      const bounds = panel.getBoundingClientRect();
+      const issues = [];
+      for (const el of [document.scrollingElement, document.body, document.getElementById("contentGate"), panel]) {
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) issues.push(el.id || el.tagName);
+      }
+      for (const el of panel.querySelectorAll("h2, p, a, button:not([hidden]), summary, li, small")) {
+        const r = el.getBoundingClientRect();
+        if (!r.height || r.top < bounds.top || r.left < bounds.left || r.bottom > bounds.bottom || r.right > bounds.right) {
+          issues.push(el.id || el.innerText);
+        }
+      }
+      return issues;
+    });
+    expect(outside, `${width}×${height}`).toEqual([]);
+  }
+  await info.locator("summary").click();
+  await expect(page.locator("#contentStorage")).toBeHidden();
+  await expect(page.locator("#contentDownload")).toBeInViewport();
+});
+
 test("unavailable public startup keeps the game covered and preserves the old local save", async ({ page }) => {
   const requests = [];
   page.on("request", request => requests.push(request.url()));

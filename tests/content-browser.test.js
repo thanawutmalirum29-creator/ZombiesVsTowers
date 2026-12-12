@@ -247,10 +247,13 @@ test('player can pause a large update and resume verified partial bytes without 
   await item.setContent(2, { large: true }); item.holdDownload('/scr/main.js');
   await item.page.reload(); await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);
   await item.page.locator('#contentDownload').click();
+  await item.page.waitForFunction(() => document.getElementById('contentProgress').value >= 512 * 1024);
   await item.page.waitForFunction(async () => {
     const { ContentStore } = await import('/assets/content-loader/store.js');
     return (await new ContentStore().all('partials')).some(row => row.received >= 512 * 1024);
   });
+  assert.match(await item.page.locator('#contentTransfer').innerText(), /^[\d.]+ KB \/ [\d.]+ KB$/);
+  assert.match(await item.page.locator('#contentPercent').innerText(), /^\d+%$/);
   await item.page.locator('#contentPause').click();
   await item.page.waitForFunction(() => document.getElementById('contentTitle').textContent.includes('พักดาวน์โหลดแล้ว'));
   assert.equal((await item.state()).active, original);

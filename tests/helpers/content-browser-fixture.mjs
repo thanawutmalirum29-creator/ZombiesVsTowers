@@ -17,7 +17,7 @@ export async function browserFixture(t, { browserName = process.env.CONTENT_BROW
   }
   const productionIndex = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   const gate = productionIndex.slice(productionIndex.indexOf('<div id="contentGate"'), productionIndex.indexOf('<noscript>'));
-  source.set('/index.html', `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+  source.set('/index.html', `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="/assets/content-loader/style.css"><link rel="stylesheet" data-content-href="/assets/game.css"></head>
     <body><div id="appShell" data-content-await inert><button id="deployBtn" disabled>Play</button><button id="contentAlphaEntry">Online Alpha</button></div>
     ${gate}<script type="module" src="/assets/content-loader/bootstrap.js"></script></body></html>`);

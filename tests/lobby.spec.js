@@ -1,5 +1,26 @@
 import { test, expect } from "@playwright/test";
 import { selectFirstSlot } from "./slotPicker.js";
+import { CANONICAL_ORIGIN } from "../assets/content-loader/trust.js";
+
+test("the game link has a public preview card before JavaScript starts", async ({ page, request }) => {
+  const response = await request.get("/");
+  const meta = await page.evaluate(html => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    return Object.fromEntries([...doc.head.querySelectorAll("meta[property], meta[name]")]
+      .map(element => [element.getAttribute("property") || element.name, element.content]));
+  }, await response.text());
+  expect(meta["og:url"]).toBe(CANONICAL_ORIGIN + "/");
+  expect(meta["og:title"]).toContain("Zombies vs Towers");
+  expect(meta["twitter:card"]).toBe("summary_large_image");
+  expect(meta["twitter:image"]).toBe(meta["og:image"]);
+  const image = new URL(meta["og:image"]);
+  expect(image.origin).toBe(CANONICAL_ORIGIN);
+  const cover = await page.goto(image.pathname);
+  expect(cover.status()).toBe(200);
+  expect(cover.headers()["content-type"]).toBe(meta["og:image:type"]);
+  await expect(page.locator("img")).toHaveJSProperty("naturalWidth", Number(meta["og:image:width"]));
+  await expect(page.locator("img")).toHaveJSProperty("naturalHeight", Number(meta["og:image:height"]));
+});
 
 test("the base profile fits the tablet browser while its toolbars resize and the device rotates", async ({ page, browserName, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

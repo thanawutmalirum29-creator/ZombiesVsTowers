@@ -5,6 +5,26 @@
   <!-- Ownership meta only: no ad JS, no tracking, and no LIVE ads pending review. -->
   <meta name="google-adsense-account" content="ca-pub-7010717484217313">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Zombies vs Towers · Deadgrid Arcade</title>
+  <meta name="theme-color" content="#0d100e">
+  <meta name="description" content="สะสมพิมพ์เขียว สร้างป้อม และจัดแนวป้องกันฐานให้รอดจากฝูงซอมบี้ เล่นได้บนมือถือและคอมพิวเตอร์">
+  <link rel="canonical" href="https://zombiesvstowers.thanawutmalirum29.workers.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="th_TH">
+  <meta property="og:site_name" content="Deadgrid Arcade">
+  <meta property="og:title" content="Zombies vs Towers">
+  <meta property="og:description" content="สะสมพิมพ์เขียว สร้างป้อม และจัดแนวป้องกันฐานให้รอดจากฝูงซอมบี้ เล่นได้บนมือถือและคอมพิวเตอร์">
+  <meta property="og:url" content="https://zombiesvstowers.thanawutmalirum29.workers.dev/">
+  <meta property="og:image" content="https://zombiesvstowers.thanawutmalirum29.workers.dev/assets/content-loader/zombies-vs-towers.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Zombies vs Towers ซอมบี้บุกหอคอยกลางป่าใต้แสงจันทร์">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Zombies vs Towers">
+  <meta name="twitter:description" content="สะสมพิมพ์เขียว สร้างป้อม และจัดแนวป้องกันฐานให้รอดจากฝูงซอมบี้ เล่นได้บนมือถือและคอมพิวเตอร์">
+  <meta name="twitter:image" content="https://zombiesvstowers.thanawutmalirum29.workers.dev/assets/content-loader/zombies-vs-towers.jpg">
+  <meta name="twitter:image:alt" content="Zombies vs Towers ซอมบี้บุกหอคอยกลางป่าใต้แสงจันทร์">
   <!-- Install before any external CSS, asset, or deferred module can load. -->
   <style>
     html, body { background-color: #0a1514; touch-action: pan-x pan-y; overscroll-behavior: none; }
@@ -12,8 +32,6 @@
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     #contentGate { position: fixed; inset: 0; display: grid; place-items: center; background-color: #0a1514; color: #f1f6e7; }
     #contentGate[hidden] { display: none !important; }
-    .content-public-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0; font: 13px/1.6 system-ui,sans-serif; }
-    .content-public-links a { color: #d4e997; text-underline-offset: 3px; }
     #appShell[data-content-await] { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     body:has(> #appShell[data-content-await]) > :is(#towerPopup, #towerInspectPopup, #helpOverlay, #uxToast) { visibility: hidden !important; }
     #zoomRecovery[hidden] { display: none !important; }
@@ -129,9 +147,6 @@
       checkScale();
     })();
   </script>
-  <meta name="theme-color" content="#0d100e">
-  <meta name="description" content="ตั้งป้อมป้องกันฐานจากฝูงซอมบี้ สะสมพิมพ์เขียวและสร้างป้อม และเอาชีวิตรอดให้นานที่สุดใน Zombies vs Towers">
-  <title>Zombies vs Towers · Deadgrid Arcade</title>
   <link rel="preload" as="image" href="/assets/content-loader/outpost-strip.webp">
   <link rel="stylesheet" href="/assets/content-loader/style.css">
   <link rel="icon" type="image/png" data-content-href="assets/art/favicon.png">
@@ -356,35 +371,47 @@
 </div>
 <div id="contentGate" class="overlay content-loader-gate" data-phase="boot" role="dialog" aria-modal="true" aria-labelledby="contentTitle" aria-describedby="contentMessage" tabindex="-1">
   <section class="content-loader-panel">
-    <div class="content-loader-cover" aria-hidden="true">
-      <div class="content-loader-wordmark" lang="en"><b>ZOMBIES</b><b><i>VS</i> TOWERS</b></div>
-    </div>
+    <div class="content-loader-cover" role="img" aria-label="Zombies vs Towers"></div>
     <div class="content-loader-body">
       <h2 id="contentTitle">กำลังเปิดเกม</h2>
       <p id="contentMessage" role="status" aria-live="polite">กำลังเตรียมข้อมูลสำหรับเข้าเกม</p>
-      <nav class="content-public-links" aria-label="ข้อมูลเกมสาธารณะ">
-        <a href="/about.html">เกี่ยวกับเกมและวิธีเล่น</a>
-        <a href="/privacy.html">ข้อมูลส่วนบุคคล</a>
-        <a href="/terms.html">เงื่อนไขการใช้งาน</a>
-      </nav>
       <div class="content-loader-meter">
         <div class="content-loader-count"><span id="contentTransfer"></span><strong id="contentPercent"></strong></div>
         <progress id="contentProgress" aria-label="ความคืบหน้าในการเตรียมเกม"></progress>
       </div>
       <div class="content-loader-actions">
-        <button id="contentDownload" type="button" hidden>ดาวน์โหลดข้อมูลเกม</button>
+        <button id="contentDownload" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          <span>ดาวน์โหลดข้อมูลเกม</span>
+        </button>
         <button id="contentRetry" type="button" hidden>ลองอีกครั้ง</button>
       </div>
-      <details id="contentInfo" hidden>
-        <summary>รายละเอียดชุดข้อมูล</summary>
-        <ul id="contentPacks" aria-label="ชุดข้อมูลเกม" hidden></ul>
-        <small id="contentDetail"></small>
-        <div class="content-loader-storage">
-          <button id="contentCleanup" type="button" hidden>ล้างไฟล์เกมเก่าที่ไม่ได้ใช้</button>
-          <button id="contentPersist" type="button" hidden>เก็บไฟล์เกมไว้ใช้ครั้งต่อไป</button>
-        </div>
-        <p id="contentStorageResult" role="status"></p>
-      </details>
+      <nav class="content-public-links" aria-label="ข้อมูลเกมสาธารณะ">
+        <a href="/about.html" aria-label="เกี่ยวกับเกมและวิธีเล่น">วิธีเล่น</a>
+        <a href="/privacy.html" aria-label="นโยบายความเป็นส่วนตัว">ความเป็นส่วนตัว</a>
+        <a href="/terms.html" aria-label="เงื่อนไขการใช้งาน">เงื่อนไข</a>
+      </nav>
+    </div>
+    <details id="contentInfo" hidden>
+      <summary aria-controls="contentPacks contentDetail contentStorage">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+        รายละเอียดชุดข้อมูล
+      </summary>
+      <ul id="contentPacks" aria-label="ชุดข้อมูลเกม" hidden></ul>
+      <small id="contentDetail"></small>
+    </details>
+    <div id="contentStorage">
+      <div class="content-loader-storage">
+        <button id="contentCleanup" type="button" hidden title="ล้างไฟล์เกมเก่าที่ไม่ได้ใช้">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-12 0V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+          ล้างไฟล์เก่า
+        </button>
+        <button id="contentPersist" type="button" hidden title="เก็บไฟล์เกมไว้ใช้ครั้งต่อไป">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l3-10h12l3 10v6H3zM3 14h18M7 17h1m3 0h1"/></svg>
+          เก็บไฟล์ในเครื่อง
+        </button>
+      </div>
+      <p id="contentStorageResult" role="status"></p>
     </div>
   </section>
 </div>
