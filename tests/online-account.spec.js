@@ -674,6 +674,67 @@ test("account actions re-enable after delayed network success and failure", asyn
   expect(errors).toEqual([]);
 });
 
+test("account management shows the refreshed identity and keeps confirmations and focus inside the dialog", async ({ page }) => {
+  const player = { id: "15a493d4-1627-45fe-8b31-c6f295be501e", name: "ผู้เล่น & ทีม", providers: ["github"] };
+  const mutations = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && /\/api\/(?:auth\/logout|account\/delete)/.test(request.url())) mutations.push(request.url());
+  });
+  await page.route("**/api/auth/session", route => json(route, { authenticated: true, player, csrfToken: "fixture" }));
+  await page.goto("/");
+  await expect(page.locator("#deployBtn")).toBeEnabled();
+  await page.getByRole("button", { name: "โปรไฟล์ผู้เล่น", exact: true }).click();
+  // Use the running profile and dialog stack with a cached account and a fresh session response.
+  await page.evaluate(async player => {
+    const { online } = await import("/scr/services/onlineTransport.js");
+    online.mode = "online";
+    online.session = { authenticated: true, player: { ...player, name: "Cached", providers: [] }, csrfToken: "fixture" };
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { async writeText(value) {
+      if (window.copiedPlayerId) throw new DOMException("Clipboard denied", "NotAllowedError");
+      window.copiedPlayerId = value;
+    } } });
+  }, player);
+  const opener = page.locator("#openAccountBtn");
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "บัญชีออนไลน์", exact: true });
+  const close = dialog.getByRole("button", { name: "ปิด", exact: true });
+  await expect(close).toBeFocused();
+  await expect(dialog.getByRole("heading", { name: player.name, exact: true })).toBeVisible();
+  await expect(dialog).toContainText("เข้าสู่ระบบด้วย GitHub");
+  await expect(dialog.locator("code")).toHaveText(player.id);
+  const copy = dialog.getByRole("button", { name: "คัดลอก Player ID" });
+  await copy.click();
+  await expect(dialog.getByRole("status")).toHaveText("คัดลอก Player ID แล้ว");
+  expect(await page.evaluate(() => window.copiedPlayerId)).toBe(player.id);
+  await copy.click();
+  await expect(dialog.getByRole("status")).toContainText("คัดลอก Player ID ไม่สำเร็จ");
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "ส่งออกเซฟเดิม", exact: true }).click();
+  expect((await download).suggestedFilename()).toBe("ZombiesVsTowers-legacy-save.json");
+
+  await page.setViewportSize({ width: 320, height: 480 });
+  const scroller = dialog.locator(".account-scroll");
+  expect(await scroller.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  for (const [label, title] of [
+    ["ออกจากระบบทุกอุปกรณ์", "ออกจากระบบทุกอุปกรณ์?"],
+    ["ลบข้อมูลบัญชี", "ลบข้อมูลบัญชีนี้?"],
+  ]) {
+    const action = dialog.getByRole("button", { name: label, exact: true });
+    await action.scrollIntoViewIfNeeded();
+    await expect(close).toBeInViewport();
+    await action.click();
+    const confirmation = page.getByRole("dialog", { name: title, exact: true });
+    await confirmation.getByRole("button", { name: "ยกเลิก" }).click();
+    await expect(action).toBeFocused();
+  }
+  expect(mutations).toEqual([]);
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
 test("refresh keeps the lobby covered through account lookup and login artwork decoding", async ({ page }) => {
   await page.addInitScript(() => {
     window.exposedLobby = false;
