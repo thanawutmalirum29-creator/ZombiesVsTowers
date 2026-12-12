@@ -116,8 +116,12 @@ SOFTWARE.
   margin-inline: auto;
 }
 .account-providers > div { max-width: 100%; }
-/* Allow the Google iframe's built-in 10px transparent focus gutters. */
-.account-providers iframe { max-width: calc(100% + 20px); }
+/* Match Google's light document so its 10px focus gutters stay transparent
+   on a dark page. Leave the verification widget's color scheme alone. */
+.account-providers iframe[src^="https://accounts.google.com/"] {
+  color-scheme: light;
+  max-width: calc(100% + 20px);
+}
 .login-provider .account-providers:focus { outline: none; }
 
 @media (max-width: 680px) {
