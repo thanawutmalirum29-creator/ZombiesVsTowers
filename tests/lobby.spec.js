@@ -296,6 +296,42 @@ test("the arena timer ends Speedrun mid-wave without retreating the campaign", a
   await expect(page.locator("#wave")).toHaveText("07");
 });
 
+test("the first visible lobby contains decoded artwork and a broken cover can be retried", async ({ page }) => {
+  let releaseCover;
+  const slowCover = new Promise(resolve => { releaseCover = resolve; });
+  let attempt = 0;
+  await page.route("**/assets/art/outpost.webp", async route => {
+    if (++attempt === 1) {
+      await slowCover;
+      return route.fulfill({ contentType: "image/webp", body: "broken cover" });
+    }
+    return route.continue();
+  });
+  await page.addInitScript(() => {
+    function firstLobbyFrame() {
+      const shell = document.getElementById("appShell");
+      if (!shell || shell.hasAttribute("data-content-await")) return requestAnimationFrame(firstLobbyFrame);
+      const cards = [...document.querySelectorAll("[data-operation-art]")];
+      window.firstLobbyImages = cards.length === 3 && cards.every(img => img.complete && img.naturalWidth > 0);
+    }
+    requestAnimationFrame(firstLobbyFrame);
+  });
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const gate = page.locator("#contentGate");
+    await expect(gate).toHaveAttribute("data-phase", "scene");
+    await expect(page.locator("#appShell")).toBeHidden();
+    await expect(page.locator("#deployBtn")).toBeHidden();
+    releaseCover();
+    await expect(gate).toHaveAttribute("data-phase", "error");
+    await expect(page.locator("#appShell")).toBeHidden();
+    await page.locator("#contentRetry").click();
+    await expect(page.locator("#baseHero")).toBeVisible();
+    await expect(gate).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.firstLobbyImages)).toBe(true);
+  } finally { releaseCover(); }
+});
+
 test("deploy waits for the decoded battlefield and reveals a painted first frame", async ({ page }) => {
   let releaseArtwork;
   const artworkGate = new Promise(resolve => { releaseArtwork = resolve; });
