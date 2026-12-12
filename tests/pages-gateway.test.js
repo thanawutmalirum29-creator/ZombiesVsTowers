@@ -128,6 +128,11 @@ test('Git Pages and explicit CLI deployment use the same no-database gateway and
   assert.equal(gitGateway, onRequest);
   const cli = JSON.parse(await readFile(new URL('../wrangler.pages.jsonc', import.meta.url), 'utf8'));
   const git = JSON.parse(await readFile(new URL('../pages/wrangler.jsonc', import.meta.url), 'utf8'));
+  const projectRoot = new URL('../pages/', import.meta.url);
+  const gitOutput = new URL(git.pages_build_output_dir, projectRoot);
+  const cliOutput = new URL(cli.pages_build_output_dir, new URL('../', import.meta.url));
+  assert.equal(gitOutput.href, cliOutput.href, 'CLI and Git must publish the same asset directory');
+  assert.ok(gitOutput.pathname.startsWith(projectRoot.pathname), 'Pages output must stay inside its configured project root');
   for (const config of [cli, git]) {
     assert.equal(config.name, 'zvt-play-20261212');
     assert.equal(config.vars.PAGES_ORIGIN, PAGES);

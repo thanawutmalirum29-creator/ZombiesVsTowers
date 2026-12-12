@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const config = JSON.parse(readFileSync(new URL("../pages/wrangler.jsonc", import.meta.url), "utf8"));
 const project = config.name;
 const projectDirectory = fileURLToPath(new URL("../pages/", import.meta.url));
-const output = fileURLToPath(new URL("../dist-pages/", import.meta.url));
+const output = fileURLToPath(new URL(config.pages_build_output_dir, new URL("../pages/", import.meta.url)));
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
 if (!account || !token) {

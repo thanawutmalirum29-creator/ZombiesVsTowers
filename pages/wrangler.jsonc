@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "zvt-play-20261212",
-  "pages_build_output_dir": "../dist-pages",
+  "pages_build_output_dir": "./dist-pages",
   "compatibility_date": "2026-12-01",
   "vars": {
     "PAGES_ORIGIN": "https://zvt-play-20261212.pages.dev"
