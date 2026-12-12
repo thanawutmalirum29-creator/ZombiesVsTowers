@@ -8,6 +8,7 @@ import { json, ApiError, requireValue } from './errors.js';
 import { enforcePolicy } from './config.js';
 import { publicClientState } from './statePrivacy.js';
 import { PLAYER_CANARY_SCOPE, assertPlayerCanaryWindow, canaryClosed } from './playerBattleAccess.js';
+import { battleReleaseClosed } from './battleReleasePolicy.js';
 
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(value);
 function clientState(playerId, record, now) {
@@ -43,7 +44,7 @@ function mutationBody(action, body) {
 /** Internal transaction coordinator. Public requests must pass battleRoute's
  * availability/auth/CSRF/policy guards. Tests exercise this against real local
  * D1 with server-created accounts; no testing bypass is exposed in the Worker. */
-async function executeBattleActionOnce(action, body, { repository: base, auth, now, clock, replayBinding, config = {}, settings = {}, battleAccess = null, rankingsAllowed = false }) {
+async function executeBattleActionOnce(action, body, { repository: base, auth, now, clock, replayBinding, config = {}, settings = {}, battleAccess = null, rankingsAllowed = false, battlePolicy = null }) {
   mutationBody(action, body);
   const repository = new BattleRepository(base);
   const hash = await sha256(canonical({ action, ...body }));
@@ -63,7 +64,7 @@ async function executeBattleActionOnce(action, body, { repository: base, auth, n
     try { result = action === 'challenge-start' ? await service.api.startChallenge(body.challengeId) : await service.api.exitChallenge(); }
     catch (error) { throw new ApiError('GAME_RULE_REJECTED', error.message, 409); }
     const committed = await base.commit({ auth, expectedRevision: record.revision, key: body.idempotencyKey, intentHash: hash,
-      command: 'battle:' + action, result: { result: stripState(result) }, nextState: service.exportState(), beforeState: record.state, now });
+      command: 'battle:' + action, result: { result: stripState(result) }, nextState: service.exportState(), beforeState: record.state, now, battlePolicy });
     return response(repository, auth, committed.receipt, hash, now, committed.replayed, false);
   }
   if (!['resume', 'abandon'].includes(action)) await repository.budget(auth, now);
@@ -93,7 +94,7 @@ async function executeBattleActionOnce(action, body, { repository: base, auth, n
       const document = await createReplayInput(action, body, record, previous, auth, now, hash);
       const reservationTime = clock();
       requireValue(Number.isSafeInteger(reservationTime) && reservationTime >= now, 'INVALID_SERVER_TIME', 'เวลาเซิร์ฟเวอร์ไม่ถูกต้อง', 503);
-      await repository.reserveReplayAttempt({ auth, expectedRevision: record.revision, previous, now: reservationTime, canaryAccess });
+      await repository.reserveReplayAttempt({ auth, expectedRevision: record.revision, previous, now: reservationTime, canaryAccess, battlePolicy });
       prepared = await callPlayerReplay(replayBinding, document);
       // The genuine owner hash never left this process. A helper cannot select
       // a session, player, ownership epoch or a new lease via response fields.
@@ -143,7 +144,7 @@ async function executeBattleActionOnce(action, body, { repository: base, auth, n
   const committed = await repository.commitBattle({ auth, expectedRevision: record.revision, key: body.idempotencyKey,
     intentHash: hash, command: 'battle:' + action, session: prepared.session, previous, nextState: prepared.nextState,
     beforeState: record.state, result: savedResult, now: commitTime, rankings, canaryAccess,
-    rankingsAllowed: rankingsAllowed === true && !canary });
+    rankingsAllowed: rankingsAllowed === true && !canary, battlePolicy });
   return response(repository, auth, committed.receipt, hash, commitTime, committed.replayed, action === 'start' || action === 'resume');
 }
 
@@ -154,7 +155,7 @@ export async function executeBattleAction(action, body, context) {
     // and the active-battle/budget/reservation checks. Recover that receipt,
     // without retrying computation or masking auth/intent/provider failures.
     if (!['BATTLE_ACTIVE', 'BATTLE_CLOSED', 'BATTLE_ACCOUNT_CONFLICT', 'BATTLE_CONFLICT',
-      'REVISION_CONFLICT', 'BATTLE_BUDGET', 'PLAYER_REPLAY_BUDGET', 'RATE_LIMITED', 'BATTLE_CANARY_CLOSED'].includes(error.code)) throw error;
+      'REVISION_CONFLICT', 'BATTLE_BUDGET', 'PLAYER_REPLAY_BUDGET', 'RATE_LIMITED', 'BATTLE_CANARY_CLOSED', 'BATTLE_RELEASE_CHANGED'].includes(error.code)) throw error;
     const repository = new BattleRepository(context.repository);
     const prior = await repository.receipt(context.auth.player_id, body.idempotencyKey);
     if (!prior) throw error;
@@ -192,7 +193,7 @@ export async function battleRoute(request, pathname, body, context) {
   // Keep the closed-gate race check below; never cache a receipt miss.
   const receipt = !permitted && body?.idempotencyKey ? await repository.receipt(auth.player_id, body.idempotencyKey) : null;
   const compatibilityTarget = action === 'resume' ? body?.battleId : action === 'checkpoint' ? body?.checkpoint?.battleId : null;
-  let canaryClosedRecord = false;
+  let canaryClosedRecord = false, publicClosedRecord = false;
   if (!receipt && !permitted && id(compatibilityTarget)) {
     // Read-only compatibility remains informative while launch is closed.
     // A definite stale-version response lets the owner abandon an old pending
@@ -201,6 +202,7 @@ export async function battleRoute(request, pathname, body, context) {
     if (previous) {
       mutationBody(action, body); assertBattleReplayCompatible(previous);
       canaryClosedRecord = previous.releaseScope === PLAYER_CANARY_SCOPE;
+      publicClosedRecord = !previous.releaseScope;
     }
   }
   if (!receipt && action !== 'abandon' && !permitted) {
@@ -217,9 +219,12 @@ export async function battleRoute(request, pathname, body, context) {
         await sha256(canonical({ action, ...body })), fresh, true, action === 'start' || action === 'resume'));
     }
     if (canaryClosedRecord) throw canaryClosed();
+    if (publicClosedRecord) throw battleReleaseClosed();
     throw new ApiError('BATTLE_VERIFICATION_UNAVAILABLE', availability.message, 503);
   }
   // Ranking writes need their own server-derived launch permission, not merely
   // a verified victory. Request bodies and canary scopes cannot grant it.
-  return json(await executeBattleAction(action, body, { ...context, rankingsAllowed: availability.leaderboard === true }));
+  const battlePolicy = availability.available && action !== 'abandon'
+    ? { settingsRevision: settings.revision, rankingsAllowed: availability.leaderboard === true } : null;
+  return json(await executeBattleAction(action, body, { ...context, rankingsAllowed: availability.leaderboard === true, battlePolicy }));
 }

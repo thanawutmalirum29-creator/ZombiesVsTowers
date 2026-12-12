@@ -29,9 +29,37 @@ export async function localPlayerCanary({ env: changes = {} } = {}) {
   await include('worker/player-staging.mjs');
   modules['canary-test-entry.mjs'] = { type: 'esm', contents: `
     import { createApp } from './server/index.js';
+    import { createPlayerBattleService } from './server/playerBattleService.js';
+    import { PlayerBattleService as ProductionPlayerBattleService } from './worker/player-battle.mjs';
     export { PlayerReplayHelper } from './worker/player-replay.mjs';
     let clock = ${CANARY_TIME}, mode = null, calls = 0, lastWire = null, overrides = {}, pair = [], held = [], telemetry = [], receiptQueries = 0;
-    const app = createApp({ now: () => clock, logCanary: record => {
+    let serviceCalls = 0, serviceRows = [], serviceNames = new Set(), frontMetrics = [];
+    // Test-only clock/failure injection around the real production DO class.
+    // No fixture header, route or override exists in the deployed entry point.
+    export class PlayerBattleService extends ProductionPlayerBattleService {
+      constructor(ctx, env) { super(ctx, env); this.fixtureEnv = env; }
+      async fetch(request) {
+        const control = JSON.parse(request.headers.get('X-Fixture-Battle-Control'));
+        const headers = new Headers(request.headers); headers.delete('X-Fixture-Battle-Control');
+        let invocationTime = control.now, measured;
+        const runtime = { ...this.fixtureEnv, ...control.env }, binding = runtime.PLAYER_REPLAY;
+        runtime.PLAYER_REPLAY = { idFromName: name => binding.idFromName(name), get: id => ({ async fetch(wire) {
+          const response = await binding.get(id).fetch(wire);
+          if (control.mode === 'revoke') await runtime.DB.prepare('UPDATE sessions SET revoked_at=? WHERE player_id=?')
+            .bind(invocationTime, request.headers.get('X-Player-ID')).run();
+          if (control.mode === 'settings-revision') await runtime.DB.prepare('UPDATE game_configuration SET revision=revision+1 WHERE id=1').run();
+          if (control.mode === 'expire-window') invocationTime = ${CANARY_END};
+          return response;
+        } }) };
+        this.runtime = runtime;
+        this.app = createPlayerBattleService({ now: () => invocationTime, observe: record => { measured = record; }, logCanary: () => {} });
+        const response = await super.fetch(new Request(request, { headers }));
+        const outgoing = new Headers(response.headers);
+        outgoing.set('X-Fixture-Battle-Rows', JSON.stringify(measured || {}));
+        return new Response(response.body, { status: response.status, headers: outgoing });
+      }
+    }
+    const app = createApp({ now: () => clock, observe: record => frontMetrics.push(record), logCanary: record => {
       if (mode === 'telemetry-failure') throw Error('Fixture logger failure');
       telemetry.push(record);
     } });
@@ -44,7 +72,8 @@ export async function localPlayerCanary({ env: changes = {} } = {}) {
         if (value.env) Object.assign(overrides, value.env);
         return Response.json({ now: clock });
       }
-      if (path === '/__fixture/stats') return Response.json({ calls, lastWire, now: clock, held: held.length, telemetry, receiptQueries });
+      if (path === '/__fixture/stats') return Response.json({ calls, lastWire, now: clock, held: held.length, telemetry, receiptQueries,
+        serviceCalls, serviceRows, serviceNames: [...serviceNames], frontMetrics });
       if (path === '/__fixture/release') {
         const pending = held; held = []; for (const release of pending) release();
         return Response.json({ released: pending.length });
@@ -88,6 +117,19 @@ export async function localPlayerCanary({ env: changes = {} } = {}) {
           return response;
         } })
       }; else delete activeEnv.PLAYER_REPLAY;
+      if (overrides.PLAYER_BATTLE_SERVICE_MISSING !== true) activeEnv.PLAYER_BATTLE_SERVICE = {
+        idFromName: name => { serviceNames.add(name); return env.PLAYER_BATTLE_SERVICE.idFromName(name); },
+        get: id => ({ async fetch(wire) {
+          serviceCalls++;
+          if (selectedMode === 'battle-service-loss') throw Error('Fixture private service unavailable');
+          const headers = new Headers(wire.headers);
+          headers.set('X-Fixture-Battle-Control', JSON.stringify({ now: clock, mode: selectedMode, env: overrides }));
+          const response = await env.PLAYER_BATTLE_SERVICE.get(id).fetch(new Request(wire, { headers }));
+          serviceRows.push(JSON.parse(response.headers.get('X-Fixture-Battle-Rows') || '{}'));
+          const outgoing = new Headers(response.headers); outgoing.delete('X-Fixture-Battle-Rows');
+          return new Response(response.body, { status: response.status, headers: outgoing });
+        } })
+      }; else delete activeEnv.PLAYER_BATTLE_SERVICE;
       const response = await app.fetch(request, activeEnv, ctx);
       if (selectedMode === 'response-loss' && path.startsWith('/api/battles/') && request.method === 'POST' && response.status === 200)
         return new Response('Fixture response lost after real HTTP action committed', { status: 503 });
@@ -108,9 +150,10 @@ export async function localPlayerCanary({ env: changes = {} } = {}) {
     telemetry: { enabled: false }, enableDevRegistry: false,
     workers: [{ config: { name, compatibilityDate: '2026-12-01',
       manifest: { mainModule: 'canary-test-entry.mjs', modules },
-      exports: { PlayerReplayHelper: { type: 'durable-object', storage: 'sqlite' } },
+      exports: { PlayerReplayHelper: { type: 'durable-object', storage: 'sqlite' }, PlayerBattleService: { type: 'durable-object', storage: 'sqlite' } },
       env: { DB: { type: 'd1', id: crypto.randomUUID() },
         PLAYER_REPLAY: { type: 'durable-object', worker: name, exportName: 'PlayerReplayHelper' },
+        PLAYER_BATTLE_SERVICE: { type: 'durable-object', worker: name, exportName: 'PlayerBattleService' },
         ...Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, { type: 'json', value }])) } },
       dev: { outboundService: { type: 'fetcher', handler: () => new Response('External calls disabled in canary tests', { status: 502 }) } } }],
   });

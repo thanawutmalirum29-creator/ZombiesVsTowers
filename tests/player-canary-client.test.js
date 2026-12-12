@@ -33,14 +33,16 @@ function fixture({ reject, completed = false, changedAccount = false } = {}) {
   return { client, transport, saved, key, calls };
 }
 
-test('closed canary keeps its pending key until an explicit owned abandon is acknowledged', async () => {
-  const f = fixture({ reject: new OnlineError('closed', 'BATTLE_CANARY_CLOSED', 403) });
-  await assert.rejects(f.client.retry(), error => error.code === 'BATTLE_CANARY_CLOSED');
-  assert.ok(f.saved.has(f.key));
-  const result = await f.client.abandon();
-  assert.equal(result.battle.status, 'completed'); assert.equal(f.saved.has(f.key), false);
-  assert.equal(f.calls.filter(path => path === '/api/battles/abandon').length, 1);
-  assert.ok(f.calls.indexOf('state') < f.calls.indexOf('/api/battles/abandon'));
+test('named public and canary closures retain the pending key until an explicit owned abandon is acknowledged', async () => {
+  for (const [code, status] of [['BATTLE_CANARY_CLOSED', 403], ['BATTLE_RELEASE_CHANGED', 409], ['BATTLE_RELEASE_CLOSED', 409]]) {
+    const f = fixture({ reject: new OnlineError('closed', code, status) });
+    await assert.rejects(f.client.retry(), error => error.code === code);
+    assert.ok(f.saved.has(f.key));
+    const result = await f.client.abandon();
+    assert.equal(result.battle.status, 'completed'); assert.equal(f.saved.has(f.key), false);
+    assert.equal(f.calls.filter(path => path === '/api/battles/abandon').length, 1);
+    assert.ok(f.calls.indexOf('state') < f.calls.indexOf('/api/battles/abandon'));
+  }
 });
 
 test('uncertain failures and account switches never drop the original battle journal or send abandon', async () => {

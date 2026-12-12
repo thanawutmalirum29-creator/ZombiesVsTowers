@@ -8,7 +8,7 @@ import { getChallengeDefinition } from '../scr/data/challenges.js';
 import { prepareVerifiedBattle, advanceVerifiedBattle, BATTLE_VERIFICATION } from '../server/battle.js';
 import { BattleRepository } from '../server/battleRepository.js';
 import { Repository } from '../server/repository.js';
-import { executeBattleAction } from '../server/battleRoutes.js';
+import { executeBattleAction, battleRoute } from '../server/battleRoutes.js';
 import { createOnlineEnv } from './helpers/online-env.mjs';
 
 const context = { playerId: 'player-kernel-test', ownerSessionId: 'session-kernel-test', playerRevision: 0, now: 1800000000000 };
@@ -193,4 +193,124 @@ test('checkpoint receipt pruning stays at 512 and includes indexed D1 cost in me
   assert.equal((await repository.state(seeded.id)).revision, 513);
   t.diagnostic(JSON.stringify({ scope: 'real local D1 checkpoint with receipt pruning and FK index',
     read: costs.reduce((n, meta) => n + (meta.rows_read || 0), 0), written: costs.reduce((n, meta) => n + (meta.rows_written || 0), 0) }));
+});
+
+test('public release changes fence replay reservations and starts inside the D1 transaction', { timeout: 60000 }, async t => {
+  const env = await createOnlineEnv(); t.after(() => env.close());
+  const changes = [
+    ['configuration revision', 'UPDATE game_configuration SET revision=revision+1 WHERE id=1'],
+    ['maintenance', "UPDATE game_configuration SET value_json=json_set(value_json,'$.maintenance',json('true')) WHERE id=1"],
+    ['battle gate', "UPDATE game_configuration SET value_json=json_set(value_json,'$.battlesEnabled',json('false')) WHERE id=1"],
+    ['ranking gate', "UPDATE game_configuration SET value_json=json_set(value_json,'$.leaderboardEnabled',json('false')) WHERE id=1"],
+    ['budget reserve', "UPDATE game_configuration SET value_json=json_set(value_json,'$.budgetLevel','reserve') WHERE id=1"],
+  ];
+  for (const [label, sql] of changes) await t.test(label, async () => {
+    await env.settings({ battlesEnabled: true, leaderboardEnabled: true, maintenance: false, budgetLevel: 'normal' });
+    const seeded = await env.seedAccount();
+    const base = new Repository(env.db);
+    const game = createGameService({ initialState: seeded.state, playerId: seeded.id, authoritative: true });
+    await game.api.placeTower('normal', 0);
+    await env.db.prepare('UPDATE player_state SET state_json=? WHERE player_id=?').bind(JSON.stringify(game.exportState()), seeded.id).run();
+    const auth = { player_id: seeded.id, tokenHash: seeded.tokenHash }, before = await base.state(seeded.id);
+    // Internal fixture supplies the same policy snapshot as an already-open
+    // public route. This never changes the compiled release gate or env flags.
+    const battlePolicy = { settingsRevision: (await base.settings()).revision, rankingsAllowed: true };
+    const closed = new Repository({ prepare: (...args) => env.db.prepare(...args), batch: async statements => {
+      await env.db.prepare(sql).run(); return env.db.batch(statements);
+    } });
+    const body = { options: {}, expectedRevision: before.revision, idempotencyKey: crypto.randomUUID() };
+    await assert.rejects(executeBattleAction('start', body,
+      { repository: closed, auth, now: env.now, battlePolicy, rankingsAllowed: true }), error => error.code === 'BATTLE_RELEASE_CHANGED');
+    await assert.rejects(new BattleRepository(closed).reserveReplayAttempt({ auth, expectedRevision: before.revision,
+      previous: null, now: env.now, battlePolicy }), error => error.code === 'BATTLE_RELEASE_CHANGED');
+    assert.deepEqual(await base.state(seeded.id), before);
+    assert.equal(await base.receipt(seeded.id, body.idempotencyKey), null);
+    assert.equal(await new BattleRepository(base).active(seeded.id), null);
+    assert.equal((await env.db.prepare('SELECT COUNT(*) AS n FROM quota_counters').first()).n, 0,
+      'closed release consumes neither a replay reservation nor a battle quota');
+  });
+});
+
+test('closing rankings during terminal replay rolls back rewards; exact retries remain safe after reopening and closure', { timeout: 90000 }, async t => {
+  const env = await createOnlineEnv(); t.after(() => env.close());
+  await env.settings({ battlesEnabled: true, leaderboardEnabled: true, maintenance: false, budgetLevel: 'normal' });
+  const seeded = await env.seedAccount(), base = new Repository(env.db), repository = new BattleRepository(base);
+  const game = createGameService({ initialState: seeded.state, playerId: seeded.id, authoritative: true });
+  for (let i = 0; i < 3; i++) await game.api.placeTower('normal', i);
+  await env.db.prepare('UPDATE player_state SET state_json=? WHERE player_id=?').bind(JSON.stringify(game.exportState()), seeded.id).run();
+  const auth = { player_id: seeded.id, tokenHash: seeded.tokenHash };
+  let now = env.now;
+  const policy = async () => ({ settingsRevision: (await base.settings()).revision, rankingsAllowed: true });
+  await executeBattleAction('start', { options: {}, expectedRevision: 0, idempotencyKey: crypto.randomUUID() },
+    { repository: base, auth, now, rankingsAllowed: true, battlePolicy: await policy() });
+  let terminalBody, before, battle;
+  for (let i = 0; i < 100; i++) {
+    now += 2000; before = await base.state(seeded.id); battle = await repository.active(seeded.id);
+    const body = { checkpoint: submit(battle), expectedRevision: before.revision, idempotencyKey: crypto.randomUUID() };
+    const prepared = await advanceVerifiedBattle(battle, body.checkpoint,
+      { playerId: seeded.id, ownerSessionId: auth.tokenHash, playerRevision: before.revision, now, account: before.state });
+    if (prepared.session.summary.outcome === 'clear') { terminalBody = body; break; }
+    await executeBattleAction('checkpoint', body, { repository: base, auth, now, rankingsAllowed: true, battlePolicy: await policy() });
+  }
+  assert.ok(terminalBody, 'fixture reaches a genuine replayed victory');
+  const captured = await policy();
+  const closing = new Repository({ prepare: (...args) => env.db.prepare(...args), batch: async statements => {
+    await env.db.prepare("UPDATE game_configuration SET value_json=json_set(value_json,'$.leaderboardEnabled',json('false')) WHERE id=1").run();
+    return env.db.batch(statements);
+  } });
+  await assert.rejects(executeBattleAction('checkpoint', terminalBody,
+    { repository: closing, auth, now, rankingsAllowed: true, battlePolicy: captured }), error => error.code === 'BATTLE_RELEASE_CHANGED');
+  assert.deepEqual(await base.state(seeded.id), before);
+  assert.deepEqual(await repository.active(seeded.id), battle);
+  assert.equal(await base.receipt(seeded.id, terminalBody.idempotencyKey), null);
+  assert.equal((await repository.rankings('campaign', seeded.id)).myScore, null);
+  // Reopening can retry the identical durable journal entry exactly once.
+  await env.settings({ leaderboardEnabled: true });
+  const complete = await executeBattleAction('checkpoint', terminalBody,
+    { repository: base, auth, now, rankingsAllowed: true, battlePolicy: await policy() });
+  assert.equal(complete.battle.summary.outcome, 'clear');
+  const earned = await base.state(seeded.id);
+  await env.settings({ battlesEnabled: false, leaderboardEnabled: false, maintenance: true });
+  const replay = await executeBattleAction('checkpoint', terminalBody,
+    { repository: base, auth, now, battlePolicy: captured });
+  assert.equal(replay.replayed, true); assert.deepEqual(await base.state(seeded.id), earned);
+  assert.equal((await repository.rankings('campaign', seeded.id)).myScore, 1);
+});
+
+test('challenge entry is fenced atomically while public abandon remains available after release closure', { timeout: 60000 }, async t => {
+  const env = await createOnlineEnv(); t.after(() => env.close());
+  await env.settings({ battlesEnabled: true, leaderboardEnabled: true, maintenance: false, budgetLevel: 'normal' });
+  const seeded = await env.seedAccount(), base = new Repository(env.db), repository = new BattleRepository(base);
+  const auth = { player_id: seeded.id, tokenHash: seeded.tokenHash }, before = await base.state(seeded.id);
+  const battlePolicy = { settingsRevision: (await base.settings()).revision, rankingsAllowed: true };
+  const closing = new Repository({ prepare: (...args) => env.db.prepare(...args), batch: async statements => {
+    await env.db.prepare("UPDATE game_configuration SET value_json=json_set(value_json,'$.maintenance',json('true')) WHERE id=1").run();
+    return env.db.batch(statements);
+  } });
+  const challenge = { challengeId: 'speedrun', expectedRevision: before.revision, idempotencyKey: crypto.randomUUID() };
+  await assert.rejects(executeBattleAction('challenge-start', challenge,
+    { repository: closing, auth, now: env.now, battlePolicy }), error => error.code === 'BATTLE_RELEASE_CHANGED');
+  assert.deepEqual(await base.state(seeded.id), before);
+  assert.equal(await base.receipt(seeded.id, challenge.idempotencyKey), null);
+  await env.settings({ maintenance: false });
+  const game = createGameService({ initialState: before.state, playerId: seeded.id, authoritative: true });
+  await game.api.placeTower('normal', 0);
+  await env.db.prepare('UPDATE player_state SET state_json=? WHERE player_id=?').bind(JSON.stringify(game.exportState()), seeded.id).run();
+  await executeBattleAction('start', { options: {}, expectedRevision: before.revision, idempotencyKey: crypto.randomUUID() },
+    { repository: base, auth, now: env.now,
+      battlePolicy: { settingsRevision: (await base.settings()).revision, rankingsAllowed: false } });
+  const battle = await repository.active(seeded.id), active = await base.state(seeded.id);
+  await env.settings({ battlesEnabled: false, leaderboardEnabled: false, maintenance: true });
+  await assert.rejects(battleRoute(new Request(env.env.APP_ORIGIN + '/api/battles/checkpoint', { method: 'POST' }),
+    '/api/battles/checkpoint', { checkpoint: submit(battle), expectedRevision: active.revision, idempotencyKey: crypto.randomUUID() },
+    { repository: base, auth, now: env.now, config: { maintenance: true }, settings: await base.settings() }),
+  error => error.code === 'BATTLE_RELEASE_CLOSED' && error.status === 409);
+  const body = { battleId: battle.battleId, expectedRevision: active.revision, idempotencyKey: crypto.randomUUID() };
+  const response = await battleRoute(new Request(env.env.APP_ORIGIN + '/api/battles/abandon', { method: 'POST' }),
+    '/api/battles/abandon', body, { repository: base, auth, now: env.now, config: { maintenance: true }, settings: await base.settings() });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).battle.summary.outcome, 'retreated');
+  assert.equal(await repository.active(seeded.id), null);
+  assert.equal((await base.state(seeded.id)).state.campaign.money, active.state.campaign.money);
+  assert.equal((await repository.rankings('campaign', seeded.id)).myScore, null);
 });

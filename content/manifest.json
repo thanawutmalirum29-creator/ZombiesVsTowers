@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-5",
-    "sequence": 5,
+    "version": "online-alpha-content-6",
+    "sequence": 6,
     "appBuildMin": 1,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-2",
-    "createdAt": "2026-12-11T17:25:11Z",
+    "createdAt": "2026-12-12T03:34:18Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 971913,
-        "sha256": "62d02aa71dcba7df2ed33c90993cf8ec1e0fb47822eeb5398e99ecc1f98aa0c1",
+        "bytes": 971834,
+        "sha256": "164c8c9b26d96631b0d68219688dc759f33426ee40d552f1586749375ad8e636",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -403,14 +403,14 @@
           },
           {
             "url": "/scr/services/onlineBattleClient.js",
-            "bytes": 20080,
-            "sha256": "46ca5e940d4b493990ea9788277d25621f0d8521c9a9d5d680d3ad038e02178f",
+            "bytes": 19976,
+            "sha256": "3b592ce2d7664442ad56cfd9825df2a8e7736760994542d6f2c70947c7fb4b3d",
             "mime": "text/javascript"
           },
           {
             "url": "/scr/services/onlineBattleRuntime.js",
-            "bytes": 18105,
-            "sha256": "c9a9d260795772100fc15661ebc5a96114a2e38f162fc6f8cc569a9b31778374",
+            "bytes": 18130,
+            "sha256": "e487ce36c858fd130d1d58da8ad4f1e3876c41cd729a53d36dae7dc493e835d6",
             "mime": "text/javascript"
           },
           {
@@ -2428,6 +2428,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "LNdza83GyG6ts6B3fqyzmlk5oCApEFGOMw2lOrbkvS63RpT4Qnbqn5mdRmlwZiVXUCFxIyQBHXBIJNa-F-BNQA"
+    "value": "ntMZpxyqs4DeTuz2todvZEBAxockX_WBJZRPkwK7DOYRUmU5HKLrs-Iq-A5vK4uOMMl3Lq-4vRmAs-qyic1_Xw"
   }
 }

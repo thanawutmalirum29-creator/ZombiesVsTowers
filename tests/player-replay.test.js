@@ -26,12 +26,23 @@ test('private metadata equals the pinned core, build boundary and all public gat
   assert.equal(config.main, 'server/index.js'); assert.equal(config.durable_objects, undefined); assert.equal(config.migrations, undefined);
   assert.equal(config.env.development.durable_objects, undefined); assert.equal(config.env.development.migrations, undefined);
   assert.equal(config.env.staging.main, 'worker/player-staging.mjs');
-  assert.deepEqual(config.env.staging.durable_objects.bindings, [{ name: 'PLAYER_REPLAY', class_name: 'PlayerReplayHelper' }]);
-  assert.deepEqual(config.env.staging.migrations, [{ tag: 'player-replay-v1', new_sqlite_classes: ['PlayerReplayHelper'] }]);
+  assert.deepEqual(config.env.staging.durable_objects.bindings, [
+    { name: 'PLAYER_REPLAY', class_name: 'PlayerReplayHelper' },
+    { name: 'PLAYER_BATTLE_SERVICE', class_name: 'PlayerBattleService' },
+  ]);
+  assert.deepEqual(config.env.staging.migrations, [
+    { tag: 'player-replay-v1', new_sqlite_classes: ['PlayerReplayHelper'] },
+    { tag: 'player-battle-service-v1', new_sqlite_classes: ['PlayerBattleService'] },
+  ]);
   for (const vars of [config.vars, config.env.staging.vars, config.env.development.vars]) {
     assert.equal(vars.BATTLES_ENABLED, 'false'); assert.equal(vars.LEADERBOARD_ENABLED, 'false');
-    assert.equal(vars.PLAYER_REPLAY_MODE || 'direct', 'direct');
   }
+  for (const vars of [config.vars, config.env.development.vars]) {
+    assert.equal(vars.PLAYER_REPLAY_MODE || 'direct', 'direct');
+    assert.equal(vars.PLAYER_BATTLE_EXECUTION_MODE || 'direct', 'direct');
+  }
+  assert.equal(config.env.staging.vars.PLAYER_REPLAY_MODE, 'durable-object');
+  assert.equal(config.env.staging.vars.PLAYER_BATTLE_EXECUTION_MODE, 'durable-object');
   const source = await readFile(new URL('../server/playerReplayHelper.js', import.meta.url), 'utf8');
   assert.match(source, /import\('\.\/battle\.js'\)/);
   assert.doesNotMatch(source, /\.DB\b|\.storage\b|\.put\(|\.getRandomValues\(|rewardRandom\s*:/);

@@ -37,6 +37,7 @@ export function getConfig(env) {
     // Compute location, never a battle-readiness gate. Only staging can use
     // the private binding; invalid/production selections fail at dispatch.
     playerReplayMode: env.PLAYER_REPLAY_MODE || 'direct',
+    playerBattleExecutionMode: env.PLAYER_BATTLE_EXECUTION_MODE || 'direct',
     playerBattleCanary: readPlayerCanaryConfig(env),
     purchasesEnabled: false, rewardedEconomyEnabled: false,
     configured: Boolean(env.DB && (googleConfigured || githubConfigured) && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY && (env.APP_ORIGIN || stage === 'development')),

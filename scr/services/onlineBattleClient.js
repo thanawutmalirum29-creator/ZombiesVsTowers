@@ -12,7 +12,8 @@ const pendingActions = new Set(['start', 'checkpoint', 'resume', 'abandon', 'cha
 const samePending = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const pendingBattleId = pending => pending?.body?.battleId || pending?.body?.checkpoint?.battleId;
 const knownClosure = error => (error.status === 403 && error.code === 'BATTLE_CANARY_CLOSED') ||
-  (error.status === 409 && (error.code === 'BATTLE_RULESET_CHANGED' || recoverableConflict.has(error.code)));
+  (error.status === 409 && (['BATTLE_RULESET_CHANGED', 'BATTLE_RELEASE_CHANGED', 'BATTLE_RELEASE_CLOSED'].includes(error.code)
+    || recoverableConflict.has(error.code)));
 const closedReceipt = (pending, data) => pending.action === 'checkpoint' ? data : { ...data, result: null };
 const currentVersion = battle => battle?.kernelHash === KERNEL_SOURCE_HASH &&
   battle.rulesetVersion === BATTLE_RULESET_VERSION && battle.mathVersion === BATTLE_MATH_VERSION;
@@ -284,8 +285,7 @@ export class OnlineBattleClient {
           // Neither a closed launch scope nor a version rejection settles an
           // older invocation. They only permit the user's separate abandon
           // intent; network, provider and auth uncertainty cannot be skipped.
-          if (!(error.code === 'BATTLE_CANARY_CLOSED' && error.status === 403) &&
-            !(error.status === 409 && (error.code === 'BATTLE_RULESET_CHANGED' || recoverableConflict.has(error.code)))) throw error;
+          if (!knownClosure(error)) throw error;
         }
       }
       this.requireOwner(owner);

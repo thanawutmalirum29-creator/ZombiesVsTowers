@@ -38,12 +38,19 @@
       "name": "zombiesvstowers-staging",
       "main": "worker/player-staging.mjs",
       "durable_objects": {
-        "bindings": [{ "name": "PLAYER_REPLAY", "class_name": "PlayerReplayHelper" }]
+        "bindings": [
+          { "name": "PLAYER_REPLAY", "class_name": "PlayerReplayHelper" },
+          { "name": "PLAYER_BATTLE_SERVICE", "class_name": "PlayerBattleService" }
+        ]
       },
-      "migrations": [{ "tag": "player-replay-v1", "new_sqlite_classes": ["PlayerReplayHelper"] }],
+      "migrations": [
+        { "tag": "player-replay-v1", "new_sqlite_classes": ["PlayerReplayHelper"] },
+        { "tag": "player-battle-service-v1", "new_sqlite_classes": ["PlayerBattleService"] }
+      ],
       "vars": {
         "ENVIRONMENT": "staging",
-        "PLAYER_REPLAY_MODE": "direct",
+        "PLAYER_REPLAY_MODE": "durable-object",
+        "PLAYER_BATTLE_EXECUTION_MODE": "durable-object",
         "PLAYER_BATTLE_CANARY_ENABLED": "false",
         "PLAYER_BATTLE_CANARY_IDENTITIES": "",
         "PLAYER_BATTLE_CANARY_START_AT": "",

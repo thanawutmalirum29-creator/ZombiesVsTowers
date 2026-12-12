@@ -14,10 +14,12 @@ for (const [environment, entry] of [['production', config.main], ['staging', con
   const result = await build({ absWorkingDir: root, entryPoints: [entry], bundle: true, format: 'esm', platform: 'neutral',
     target: 'es2022', external: ['cloudflare:workers'], write: false, metafile: true });
   const output = Object.values(result.metafile.outputs).find(output => output.entryPoint === entry);
-  assert.deepEqual(output.exports.sort(), environment === 'staging' ? ['PlayerReplayHelper', 'default'] : ['createApp', 'default']);
+  assert.deepEqual(output.exports.sort(), environment === 'staging' ? ['PlayerBattleService', 'PlayerReplayHelper', 'default'] : ['createApp', 'default']);
   if (environment !== 'staging') {
     assert.equal(Object.hasOwn(result.metafile.inputs, 'worker/player-replay.mjs'), false);
     assert.equal(Object.hasOwn(result.metafile.inputs, 'server/playerReplayHelper.js'), false);
+    assert.equal(Object.hasOwn(result.metafile.inputs, 'worker/player-battle.mjs'), false);
+    assert.equal(Object.hasOwn(result.metafile.inputs, 'server/playerBattleService.js'), false);
   }
   const eager = new Set();
   function visit(path) {
@@ -25,7 +27,7 @@ for (const [environment, entry] of [['production', config.main], ['staging', con
     for (const edge of result.metafile.inputs[path]?.imports || []) if (!edge.external && edge.kind !== 'dynamic-import') visit(edge.path);
   }
   visit('server/index.js');
-  for (const path of ['server/battle.js', 'scr/shared/battleKernel.generated.js', 'server/playerReplayHelper.js'])
+  for (const path of ['server/battle.js', 'scr/shared/battleKernel.generated.js', 'server/playerReplayHelper.js', 'server/playerBattleService.js'])
     assert.equal(eager.has(path), false, environment + ': eager front initialization ' + path);
   assert.equal([...eager].some(path => /(^|\/)(admin|console|control)(\/|\.)/.test(path)), false);
   console.log(environment + ': private exports and lazy front graph verified; ' + result.outputFiles[0].contents.length + ' bundle bytes');

@@ -90,7 +90,7 @@ function recoveryDialog(error, { pendingRecovery = false } = {}) {
   const explain = failure => {
     description.textContent = failure.message;
     const incompatible = ['BATTLE_RULESET_CHANGED', 'BATTLE_VERSION_MISMATCH', 'BATTLE_KERNEL_VERSION_MISMATCH'].includes(failure.code);
-    const unavailable = ['BATTLE_VERIFICATION_UNAVAILABLE', 'BATTLE_CANARY_CLOSED'].includes(failure.code);
+    const unavailable = ['BATTLE_VERIFICATION_UNAVAILABLE', 'BATTLE_CANARY_CLOSED', 'BATTLE_RELEASE_CLOSED'].includes(failure.code);
     resume.hidden = incompatible || unavailable;
     note.textContent = incompatible
       ? 'รอบนี้ใช้กติกาคนละเวอร์ชัน จึงจำลองต่อไม่ได้ ถอนกำลังเพื่อเก็บผลที่ยืนยันแล้วและกลับไปจัดทีม โดยไม่เปลี่ยนเซฟในเครื่อง'

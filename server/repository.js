@@ -1,6 +1,7 @@
 import { ApiError, requireValue } from './errors.js';
 import { STATE_SCHEMA_VERSION } from './config.js';
 import { accountExportState } from './statePrivacy.js';
+import { battleReleaseEligibility, battleReleaseChanged } from './battleReleasePolicy.js';
 
 const DAY = 86400000;
 export const dayOf = now => new Date(now).toISOString().slice(0, 10);
@@ -143,13 +144,14 @@ export class Repository {
   receipt(playerId, key) {
     return this.first('SELECT id,intent_hash,command,result_json,result_revision,created_at FROM transactions WHERE player_id=? AND idempotency_key=?', playerId, key);
   }
-  async commit({ auth, expectedRevision, key, intentHash, command, result, nextState, beforeState, now, extra = [] }) {
+  async commit({ auth, expectedRevision, key, intentHash, command, result, nextState, beforeState, now, extra = [], battlePolicy = null }) {
     const id = crypto.randomUUID(), nextJson = JSON.stringify(nextState), resultJson = JSON.stringify(result);
     requireValue(new TextEncoder().encode(nextJson).length <= 262144, 'STATE_LIMIT', 'ข้อมูลบัญชีถึงขีดจำกัด กรุณาติดต่อผู้ดูแล', 409);
     requireValue(new TextEncoder().encode(resultJson).length <= 32768, 'RESULT_LIMIT', 'ผลรายการใหญ่เกินกำหนด', 409);
     const before = beforeState.campaign, after = nextState.campaign;
     const deltaMoney = (after.money || 0) - (before.money || 0), deltaDiamonds = (after.diamonds || 0) - (before.diamonds || 0);
     const committed = 'EXISTS(SELECT 1 FROM transactions WHERE id=?)';
+    const release = battleReleaseEligibility(battlePolicy);
     let results;
     try {
       results = await this.batch([
@@ -158,9 +160,9 @@ export class Repository {
           AND NOT EXISTS(SELECT 1 FROM battle_sessions WHERE player_id=player_state.player_id AND status='active')
           AND EXISTS(SELECT 1 FROM sessions s JOIN players p ON p.id=s.player_id
             WHERE s.token_hash=? AND s.player_id=? AND s.revoked_at IS NULL AND s.expires_at>? AND p.status='active')
-          AND (SELECT COUNT(*) FROM transactions WHERE player_id=? AND created_at>?) < 60`,
+          AND ${release.sql} AND (SELECT COUNT(*) FROM transactions WHERE player_id=? AND created_at>?) < 60`,
         id, key, intentHash, command, expectedRevision, resultJson, now, auth.player_id, expectedRevision,
-        auth.tokenHash, auth.player_id, now, auth.player_id, now - 60000),
+        auth.tokenHash, auth.player_id, now, ...release.args, auth.player_id, now - 60000),
         this.statement(`UPDATE player_state SET state_json=?,revision=revision+1,schema_version=?,updated_at=?
           WHERE player_id=? AND revision=? AND ${committed}`,
         nextJson, STATE_SCHEMA_VERSION, now, auth.player_id, expectedRevision, id),
@@ -190,6 +192,7 @@ export class Repository {
       const current = await this.state(auth.player_id);
       if (current.revision !== expectedRevision) throw new ApiError('REVISION_CONFLICT', 'บัญชีเปลี่ยนจากอีกหน้าจอ กรุณาตรวจสอบข้อมูลล่าสุดแล้วลองใหม่', 409, { revision: current.revision });
       if (!(await this.readSession(auth.tokenHash, now))) throw new ApiError('SESSION_EXPIRED', 'เซสชันถูกเพิกถอนแล้ว', 401);
+      if (battlePolicy && !await this.first(`SELECT 1 AS permitted WHERE ${release.sql}`, ...release.args)) throw battleReleaseChanged();
       if (await this.first("SELECT id FROM battle_sessions WHERE player_id=? AND status='active'", auth.player_id))
         throw new ApiError('BATTLE_ACTIVE', 'มีการต่อสู้ที่ยังไม่จบ กรุณากลับไปเล่นต่อหรือยุติก่อนจัดการบัญชี', 409);
       throw new ApiError('RATE_LIMITED', 'ทำรายการถี่เกินไป กรุณารอสักครู่', 429);

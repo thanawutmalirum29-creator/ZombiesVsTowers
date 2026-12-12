@@ -3,6 +3,7 @@ import { ApiError, requireValue } from './errors.js';
 import { BATTLE_RULESET_VERSION } from './battleMetadata.js';
 import { PLAYER_REPLAY } from './playerReplayProtocol.js';
 import { PLAYER_CANARY_SCOPE, playerCanaryEligibility, canaryClosed } from './playerBattleAccess.js';
+import { battleReleaseEligibility, battleReleaseChanged } from './battleReleasePolicy.js';
 
 export async function assertNoActiveBattle(repository, auth) {
   const row = await repository.first("SELECT id FROM battle_sessions WHERE player_id=? AND status='active'", auth.player_id);
@@ -38,11 +39,12 @@ export class BattleRepository extends Repository {
   /** Failed helper calls consume a durable allowance too. Three indexed
    * counters reserve in one atomic batch after auth/account/battle CAS.
    * No economic state or receipt is written by this separate reservation. */
-  async reserveReplayAttempt({ auth, expectedRevision, previous, now, canaryAccess = null }) {
+  async reserveReplayAttempt({ auth, expectedRevision, previous, now, canaryAccess = null, battlePolicy = null }) {
     const marker = crypto.randomUUID(), eligibility = battleEligibility(previous, auth, expectedRevision, now, true);
     const scope = playerCanaryEligibility(canaryAccess, auth, now);
-    const valid = `${activeSessionSql} AND EXISTS(SELECT 1 FROM player_state WHERE player_id=? AND revision=?) AND ${eligibility.sql} AND ${scope.sql}`;
-    const args = [...activeSessionArgs(auth, now), auth.player_id, expectedRevision, ...eligibility.args, ...scope.args];
+    const release = battleReleaseEligibility(battlePolicy);
+    const valid = `${activeSessionSql} AND EXISTS(SELECT 1 FROM player_state WHERE player_id=? AND revision=?) AND ${eligibility.sql} AND ${scope.sql} AND ${release.sql}`;
+    const args = [...activeSessionArgs(auth, now), auth.player_id, expectedRevision, ...eligibility.args, ...scope.args, ...release.args];
     const day = dayOf(now), counters = [
       ['player-replay:day:' + day, PLAYER_REPLAY.globalAttemptsPerDay, now + 2 * DAY],
       ['player-replay:player:' + auth.player_id + ':' + day, PLAYER_REPLAY.playerAttemptsPerDay, now + 2 * DAY],
@@ -63,6 +65,7 @@ export class BattleRepository extends Repository {
       if ((await this.state(auth.player_id)).revision !== expectedRevision) throw new ApiError('REVISION_CONFLICT', 'สถานะเปลี่ยนแล้ว กรุณากู้คืนรอบล่าสุด', 409);
       if (previous && now >= previous.expiresAt) throw new ApiError('BATTLE_EXPIRED', 'การเชื่อมต่อรอบนี้หมดอายุ ข้อมูลบัญชียังอยู่', 409);
       if (canaryAccess && !await this.first(`SELECT 1 AS permitted WHERE ${scope.sql}`, ...scope.args)) throw canaryClosed();
+      if (battlePolicy && !await this.first(`SELECT 1 AS permitted WHERE ${release.sql}`, ...release.args)) throw battleReleaseChanged();
       throw new ApiError('PLAYER_REPLAY_BUDGET', 'โควตาตรวจต่อสู้ชั่วคราวถึงขีดจำกัด รายการที่บันทึกแล้วและการถอนกำลังยังใช้ได้', 429);
     }
     requireValue(results.every(result => result.meta.changes === 1), 'PLAYER_REPLAY_BUDGET', 'ยังไม่สามารถจองโควตาตรวจต่อสู้ได้', 503);
@@ -70,7 +73,7 @@ export class BattleRepository extends Repository {
 
   /** Account, checkpoint, transaction, analytics and rankings commit together. */
   async commitBattle({ auth, expectedRevision, key, intentHash, command, session, previous,
-    nextState, beforeState, result, now, rankings = [], canaryAccess = null, rankingsAllowed = false }) {
+    nextState, beforeState, result, now, rankings = [], canaryAccess = null, rankingsAllowed = false, battlePolicy = null }) {
     const canary = session.releaseScope === PLAYER_CANARY_SCOPE;
     requireValue(!session.releaseScope || canary, 'BATTLE_SCOPE_CONFLICT', 'ขอบเขตการทดสอบไม่ตรงกับรอบนี้', 409);
     requireValue(!previous?.releaseScope || previous.releaseScope === session.releaseScope,
@@ -82,6 +85,7 @@ export class BattleRepository extends Repository {
     // update ranks, even if a caller accidentally supplies ranking proposals.
     if (rankingsAllowed !== true || canary) rankings = [];
     const scope = playerCanaryEligibility(canary && command !== 'battle:abandon' ? canaryAccess : null, auth, now);
+    const release = battleReleaseEligibility(battlePolicy);
     const id = crypto.randomUUID(), stateJson = JSON.stringify(nextState);
     requireValue(new TextEncoder().encode(stateJson).length <= 262144, 'STATE_LIMIT', 'บัญชีถึงขีดจำกัดข้อมูล', 409);
     session = { ...session, playerRevision: expectedRevision + 1 };
@@ -92,9 +96,9 @@ export class BattleRepository extends Repository {
     const lease = command !== 'battle:abandon';
     const eligibility = battleEligibility(previous, auth, expectedRevision, now, lease);
     const valid = `${activeSessionSql} AND EXISTS(SELECT 1 FROM player_state WHERE player_id=? AND revision=?)
-      AND ${eligibility.sql}${lease ? ' AND ?>?' : ''} AND ${scope.sql}`;
+      AND ${eligibility.sql}${lease ? ' AND ?>?' : ''} AND ${scope.sql} AND ${release.sql}`;
     const validArgs = [...activeSessionArgs(auth, now), auth.player_id, expectedRevision, ...eligibility.args,
-      ...(lease ? [session.expiresAt, now] : []), ...scope.args];
+      ...(lease ? [session.expiresAt, now] : []), ...scope.args, ...release.args];
     const committed = 'EXISTS(SELECT 1 FROM transactions WHERE id=?)';
     const recovery = ['battle:resume', 'battle:abandon'].includes(command);
     const counter = (recovery ? 'battle-recovery:' : 'battle:') + dayOf(now);
@@ -149,6 +153,7 @@ export class BattleRepository extends Repository {
       const current = await this.state(auth.player_id);
       if (current.revision !== expectedRevision) throw new ApiError('REVISION_CONFLICT', 'สถานะเปลี่ยนจากอีกหน้าจอ กรุณากู้คืนการต่อสู้', 409);
       if (canaryAccess && !await this.first(`SELECT 1 AS permitted WHERE ${scope.sql}`, ...scope.args)) throw canaryClosed();
+      if (battlePolicy && !await this.first(`SELECT 1 AS permitted WHERE ${release.sql}`, ...release.args)) throw battleReleaseChanged();
       const currentBattle = await this.active(auth.player_id);
       if (lease && (session.expiresAt <= now || currentBattle?.expiresAt <= now))
         throw new ApiError('BATTLE_EXPIRED', 'การเชื่อมต่อรอบนี้หมดอายุ ข้อมูลบัญชียังอยู่', 409);

@@ -12,9 +12,10 @@ import { advertisementConfig, createAdClaim, rejectAdCallback } from './advertis
 import { recordClientEvents } from './analytics.js';
 import { publicEvents } from './events.js';
 import { resolvePlayerBattleAccess, publicPlayerBattleAccess, PLAYER_CANARY_SCOPE } from './playerBattleAccess.js';
+import { dispatchPlayerBattle, isPlayerBattleServicePath } from './playerBattleDispatch.js';
 
 export function createApp({ fetcher = fetch, now = () => Date.now(), observe = () => {},
-  logCanary = record => console.log(JSON.stringify(record)) } = {}) {
+  logCanary = record => console.log(JSON.stringify(record)), internalBattleService = false } = {}) {
   const verifyGoogle = createGoogleVerifier(fetcher), verifyGitHub = createGitHubVerifier(fetcher), verifyTurnstile = createTurnstileVerifier(fetcher);
   const limit = createBurstLimiter();
   async function handle(request, env, context, metric) {
@@ -30,6 +31,11 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
     }
     const config = getConfig(env), timestamp = now();
     if (!path.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
+    if (!internalBattleService && isPlayerBattleServicePath(path) && config.playerBattleExecutionMode !== 'direct') {
+      requireOnline(env);
+      limit('battle-front:' + (request.headers.get('CF-Connecting-IP') || 'local'), timestamp, 600);
+      return dispatchPlayerBattle(request, config, env.PLAYER_BATTLE_SERVICE);
+    }
     const repository = env.DB ? new Repository(env.DB, meta => { metric.rowsRead += meta.rows_read || 0; metric.rowsWritten += meta.rows_written || 0; }) : null;
     if (request.method === 'GET' && path === '/api/events') {
       return json(await publicEvents(config.onlineEnabled ? repository : null, timestamp));
