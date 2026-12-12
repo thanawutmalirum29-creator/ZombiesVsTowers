@@ -28,11 +28,11 @@ test('an incompatible saved battle offers explicit abandon and preserves confirm
         link.href=link.dataset.contentHref;link.removeAttribute('data-content-href');}
       await Promise.all(styles);document.getElementById('contentGate').hidden=true;
       document.getElementById('appShell').removeAttribute('data-content-await');
-      globalThis.zvtContent={ensureOnlineReady:async()=>{}};await import('/scr/boot.js');
+      globalThis.zvtContent={development:true,ensureOnlineReady:async()=>{}};await import('/scr/boot.js');
     `}));
     await page.route('**/api/**',async route=>{
       const request=route.request(),path=new URL(request.url()).pathname;calls.push(path);
-      if(path==='/api/config')return route.fulfill({contentType:'application/json',body:JSON.stringify({onlineEnabled:false,configured:false,features:{battles:false},ads:{mode:'OFF'}})});
+      if(path==='/api/config')return route.fulfill({contentType:'application/json',body:JSON.stringify({environment:'development',onlineEnabled:false,configured:false,features:{battles:false},ads:{mode:'OFF'}})});
       const headers=request.headers();
       if(path.startsWith('/api/battles/'))expect(headers['x-player-id']).toBe(account.id);
       const response=await account.client.request(path,{method:request.method(),body:request.postDataJSON(),

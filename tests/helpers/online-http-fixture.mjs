@@ -34,7 +34,9 @@ export async function createOnlineHttpFixture(assetOrigin, handleApi) {
       if (!['GET', 'HEAD'].includes(request.method)) {
         response.writeHead(405); response.end(); return;
       }
-      const headers = {};
+      // This local test-server hint keeps its explicit development marker out
+      // of signed release checks. It is never forwarded to the game API.
+      const headers = { 'X-ZVT-Published-Assets': '1' };
       for (const name of ['range', 'if-range']) if (request.headers[name]) headers[name] = request.headers[name];
       const upstream = await fetch(new URL(url.pathname + url.search, source), { method: request.method, headers, redirect: 'error' });
       const outputHeaders = Object.fromEntries(upstream.headers);

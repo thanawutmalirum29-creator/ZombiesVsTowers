@@ -18,7 +18,7 @@ test('authenticated Staging scope explains persistent rewards, cancels safely, a
       await Promise.all(styles);document.getElementById('contentGate').hidden=true;
       document.getElementById('appShell').removeAttribute('data-content-await');
       const synchronizers=new Set();
-      globalThis.zvtContent={ensureOnlineReady:async()=>{},reportNetworkFailure:()=>{},registerSynchronizer:callback=>{
+      globalThis.zvtContent={development:true,ensureOnlineReady:async()=>{},reportNetworkFailure:()=>{},registerSynchronizer:callback=>{
         synchronizers.add(callback);return()=>synchronizers.delete(callback)}};
       globalThis.runCanaryReconnect=async()=>{document.getElementById('contentGate').hidden=false;
         for(const synchronize of synchronizers)await synchronize();document.getElementById('contentGate').hidden=true;};
@@ -27,7 +27,7 @@ test('authenticated Staging scope explains persistent rewards, cancels safely, a
     await page.route('**/api/**', async route => {
       const request = route.request(), path = new URL(request.url()).pathname; calls.push(path);
       if (path === '/api/config' && !onlineFixture)
-        return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ environment: 'staging', onlineEnabled: false,
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ environment: 'development', onlineEnabled: false,
           configured: false, features: { battles: false, leaderboard: false }, ads: { mode: 'OFF' } }) });
       await env.control({ now: CANARY_TIME + Date.now() - startedAt });
       const headers = request.headers(), response = await owner.request(path, { method: request.method(),
@@ -131,13 +131,13 @@ for (const neutralClosure of [false, true]) test(neutralClosure
         link.href=link.dataset.contentHref;link.removeAttribute('data-content-href');}
       await Promise.all(styles);document.getElementById('contentGate').hidden=true;
       document.getElementById('appShell').removeAttribute('data-content-await');
-      globalThis.zvtContent={ensureOnlineReady:async()=>{},reportNetworkFailure:()=>{},registerSynchronizer:()=>()=>{}};
+      globalThis.zvtContent={development:true,ensureOnlineReady:async()=>{},reportNetworkFailure:()=>{},registerSynchronizer:()=>()=>{}};
       await import('/scr/boot.js');
     ` }));
     await page.route('**/api/**', async route => {
       const request = route.request(), path = new URL(request.url()).pathname; calls.push(path);
       if (path === '/api/config' && !onlineFixture)
-        return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ environment: 'staging', onlineEnabled: false,
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ environment: 'development', onlineEnabled: false,
           configured: false, features: { battles: false, leaderboard: false }, ads: { mode: 'OFF' } }) });
       const headers = request.headers(), response = await owner.request(path, { method: request.method(),
         ...(request.method() === 'POST' ? { body: request.postDataJSON() } : {}),

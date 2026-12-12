@@ -3,7 +3,7 @@ import { ApiError, requireValue } from './errors.js';
 import { BATTLE_RULESET_VERSION } from './battleMetadata.js';
 import { PLAYER_REPLAY } from './playerReplayProtocol.js';
 import { PLAYER_CANARY_SCOPE, playerCanaryEligibility, canaryClosed } from './playerBattleAccess.js';
-import { battleReleaseEligibility, battleReleaseChanged } from './battleReleasePolicy.js';
+import { battleReleaseEligibility, battleReleaseChanged, PUBLIC_BATTLE_BUDGET } from './battleReleasePolicy.js';
 
 export async function assertNoActiveBattle(repository, auth) {
   const row = await repository.first("SELECT id FROM battle_sessions WHERE player_id=? AND status='active'", auth.player_id);
@@ -29,9 +29,10 @@ export class BattleRepository extends Repository {
     const row = await this.first('SELECT snapshot_json FROM battle_sessions WHERE id=? AND player_id=?', battleId, playerId);
     return row ? JSON.parse(row.snapshot_json) : null;
   }
-  async budget(auth, now) {
+  async budget(auth, now, battlePolicy = null) {
     const row = await this.first('SELECT count FROM quota_counters WHERE key=?', 'battle:' + dayOf(now));
-    requireValue((row?.count || 0) < BATTLE_DAILY_CHECKPOINT_CAP, 'BATTLE_BUDGET', 'โควตาต่อสู้ออนไลน์วันนี้ถึงขีดจำกัด สถานะที่บันทึกแล้วยังอยู่', 429);
+    requireValue((row?.count || 0) < (battlePolicy ? PUBLIC_BATTLE_BUDGET.globalAttemptsPerDay : BATTLE_DAILY_CHECKPOINT_CAP),
+      'BATTLE_BUDGET', 'โควตาต่อสู้ออนไลน์วันนี้ถึงขีดจำกัด สถานะที่บันทึกแล้วยังอยู่', 429);
     const count = await this.first("SELECT COUNT(*) AS total FROM transactions WHERE player_id=? AND created_at>?", auth.player_id, now - 60000);
     requireValue(count.total < 65, 'RATE_LIMITED', 'ส่งคำสั่งการต่อสู้ถี่เกินไป กรุณารอสักครู่', 429);
   }
@@ -45,10 +46,11 @@ export class BattleRepository extends Repository {
     const release = battleReleaseEligibility(battlePolicy);
     const valid = `${activeSessionSql} AND EXISTS(SELECT 1 FROM player_state WHERE player_id=? AND revision=?) AND ${eligibility.sql} AND ${scope.sql} AND ${release.sql}`;
     const args = [...activeSessionArgs(auth, now), auth.player_id, expectedRevision, ...eligibility.args, ...scope.args, ...release.args];
+    const limits = battlePolicy ? PUBLIC_BATTLE_BUDGET : PLAYER_REPLAY;
     const day = dayOf(now), counters = [
-      ['player-replay:day:' + day, PLAYER_REPLAY.globalAttemptsPerDay, now + 2 * DAY],
-      ['player-replay:player:' + auth.player_id + ':' + day, PLAYER_REPLAY.playerAttemptsPerDay, now + 2 * DAY],
-      ['player-replay:minute:' + auth.player_id + ':' + Math.floor(now / 60000), PLAYER_REPLAY.playerAttemptsPerMinute, now + 120000],
+      ['player-replay:day:' + day, limits.globalAttemptsPerDay, now + 2 * DAY],
+      ['player-replay:player:' + auth.player_id + ':' + day, limits.playerAttemptsPerDay, now + 2 * DAY],
+      ['player-replay:minute:' + auth.player_id + ':' + Math.floor(now / 60000), limits.playerAttemptsPerMinute, now + 120000],
     ];
     const remaining = counters.slice(1).map(() => 'COALESCE((SELECT count FROM quota_counters WHERE key=?),0)<?').join(' AND ');
     const first = this.statement(`INSERT INTO quota_counters(key,count,last_event,expires_at) SELECT ?,1,?,?
@@ -108,7 +110,8 @@ export class BattleRepository extends Repository {
       this.statement(`INSERT INTO quota_counters(key,count,last_event,expires_at)
         SELECT ?,1,?,? WHERE ${valid}
         ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event WHERE count<?`,
-      counter, id, now + 2 * DAY, ...validArgs, recovery ? 500 : BATTLE_DAILY_CHECKPOINT_CAP),
+      counter, id, now + 2 * DAY, ...validArgs, recovery ? 500
+        : battlePolicy ? PUBLIC_BATTLE_BUDGET.globalAttemptsPerDay : BATTLE_DAILY_CHECKPOINT_CAP),
       this.statement(`INSERT INTO transactions(id,player_id,idempotency_key,intent_hash,command,base_revision,result_revision,result_json,created_at)
         SELECT ?,?,?,?,?,?,?,?,? WHERE ${valid} AND EXISTS(SELECT 1 FROM quota_counters WHERE key=? AND last_event=?)`,
       id, auth.player_id, key, intentHash, command, expectedRevision, expectedRevision + 1, resultJson, now, ...validArgs, counter, id),

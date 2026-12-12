@@ -22,7 +22,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run build && npm run dev",
-    env: { PORT: "4173", SERVE_DIST: "1" },
+    env: { PORT: "4173", SERVE_DIST: "1", ZVT_LOCAL_DEVELOPMENT: "1" },
     url: "http://127.0.0.1:4173",
   },
 });

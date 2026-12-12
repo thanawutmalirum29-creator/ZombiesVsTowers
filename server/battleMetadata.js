@@ -2,6 +2,7 @@
 // tests/player-replay.test.js compares it with the unchanged production core.
 // Importing this module must never initialize the combat kernel.
 import { ApiError } from './errors.js';
+import { publicBattleAvailability } from './battleReleasePolicy.js';
 export const BATTLE_RULESET_VERSION = 'survival-s2-online-alpha-2';
 export const BATTLE_MATH_VERSION = 'zvt-binary64-spatial-1';
 export const KERNEL_SNAPSHOT_VERSION = 2;
@@ -11,8 +12,8 @@ export const BATTLE_LIMITS = Object.freeze({ checkpointBytes: 16384, snapshotByt
 export const BATTLE_VERIFICATION = Object.freeze({ available: false, version: BATTLE_RULESET_VERSION,
   rulesetVersion: BATTLE_RULESET_VERSION, mathVersion: BATTLE_MATH_VERSION,
   kernelSnapshotVersion: KERNEL_SNAPSHOT_VERSION, kernelHash: KERNEL_SOURCE_HASH,
-  reason: 'BROWSER_PARITY_AND_STAGING_BUDGET_REQUIRED',
-  message: 'การต่อสู้ออนไลน์กำลังทดสอบความตรงกันและโควตาเซิร์ฟเวอร์ กรุณาเล่นเซฟในเครื่องระหว่างนี้' });
+  reason: 'PUBLIC_BATTLE_RELEASE_CLOSED',
+  message: 'การต่อสู้ออนไลน์ยังปิดอยู่ ข้อมูลและรายการที่ยืนยันแล้วยังคงอยู่' });
 export function isCurrentKernelSnapshot(saved) {
   return !!saved && typeof saved === 'object' && !Array.isArray(saved)
     && Object.keys(saved).sort().join(',') === 'graph,kernelHash,mathVersion,randomState,rulesetVersion,schemaVersion'
@@ -27,12 +28,7 @@ export function assertBattleReplayCompatible(session) {
     throw new ApiError('BATTLE_RULESET_CHANGED', 'กติกาการต่อสู้เปลี่ยนแล้ว กรุณาถอนกำลังเพื่อเก็บผลที่ยืนยันแล้ว', 409);
 }
 export function battleAvailability(config = {}, settings = {}) {
-  const available = BATTLE_VERIFICATION.available && config.onlineEnabled === true && config.battlesEnabled === true
-    && settings.battlesEnabled === true && !config.maintenance && !settings.maintenance
-    && !['reserve', 'maintenance'].includes(settings.budgetLevel);
-  return { ...BATTLE_VERIFICATION, available, battles: available,
-    leaderboard: available && config.leaderboardEnabled === true && settings.leaderboardEnabled === true,
-    maxTicksPerCheckpoint: BATTLE_LIMITS.ticksPerCheckpoint };
+  return publicBattleAvailability(BATTLE_VERIFICATION, BATTLE_LIMITS, config, settings);
 }
 export function verifiedBattleView(session, { includeKernel = false } = {}) {
   const view = { battleId: session.battleId, rulesetVersion: session.rulesetVersion, kernelHash: session.kernelHash,

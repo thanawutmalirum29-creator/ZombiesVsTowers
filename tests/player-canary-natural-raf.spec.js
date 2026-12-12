@@ -9,7 +9,7 @@ test('signed canary startup advances natural RAF, resumes on a foreground notifi
   // Controlled local HTTP/auth fixture only. Every battle request still goes
   // through the real createApp, private workerd DO and D1. Published HTML,
   // bootstrap, service worker, manifest/signature and runtime bytes are served
-  // unchanged. No kernel.step, RAF override, hidden override or app-state write.
+  // unchanged. No kernel.step, RAF override, hidden override or runtime state write.
   const env = await localPlayerCanary(), owner = await env.seed();
   const startedAt = Date.now(), errors = [], externalProviders = [], replies = [];
   let backend, startPending = false, releaseStartResponse, acceptedAt, cancelledWhilePending;
@@ -21,7 +21,7 @@ test('signed canary startup advances natural RAF, resumes on a foreground notifi
   const { manifest } = JSON.parse(envelope);
   const report = { fixture: 'local signed content + seeded existing player session + real public HTTP/DO/D1',
     contentVersion: manifest.version, manifestEnvelopeSha256: createHash('sha256').update(envelope).digest('hex'),
-    runtimeEdits: false, manualKernelSteps: false, clockOverrides: false,
+    runtimeEdits: false, manualKernelSteps: false, clockOverrides: false, preexistingLegacyStorageFixture: true,
     startResponseGate: 'released by autoplay-OFF click, bounded to 6000ms' };
   try {
     backend = await createOnlineHttpFixture(baseURL, async route => {
@@ -52,14 +52,18 @@ test('signed canary startup advances natural RAF, resumes on a foreground notifi
       await route.fulfill({ status: response.status, contentType: 'application/json', body: response.text });
     });
 
-    // Choose modes through the normal UI, establishing the ordinary saved
-    // preference without writing browser internals from the test.
-    await page.goto(backend.origin + '/');
-    await page.getByRole('button', { name: 'เล่นเซฟในเครื่อง', exact: true }).click();
-    await expect(page.locator('#deployBtn')).toBeEnabled();
-    const legacyKeys = ['tvz_local_player', 'tvz_fullsave', 'tvz_player'];
-    const legacyBefore = await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])), legacyKeys);
-    await page.locator('#contentAlphaEntry').click();
+    // Represent a returning browser's saved campaign before first boot. The
+    // published shell must ignore this preference and preserve all save bytes.
+    const legacyBefore = { tvz_local_player: '{"name":"Prior local campaign","money":999999}',
+      tvz_fullsave: 'prior local mirror bytes', tvz_player: '{"name":"Prior local profile"}' };
+    const legacyKeys = Object.keys(legacyBefore);
+    await page.addInitScript(values => {
+      if (!localStorage.getItem('tvz_play_mode')) localStorage.setItem('tvz_play_mode', 'legacy');
+      for (const [key, value] of Object.entries(values)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    }, legacyBefore);
+    await page.goto(backend.origin + '/#legacy');
+    await expect(page.getByRole('button', { name: 'เล่นเซฟในเครื่อง', exact: true })).toHaveCount(0);
+    await expect(page.locator('#contentAlphaEntry')).toHaveCount(0);
     await expect(page.locator('#contentDownload')).toBeVisible({ timeout: 20000 });
     await page.locator('#contentDownload').click();
     await expect(page.locator('#deployBtn')).toBeEnabled({ timeout: 40000 });

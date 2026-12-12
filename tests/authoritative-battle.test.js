@@ -254,7 +254,9 @@ test('closing rankings during terminal replay rolls back rewards; exact retries 
   }
   assert.ok(terminalBody, 'fixture reaches a genuine replayed victory');
   const captured = await policy();
+  let reserved = false;
   const closing = new Repository({ prepare: (...args) => env.db.prepare(...args), batch: async statements => {
+    if (!reserved) { reserved = true; return env.db.batch(statements); }
     await env.db.prepare("UPDATE game_configuration SET value_json=json_set(value_json,'$.leaderboardEnabled',json('false')) WHERE id=1").run();
     return env.db.batch(statements);
   } });

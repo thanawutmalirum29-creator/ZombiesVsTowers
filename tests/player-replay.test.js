@@ -23,7 +23,10 @@ test('private metadata equals the pinned core, build boundary and all public gat
   assert.deepEqual(metadata.battleAvailability({ onlineEnabled: true, battlesEnabled: true }, { battlesEnabled: true }),
     core.battleAvailability({ onlineEnabled: true, battlesEnabled: true }, { battlesEnabled: true }));
   const config = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-  assert.equal(config.main, 'server/index.js'); assert.equal(config.durable_objects, undefined); assert.equal(config.migrations, undefined);
+  assert.equal(config.main, 'worker/player-production.mjs');
+  assert.deepEqual(config.durable_objects.bindings, [{ name: 'PLAYER_BATTLE_SERVICE', class_name: 'PlayerBattleService' }]);
+  assert.deepEqual(config.migrations, [{ tag: 'player-battle-service-v1', new_sqlite_classes: ['PlayerBattleService'] }]);
+  assert.equal(config.env.development.main, 'server/index.js');
   assert.equal(config.env.development.durable_objects, undefined); assert.equal(config.env.development.migrations, undefined);
   assert.equal(config.env.staging.main, 'worker/player-staging.mjs');
   assert.deepEqual(config.env.staging.durable_objects.bindings, [
@@ -36,11 +39,13 @@ test('private metadata equals the pinned core, build boundary and all public gat
   ]);
   for (const vars of [config.vars, config.env.staging.vars, config.env.development.vars]) {
     assert.equal(vars.BATTLES_ENABLED, 'false'); assert.equal(vars.LEADERBOARD_ENABLED, 'false');
+    assert.equal(vars.PUBLIC_BATTLE_RELEASE ?? '', '');
   }
   for (const vars of [config.vars, config.env.development.vars]) {
     assert.equal(vars.PLAYER_REPLAY_MODE || 'direct', 'direct');
-    assert.equal(vars.PLAYER_BATTLE_EXECUTION_MODE || 'direct', 'direct');
   }
+  assert.equal(config.env.development.vars.PLAYER_BATTLE_EXECUTION_MODE || 'direct', 'direct');
+  assert.equal(config.vars.PLAYER_BATTLE_EXECUTION_MODE, 'durable-object');
   assert.equal(config.env.staging.vars.PLAYER_REPLAY_MODE, 'durable-object');
   assert.equal(config.env.staging.vars.PLAYER_BATTLE_EXECUTION_MODE, 'durable-object');
   const source = await readFile(new URL('../server/playerReplayHelper.js', import.meta.url), 'utf8');

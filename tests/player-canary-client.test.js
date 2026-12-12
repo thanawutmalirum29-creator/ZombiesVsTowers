@@ -34,7 +34,8 @@ function fixture({ reject, completed = false, changedAccount = false } = {}) {
 }
 
 test('named public and canary closures retain the pending key until an explicit owned abandon is acknowledged', async () => {
-  for (const [code, status] of [['BATTLE_CANARY_CLOSED', 403], ['BATTLE_RELEASE_CHANGED', 409], ['BATTLE_RELEASE_CLOSED', 409]]) {
+  for (const [code, status] of [['BATTLE_CANARY_CLOSED', 403], ['BATTLE_RELEASE_CHANGED', 409], ['BATTLE_RELEASE_CLOSED', 409],
+    ['BATTLE_BUDGET', 429], ['PLAYER_REPLAY_BUDGET', 429]]) {
     const f = fixture({ reject: new OnlineError('closed', code, status) });
     await assert.rejects(f.client.retry(), error => error.code === code);
     assert.ok(f.saved.has(f.key));
@@ -46,7 +47,7 @@ test('named public and canary closures retain the pending key until an explicit 
 });
 
 test('uncertain failures and account switches never drop the original battle journal or send abandon', async () => {
-  for (const [code, status, changedAccount] of [['NETWORK_ERROR', 0, false], ['PLAYER_REPLAY_TIMEOUT', 503, false],
+  for (const [code, status, changedAccount] of [['NETWORK_ERROR', 0, false], ['PLAYER_REPLAY_TIMEOUT', 503, false], ['RATE_LIMITED', 429, false],
     ['ACCOUNT_CHANGED', 409, false], ['BATTLE_CANARY_CLOSED', 403, true]]) {
     const f = fixture({ reject: new OnlineError(code, code, status), changedAccount });
     await assert.rejects(f.client.abandon());

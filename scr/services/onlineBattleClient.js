@@ -12,6 +12,7 @@ const pendingActions = new Set(['start', 'checkpoint', 'resume', 'abandon', 'cha
 const samePending = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const pendingBattleId = pending => pending?.body?.battleId || pending?.body?.checkpoint?.battleId;
 const knownClosure = error => (error.status === 403 && error.code === 'BATTLE_CANARY_CLOSED') ||
+  (error.status === 429 && ['BATTLE_BUDGET', 'PLAYER_REPLAY_BUDGET'].includes(error.code)) ||
   (error.status === 409 && (['BATTLE_RULESET_CHANGED', 'BATTLE_RELEASE_CHANGED', 'BATTLE_RELEASE_CLOSED'].includes(error.code)
     || recoverableConflict.has(error.code)));
 const closedReceipt = (pending, data) => pending.action === 'checkpoint' ? data : { ...data, result: null };

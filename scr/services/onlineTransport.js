@@ -30,6 +30,12 @@ export class OnlineError extends Error {
   }
 }
 
+export function localRuntimeAllowed() {
+  if (typeof window === "undefined") return true;
+  return ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname)
+    && window.zvtContent?.development === true;
+}
+
 function randomId() {
   if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
   if (!globalThis.crypto?.getRandomValues) throw new OnlineError("เบราว์เซอร์นี้ยังสร้างคำสั่งออนไลน์อย่างปลอดภัยไม่ได้");
@@ -82,7 +88,9 @@ export class OnlineTransport {
     this.onState = onState;
     this.monotonic = monotonic;
     this.serverClock = null;
-    this.mode = "legacy";
+    // Browser accounts fail closed before any local save can be loaded. Only
+    // Node tests and the explicitly marked local harness use the local adapter.
+    this.mode = localRuntimeAllowed() ? "legacy" : "pending";
     this.config = null;
     this.session = null;
     this.state = null;
@@ -98,6 +106,7 @@ export class OnlineTransport {
   }
 
   chooseLegacy() {
+    if (!localRuntimeAllowed()) throw new OnlineError("เกมนี้ต้องเชื่อมต่อบัญชีออนไลน์", "ONLINE_REQUIRED");
     this.storage.setItem(PLAY_MODE_KEY, "legacy");
     this.detachContentSynchronizer();
     this.mode = "legacy";
@@ -167,6 +176,7 @@ export class OnlineTransport {
   available() { return this.config?.onlineEnabled === true && this.config?.configured === true; }
   providerAvailable(provider) {
     if (!this.available()) return false;
+    if (provider === "google" && !this.config.googleClientId) return false;
     return this.config.authProviders ? this.config.authProviders[provider] === true
       : provider === "google" && Boolean(this.config.googleClientId);
   }
@@ -186,7 +196,7 @@ export class OnlineTransport {
   async enterOnline({ signal } = {}) {
     if (!this.available()) throw new OnlineError("ระบบบัญชีออนไลน์ยังไม่พร้อมให้บริการ", "ONLINE_DISABLED");
     if (typeof window !== "undefined" && (!globalThis.navigator?.locks || !globalThis.indexedDB))
-      throw new OnlineError("เบราว์เซอร์นี้ยังบันทึกรายการออนไลน์อย่างปลอดภัยไม่ได้ กรุณาอัปเดตเบราว์เซอร์หรือเลือกเซฟในเครื่อง", "UNSUPPORTED_BROWSER");
+      throw new OnlineError("เบราว์เซอร์นี้ยังบันทึกรายการออนไลน์อย่างปลอดภัยไม่ได้ กรุณาอัปเดตเบราว์เซอร์แล้วลองอีกครั้ง", "UNSUPPORTED_BROWSER");
     const session = await this.readSession({ signal });
     signal?.throwIfAborted();
     if (!session.authenticated) throw new OnlineError("กรุณาเข้าสู่ระบบบัญชีออนไลน์อีกครั้ง", "SESSION_REQUIRED", 401);
@@ -262,7 +272,7 @@ export class OnlineTransport {
   }
 
   invokeBattle(command, args) {
-    if (!battleTransport) return Promise.reject(new OnlineError("การต่อสู้ออนไลน์ยังไม่เปิดระหว่างตรวจสอบระบบ คุณยังเล่นเซฟในเครื่องได้จากเมนูบัญชี", "BATTLE_VERIFICATION_UNAVAILABLE"));
+    if (!battleTransport) return Promise.reject(new OnlineError("การต่อสู้ออนไลน์ยังไม่เปิดระหว่างตรวจสอบระบบ กรุณาลองอีกครั้งเมื่อพร้อมให้บริการ", "BATTLE_VERIFICATION_UNAVAILABLE"));
     return Promise.resolve().then(() => battleTransport({ transport: this, command, args }));
   }
 
@@ -342,7 +352,7 @@ export class OnlineTransport {
   invoke(command, args = []) {
     try { this.requireSession(); } catch (error) { return Promise.reject(error); }
     if (command === "activateTeam") args = args.slice(0, 2);
-    if (BACKUP_COMMANDS.has(command)) return Promise.reject(new OnlineError("เซฟในเครื่องแยกจากบัญชีออนไลน์ กรุณาส่งออกจากโหมดในเครื่อง", "LEGACY_ONLY"));
+    if (BACKUP_COMMANDS.has(command)) return Promise.reject(new OnlineError("เซฟเดิมไม่ใช้กับบัญชีออนไลน์ คุณส่งออกไฟล์เดิมได้จากหน้าเข้าสู่ระบบ", "LEGACY_ONLY"));
     if (BATTLE_COMMANDS.has(command)) return this.invokeBattle(command, args);
     if (RANK_COMMANDS.has(command)) return battleTransport ? this.invokeBattle(command, args)
       : Promise.reject(new OnlineError("อันดับออนไลน์ยังไม่เปิดจนกว่าผลการต่อสู้จะตรวจสอบได้", "LEADERBOARD_DISABLED"));
@@ -409,7 +419,7 @@ export const online = new OnlineTransport({
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tvz:online-state", { detail: state }));
   },
 });
-export function isOnlineMode() { return online.mode === "online"; }
+export function isOnlineMode() { return online.mode === "online" || online.mode === "pending"; }
 export function currentOnlinePlayer() { return online.session?.player ?? null; }
 
 export function exportLegacyData(storage = browserStorage) {

@@ -1,4 +1,4 @@
-import { online, isOnlineMode, currentOnlinePlayer, exportLegacyData, PLAY_MODE_KEY } from "../services/onlineTransport.js";
+import { online, isOnlineMode, currentOnlinePlayer, exportLegacyData, PLAY_MODE_KEY, localRuntimeAllowed } from "../services/onlineTransport.js";
 import { confirmGameAction } from "./dialogs.js";
 import { signInWithGoogle, loadIdentityScript, waitForProvider } from "./googleLogin.js";
 
@@ -156,11 +156,10 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
       <div class="login-options">
         <span class="login-emblem" aria-hidden="true"><i class="ico i-shield"></i></span>
         <h2></h2>
-        <p class="login-intro">เลือกวิธีเล่นต่อ ความคืบหน้าในเครื่องและบัญชีออนไลน์จะแยกกัน</p>
-        <button class="login-local" type="button"><i class="ico i-play" aria-hidden="true"></i>เล่นเซฟในเครื่อง<i class="ico i-arrow" aria-hidden="true"></i></button>
-        <div class="login-divider">หรือ</div>
-        <button class="login-google" type="button" aria-describedby="loginAvailability" hidden><img width="20" height="20" alt="">เข้าสู่ระบบด้วย Google</button>
+        <p class="login-intro">เข้าสู่บัญชีเพื่อเล่นออนไลน์ ความคืบหน้าจะบันทึกบนเซิร์ฟเวอร์ เซฟเดิมยังเก็บไว้และส่งออกได้</p>
         <button class="login-github account-github" type="button" aria-describedby="loginAvailability" hidden>เข้าสู่ระบบด้วย GitHub</button>
+        <div class="login-divider" hidden>หรือ</div>
+        <button class="login-google" type="button" aria-describedby="loginAvailability" hidden><img width="20" height="20" alt="">เข้าสู่ระบบด้วย Google</button>
         <div class="account-status" role="status"></div>
         <div class="login-provider" role="group" hidden></div>
         <p class="login-availability" id="loginAvailability"></p>
@@ -170,7 +169,7 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
     <footer class="login-footer"><a href="/privacy.html" target="_blank" rel="noopener">ความเป็นส่วนตัว</a><a href="/terms.html" target="_blank" rel="noopener">เงื่อนไขการใช้งาน</a></footer>`;
   const view = panel("เข้าสู่เกม", shell), controller = new AbortController();
   const { signal } = controller;
-  const local = shell.querySelector(".login-local"), google = shell.querySelector(".login-google"), github = shell.querySelector(".login-github");
+  const google = shell.querySelector(".login-google"), github = shell.querySelector(".login-github");
   const provider = shell.querySelector(".login-provider"), availability = shell.querySelector(".login-availability"), reconnect = shell.querySelector(".login-reconnect");
   let attempt = null, settled = false;
   function updateAvailability(canRetry = false) {
@@ -179,14 +178,15 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
     github.hidden = !githubEnabled || Boolean(attempt); github.disabled = !githubEnabled;
     if (googleEnabled && !google.querySelector("img").hasAttribute("src"))
       google.querySelector("img").src = new URL("../../assets/art/google-g.png", import.meta.url).href;
-    shell.querySelector(".login-divider").hidden = !googleEnabled && !githubEnabled;
-    availability.textContent = online.available()
+    shell.querySelector(".login-divider").hidden = !googleEnabled || !githubEnabled || Boolean(attempt);
+    availability.textContent = online.available() && (githubEnabled || googleEnabled)
       ? (githubEnabled && !googleEnabled ? "เข้าออนไลน์ด้วย GitHub · Google ยังไม่เปิดให้บริการ" : "ใช้ผู้ให้บริการและบัญชีเดิมเมื่อเปลี่ยนอุปกรณ์")
         + " · " + (online.config.features?.battles ? "ช่วงทดสอบออนไลน์" : "การต่อสู้ออนไลน์และอันดับยังไม่เปิด")
         + " · ยังไม่เปิดเชื่อมหรือรวมบัญชี"
-      : "ระบบบัญชีออนไลน์ยังไม่เปิด เล่นเซฟในเครื่องได้ทันที";
-    if (!online.config) availability.textContent = "ยังเชื่อมต่อระบบบัญชีไม่ได้ ลองอีกครั้งหรือเล่นเซฟในเครื่อง";
-    reconnect.hidden = Boolean(attempt) || (!canRetry && (online.available() || online.config?.onlineEnabled === false));
+      : online.available() ? "ยังไม่มีผู้ให้บริการเข้าสู่ระบบพร้อมใช้งาน กรุณาตรวจสอบอีกครั้ง"
+        : "ระบบบัญชีออนไลน์ยังไม่พร้อมให้บริการ กรุณาตรวจสอบอีกครั้ง";
+    if (!online.config) availability.textContent = "ยังเชื่อมต่อระบบบัญชีไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง";
+    reconnect.hidden = Boolean(attempt) || (!canRetry && online.available() && (githubEnabled || googleEnabled));
   }
   view.onClose(() => controller.abort());
   updateAvailability(Boolean(problem && problem.code !== "SESSION_REQUIRED"));
@@ -206,17 +206,10 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
     }
     function navigateOnline() {
       settled = true; detachStartup(); controller.abort(); view.close(); reloadOnlineContent();
-      // The old startup must not continue into Legacy state during navigation.
+      // Keep the old startup blocked until the verified document takes over.
     }
     startupSignal?.addEventListener("abort", abortStartup, { once: true });
     if (startupSignal?.aborted) { abortStartup(); return; }
-    local.onclick = () => {
-      try {
-        if (startup) online.chooseLegacy(); else online.storage.setItem(PLAY_MODE_KEY, "legacy");
-        finish(!window.zvtContent?.chooseLegacy);
-        if (window.zvtContent?.chooseLegacy) window.zvtContent.chooseLegacy();
-      } catch (error) { if (!signal.aborted) view.error(error); }
-    };
     async function startProvider(name) {
       if (attempt || signal.aborted || !online.providerAvailable(name)) return;
       const current = new AbortController(); attempt = current;
@@ -235,7 +228,7 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
         } else finish(true);
       } catch (error) {
         if (signal.aborted || !view.overlay.isConnected) return;
-        if (current.signal.aborted) view.status.textContent = "ยกเลิกแล้ว เลือกวิธีเล่นต่อได้";
+        if (current.signal.aborted) view.status.textContent = "ยกเลิกแล้ว เลือกบัญชีเพื่อเข้าสู่ระบบอีกครั้งได้";
         else if (error?.code === "CONTENT_RELOAD_REQUIRED") { navigateOnline(); return; }
         else view.error(error);
       } finally {
@@ -256,7 +249,7 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
       let retryRequired = false;
       try {
         await online.loadConfig({ signal });
-        if (online.available() && online.preference() === "online" && await online.resumeSession({ signal })) { finish(true); return; }
+        if (online.available() && await online.resumeSession({ signal })) { finish(true); return; }
         signal.throwIfAborted(); updateAvailability();
         view.status.textContent = online.available() ? "เชื่อมต่อได้แล้ว เลือกวิธีเข้าสู่บัญชีเพื่อเล่นต่อ" : "ระบบบัญชีออนไลน์ยังไม่เปิดให้บริการ";
       } catch (error) {
@@ -277,12 +270,14 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
       });
     }
     // The regular dialog manager records the opener in its mutation observer.
-    queueMicrotask(() => { if (!signal.aborted && !view.overlay.inert) local.focus({ preventScroll: true }); });
+    queueMicrotask(() => {
+      if (!signal.aborted && !view.overlay.inert)
+        (!github.hidden ? github : !google.hidden ? google : !reconnect.hidden ? reconnect : shell.querySelector(".login-backup")).focus({ preventScroll: true });
+    });
   });
 }
 
 export async function initializeAccount({ signal } = {}) {
-  const preference = online.preference();
   const address = new URL(location.href);
   const githubReturn = address.searchParams.get("auth") === "github";
   const githubExpired = githubReturn && address.searchParams.get("result") === "expired";
@@ -296,11 +291,17 @@ export async function initializeAccount({ signal } = {}) {
   try { await online.loadConfig({ signal }); }
   catch (error) { signal?.throwIfAborted(); failure = error; }
   signal?.throwIfAborted();
+  if (!failure && localRuntimeAllowed() && online.config?.environment === "development" && online.config.onlineEnabled === false) {
+    return;
+  }
+  // Public startup routes through the server before game initialization, even
+  // with a remembered local preference or an old #legacy link.
+  if (online.mode !== "online") online.mode = "pending";
   if (githubReturn || githubPending) {
     try {
       if (failure) throw failure;
       if (githubExpired) throw Object.assign(Error("คำขอเข้าสู่ระบบหมดอายุหรือไม่ตรงกับเบราว์เซอร์นี้ กรุณาเริ่มใหม่"), { code: "LOGIN_EXPIRED", status: 401 });
-      if (!githubReturn) throw Object.assign(Error("ยังไม่ได้เข้าสู่ระบบด้วย GitHub คุณสามารถลองใหม่หรือเลือกเซฟในเครื่อง"), { code: "OAUTH_CANCELLED" });
+      if (!githubReturn) throw Object.assign(Error("ยังไม่ได้เข้าสู่ระบบด้วย GitHub กรุณาเลือกบัญชีเพื่อลองอีกครั้ง"), { code: "OAUTH_CANCELLED" });
       await online.completeGithubLogin({ signal });
       return;
     } catch (error) {
@@ -309,19 +310,15 @@ export async function initializeAccount({ signal } = {}) {
       return welcome({ startup: true, problem: error, signal });
     }
   }
-  if (preference === "online") {
-    try {
-      if (failure) throw failure;
-      await online.enterOnline({ signal });
-      return;
-    } catch (error) {
-      signal?.throwIfAborted();
-      if (error?.code === "CONTENT_RELOAD_REQUIRED") { reloadOnlineContent(); return new Promise(() => {}); }
-      return welcome({ startup: true, problem: error, signal });
-    }
+  try {
+    if (failure) throw failure;
+    await online.enterOnline({ signal });
+    return;
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (error?.code === "CONTENT_RELOAD_REQUIRED") { reloadOnlineContent(); return new Promise(() => {}); }
+    return welcome({ startup: true, problem: error, signal });
   }
-  if (!online.available() || preference === "legacy") return;
-  return welcome({ startup: true, signal });
 }
 
 export function attachAccountControl() {
@@ -374,13 +371,7 @@ export function openAccountPage(event) {
     view.status.textContent = "อัปเดตสถานะบัญชีล่าสุดแล้ว";
   }));
   view.body.append(action("ดาวน์โหลดข้อมูลบัญชี", async () => downloadJson(await online.exportAccount(), "ZombiesVsTowers-account.json")));
-  view.body.append(action("กลับไปเล่นเซฟในเครื่อง", async () => {
-    if (!await confirmGameAction({ title: "กลับไปเล่นเซฟในเครื่อง?", description: "เกมจะโหลดใหม่และเปิดเซฟเดิม ความคืบหน้าบัญชีออนไลน์ยังอยู่บนเซิร์ฟเวอร์", confirmLabel: "เปิดเซฟในเครื่อง" })) return;
-    // Keep the current runtime online until navigation ends: pagehide must not
-    // accidentally flush an online play-time delta into the legacy campaign.
-    online.storage.setItem(PLAY_MODE_KEY, "legacy");
-    if (window.zvtContent?.chooseLegacy) window.zvtContent.chooseLegacy(); else location.reload();
-  }));
+  view.body.append(action("ส่งออกเซฟเดิม", async () => downloadLegacySave()));
   view.body.append(action("ออกจากระบบ", async () => { await online.logout(); location.reload(); }));
   view.body.append(action("ออกจากระบบทุกอุปกรณ์", async () => {
     if (!await confirmGameAction({ title: "ออกจากระบบทุกอุปกรณ์?", description: "ทุกอุปกรณ์ต้องเข้าสู่ผู้ให้บริการและบัญชีเดิมใหม่ก่อนเล่นต่อ", confirmLabel: "ออกจากระบบทุกอุปกรณ์" })) return;

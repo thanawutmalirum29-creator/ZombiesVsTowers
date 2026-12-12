@@ -52,11 +52,12 @@ test('late terminal checkpoint wins: exact original receipt survives abandon con
   assert.equal(f.saved.getItem('tvz_fullsave'), 'untouched-legacy');
 });
 
-test('public release closure preserves the original intent while a late terminal winner resolves abandon', async () => {
-  for (const code of ['BATTLE_RELEASE_CHANGED', 'BATTLE_RELEASE_CLOSED']) {
+test('named public release and quota closures preserve the original intent while a late terminal winner resolves abandon', async () => {
+  for (const [code, status] of [['BATTLE_RELEASE_CHANGED', 409], ['BATTLE_RELEASE_CLOSED', 409],
+    ['BATTLE_BUDGET', 429], ['PLAYER_REPLAY_BUDGET', 429]]) {
     let attempts = 0;
     const f = fixture(({ path, saved }) => {
-      if (path.endsWith('/checkpoint')) return ++attempts === 1 ? rejected(code)
+      if (path.endsWith('/checkpoint')) return ++attempts === 1 ? rejected(code, status)
         : Response.json(answer({ outcome: 'clear', result: { completedWave: 1, waveLoot: { money: 5 } } }));
       assert.equal(path, '/api/battles/abandon');
       assert.deepEqual(JSON.parse(saved.getItem(JOURNAL)).recoveryOf, original());

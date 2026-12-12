@@ -29,7 +29,7 @@ test('rendered Online replay matches server D1, recovers one lost checkpoint and
       await Promise.all(styles);
       document.getElementById('contentGate').hidden=true;
       document.getElementById('appShell').removeAttribute('data-content-await');
-      globalThis.zvtContent={ensureOnlineReady:async()=>{}};
+      globalThis.zvtContent={development:true,ensureOnlineReady:async()=>{}};
       await import('/scr/boot.js');
     ` }));
     await page.route('**/api/**', async route => {
@@ -39,7 +39,7 @@ test('rendered Online replay matches server D1, recovers one lost checkpoint and
       calls.push({ path, body });
       let result;
       try {
-        if (path === '/api/config') result = { onlineEnabled: false, configured: false, features: { battles: false }, ads: { mode: 'OFF' } };
+        if (path === '/api/config') result = { environment: 'development', onlineEnabled: false, configured: false, features: { battles: false }, ads: { mode: 'OFF' } };
         else if (path === '/api/state') {
           const record = await repository.state(account.id);
           result = { state: createGameService({ initialState: record.state, playerId: account.id, authoritative: true }).clientState(),

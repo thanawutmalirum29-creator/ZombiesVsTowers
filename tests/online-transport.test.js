@@ -103,7 +103,7 @@ test("cancelled Google and GitHub submissions cannot select online mode after th
   });
 });
 
-test("cancelling online entry while content verification is pending does not register a reconnect handler or switch modes", async t => {
+test("cancelling online entry while content verification is pending keeps public commands blocked", async t => {
   const descriptors = Object.fromEntries(["window", "navigator", "indexedDB"].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   let verified, started, registrations = 0;
   const contentStarted = new Promise(resolve => { started = resolve; });
@@ -126,13 +126,77 @@ test("cancelling online entry while content verification is pending does not reg
   const pending = transport.enterOnline({ signal: controller.signal });
   await contentStarted;
   controller.abort();
-  transport.chooseLegacy();
+  assert.throws(() => transport.chooseLegacy(), { code: "ONLINE_REQUIRED" });
   verified();
   await assert.rejects(pending, { name: "AbortError" });
-  assert.equal(transport.mode, "legacy");
-  assert.equal(transport.session, null);
-  assert.equal(storage.getItem(PLAY_MODE_KEY), "legacy");
+  assert.equal(transport.mode, "pending");
+  await assert.rejects(transport.invoke("getState"), { code: "SESSION_REQUIRED" });
+  assert.equal(storage.getItem(PLAY_MODE_KEY), null);
   assert.equal(registrations, 0);
+});
+
+test("the local adapter requires both a local origin and the explicit development marker", async t => {
+  const originals = Object.fromEntries(["window", "location"].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  t.after(() => {
+    for (const [key, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key];
+    }
+  });
+  for (const [hostname, development, permitted] of [
+    ["game.example", false, false], ["game.example", true, false], ["127.0.0.1", false, false], ["127.0.0.1", true, true],
+  ]) {
+    Object.defineProperties(globalThis, {
+      window: { configurable: true, value: { zvtContent: { development } } },
+      location: { configurable: true, value: { hostname } },
+    });
+    const storage = createMemoryStorage({ [PLAY_MODE_KEY]: "legacy", tvz_local_player: "unchanged original save" });
+    const transport = new OnlineTransport({ storage });
+    assert.equal(transport.mode, permitted ? "legacy" : "pending");
+    if (permitted) transport.chooseLegacy();
+    else {
+      assert.throws(() => transport.chooseLegacy(), { code: "ONLINE_REQUIRED" });
+      await assert.rejects(transport.invoke("startWave"), { code: "SESSION_REQUIRED" });
+    }
+    assert.equal(storage.getItem("tvz_local_player"), "unchanged original save");
+  }
+});
+
+test("Google is offered only with an enabled provider and a configured client ID", () => {
+  const { transport } = fixture();
+  transport.config = { ...enabled, authProviders: { google: true, github: true } };
+  assert.equal(transport.providerAvailable("github"), true);
+  assert.equal(transport.providerAvailable("google"), false);
+  transport.config.googleClientId = "fixture-client";
+  assert.equal(transport.providerAvailable("google"), true);
+  transport.config.authProviders.google = false;
+  assert.equal(transport.providerAvailable("google"), false);
+});
+
+test("the public game API rejects a stale local mode without reading or changing campaign storage", async t => {
+  const { online } = await import("../scr/services/onlineTransport.js");
+  const { api, committedMirror } = await import("../scr/systems/api.js");
+  const originals = Object.fromEntries(["window", "location", "localStorage"].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const mode = online.mode, accesses = [];
+  t.after(() => {
+    online.mode = mode;
+    for (const [key, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key];
+    }
+  });
+  Object.defineProperties(globalThis, {
+    window: { configurable: true, value: { zvtContent: { development: false } } },
+    location: { configurable: true, value: { hostname: "game.example" } },
+    localStorage: { configurable: true, value: {
+      getItem(key) { accesses.push(["read", key]); return "original campaign bytes"; },
+      setItem(key) { accesses.push(["write", key]); },
+      removeItem(key) { accesses.push(["delete", key]); },
+    } },
+  });
+  online.mode = "legacy";
+  await assert.rejects(api.getState(), { code: "ONLINE_REQUIRED" });
+  await assert.rejects(api.startWave(), { code: "ONLINE_REQUIRED" });
+  assert.equal(committedMirror(), null);
+  assert.deepEqual(accesses, []);
 });
 
 test("mutations serialize revisions and carry CSRF plus the expected player identity", async () => {
@@ -242,7 +306,9 @@ test("repeated online entry reconnects account and battle once and removes handl
   assert.equal(transport.mode, "online", "expiry does not silently select Legacy");
   authenticated = true;
   await transport.enterOnline();
-  transport.chooseLegacy(); assert.equal(callbacks.size, 0);
+  assert.throws(() => transport.chooseLegacy(), { code: "ONLINE_REQUIRED" });
+  assert.equal(callbacks.size, 1, "a rejected local-mode switch keeps online synchronization attached");
+  await transport.logout(); assert.equal(callbacks.size, 0);
   await transport.enterOnline();
   await transport.deleteAccount(); assert.equal(callbacks.size, 0);
 });

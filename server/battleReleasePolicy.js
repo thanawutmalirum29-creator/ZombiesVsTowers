@@ -1,6 +1,32 @@
-// This snapshot is created by battleRoute after the public release gate has
-// passed. It is never accepted from a request, and does not enable that gate.
+// Public release selection and its D1 commit fence. The policy snapshot is
+// created by battleRoute after this gate passes, never from request data.
 import { ApiError, requireValue } from './errors.js';
+
+export const PUBLIC_BATTLE_BUDGET = Object.freeze({ globalAttemptsPerDay: 3000,
+  playerAttemptsPerDay: 1500, playerAttemptsPerMinute: 90 });
+
+export function publicBattleReleaseId(verification) {
+  return 'player-battle-service-v1:' + verification.rulesetVersion + ':' + verification.kernelHash;
+}
+
+export function publicBattleAvailability(verification, limits, config = {}, settings = {}) {
+  // An explicit operator release is pinned to the exact reviewed kernel. It
+  // is not a browser token or a claim that configuration proves test results.
+  // Defaults stay closed; the operator sets it only after the live evidence.
+  const released = config.publicBattleRelease === publicBattleReleaseId(verification)
+    && ['production', 'staging'].includes(config.environment)
+    && config.playerBattleExecutionMode === 'durable-object' && config.playerReplayMode === 'direct'
+    && config.battleServiceConfigured === true && config.configured === true;
+  const available = released && config.onlineEnabled === true && config.battlesEnabled === true
+    && settings.battlesEnabled === true && !config.maintenance && !settings.maintenance
+    && ['normal', 'warn', 'degraded'].includes(settings.budgetLevel);
+  return { ...verification, available, battles: available,
+    reason: available ? 'AUTHORITATIVE_SERVER_REPLAY' : 'PUBLIC_BATTLE_RELEASE_CLOSED',
+    message: available ? 'ผลการต่อสู้และรางวัลยืนยันด้วยการจำลองบนเซิร์ฟเวอร์'
+      : 'การต่อสู้ออนไลน์ยังปิดอยู่ ข้อมูลและรายการที่ยืนยันแล้วยังคงอยู่',
+    leaderboard: available && config.leaderboardEnabled === true && settings.leaderboardEnabled === true,
+    maxTicksPerCheckpoint: limits.ticksPerCheckpoint };
+}
 
 export function battleReleaseChanged() {
   return new ApiError('BATTLE_RELEASE_CHANGED', 'การต่อสู้ออนไลน์เปลี่ยนสถานะระหว่างทำรายการ กรุณากู้คืนรายการเดิมหรือถอนกำลัง', 409);

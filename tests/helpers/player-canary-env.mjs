@@ -43,6 +43,15 @@ export async function localPlayerCanary({ env: changes = {} } = {}) {
         const headers = new Headers(request.headers); headers.delete('X-Fixture-Battle-Control');
         let invocationTime = control.now, measured;
         const runtime = { ...this.fixtureEnv, ...control.env }, binding = runtime.PLAYER_REPLAY;
+        const database = runtime.DB; let batches = 0;
+        runtime.DB = { prepare: sql => database.prepare(sql), async batch(statements) {
+          batches++;
+          if (batches === 2 && control.mode === 'public-close-before-commit')
+            await database.prepare("UPDATE game_configuration SET revision=revision+1,value_json=json_set(value_json,'$.battlesEnabled',json('false')) WHERE id=1").run();
+          if (batches === 2 && control.mode === 'public-revoke-before-commit')
+            await database.prepare('UPDATE sessions SET revoked_at=? WHERE player_id=?').bind(invocationTime, request.headers.get('X-Player-ID')).run();
+          return database.batch(statements);
+        } };
         runtime.PLAYER_REPLAY = { idFromName: name => binding.idFromName(name), get: id => ({ async fetch(wire) {
           const response = await binding.get(id).fetch(wire);
           if (control.mode === 'revoke') await runtime.DB.prepare('UPDATE sessions SET revoked_at=? WHERE player_id=?')

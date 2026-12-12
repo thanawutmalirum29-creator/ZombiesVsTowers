@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { stat, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,16 @@ createServer(async (req, res) => {
     if (!file.startsWith(resolve(root) + sep)) throw Error();
     const info = await stat(file);
     if (!info.isFile()) throw Error();
+    // Local gameplay fixtures deliberately opt into the local adapter. This
+    // marker is never written to index.html or the published build output.
+    // The local HTTP fixture explicitly requests the unchanged published shell
+    // so service-worker caching/signature tests exercise production bytes.
+    if (relative === "index.html" && process.env.ZVT_LOCAL_DEVELOPMENT === "1"
+        && req.headers["x-zvt-published-assets"] !== "1") {
+      const html = (await readFile(file, "utf8")).replace(/<html\b/, '<html data-zvt-development="true"');
+      res.writeHead(200, { "Content-Type": types[".html"], "Cache-Control": "no-store", "Content-Length": Buffer.byteLength(html) });
+      return res.end(req.method === "HEAD" ? undefined : html);
+    }
     const headers = { "Content-Type": types[extname(file)] || "application/octet-stream", "Cache-Control": "no-cache",
       "Content-Length": info.size, "Accept-Ranges": "bytes", ETag: `"${info.size}-${Math.floor(info.mtimeMs)}"` };
     let start = 0, end = info.size - 1, status = 200;

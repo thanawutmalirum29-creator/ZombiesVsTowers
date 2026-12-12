@@ -2,7 +2,7 @@
 // Online transport is a separate adapter; it must never overwrite this save.
 import { createGameService } from "./gameService.js";
 import { campaignTransaction } from "./campaignTransaction.js";
-import { online, isOnlineMode } from "../services/onlineTransport.js";
+import { online, isOnlineMode, localRuntimeAllowed, OnlineError } from "../services/onlineTransport.js";
 import { onlineBattleCommand } from "../services/battleBridge.js";
 
 export { getChallengeDefinition } from "./gameService.js";
@@ -38,6 +38,8 @@ const local = createGameService({
   pageLifecycle,
 });
 export const api = Object.fromEntries(Object.entries(local.api).map(([name, action]) => [name, (...args) =>
-  isOnlineMode() ? (onlineBattleCommand(name, args) ?? online.invoke(name, args)) : action(...args)
+  isOnlineMode() ? (onlineBattleCommand(name, args) ?? online.invoke(name, args))
+    : localRuntimeAllowed() ? action(...args)
+      : Promise.reject(new OnlineError("เกมนี้ต้องเชื่อมต่อบัญชีออนไลน์", "ONLINE_REQUIRED"))
 ]));
-export const committedMirror = () => isOnlineMode() ? null : local.committedMirror();
+export const committedMirror = () => isOnlineMode() || !localRuntimeAllowed() ? null : local.committedMirror();

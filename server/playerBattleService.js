@@ -7,7 +7,13 @@ import { assertPlayerBattleServiceRequest } from './playerBattleDispatch.js';
 // with its own CPU budget. D1 remains the sole account/receipt authority.
 // The option belongs to server construction and cannot be sent by a browser.
 export function createPlayerBattleService(options = {}) {
-  const app = createApp({ ...options, internalBattleService: true });
+  const observe = options.observe || (record => {
+    // Fixed route/status/count/timing fields only; no account, cookie, body,
+    // token, SQL text or provider data is emitted for release measurements.
+    try { console.log(JSON.stringify({ kind: 'player_battle_service_v1', ...record })); }
+    catch { /* Telemetry cannot change an already committed player result. */ }
+  });
+  const app = createApp({ ...options, observe, internalBattleService: true });
   return {
     async fetch(request, env, context = {}) {
       try {

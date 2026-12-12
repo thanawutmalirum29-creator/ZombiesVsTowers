@@ -4,9 +4,9 @@
 
 ## ข้อสรุปของ Online Alpha ที่กำลังพัฒนา
 
-**ยังไม่เปิดการเริ่มเวฟและการจ่ายรางวัลต่อสู้ออนไลน์ให้ผู้เล่นทั่วไป** ตัวแปร `BATTLE_VERIFICATION.available` ที่ export จาก `server/battle.js` ยังเป็น `false` แม้ผู้ดูแลเปิด `BATTLES_ENABLED`, `LEADERBOARD_ENABLED` และสวิตช์ฐานข้อมูล ก็ไม่สามารถข้ามเงื่อนไขการเปิดทั่วไปนี้ได้ Legacy ยังเล่นด้วยกติกาเดิมและเซฟเดิม ขอบเขตทดสอบผู้เล่นหนึ่งรายบนStagingที่อธิบายด้านล่างมีเงื่อนไขของตัวเองและยังปิดเป็นค่าเริ่มต้น
+**Source ยังคงปิดการต่อสู้และอันดับ Public เป็นค่าเริ่มต้น** รุ่นใหม่รองรับ private `PlayerBattleService` ที่ย้าย auth/replay/D1 transaction ทั้งคำขอเข้า SQLite Durable Object ของเกม การเปิด Public ต้องระบุ `PUBLIC_BATTLE_RELEASE` ที่ตรง kernel/ruleset, ใช้ full-route DO และ direct replay ภายใน DO, มี auth configuration ครบ และเปิดทั้ง env/D1 gates หลังมีหลักฐานจริง ตัวแปร `BATTLE_VERIFICATION.available` คงเป็นค่าเริ่มต้น false ส่วน `battleAvailability(config, settings)` ประเมินเงื่อนไขทั้งหมด ดูค่าที่ต้องตั้งและขั้นตอนปิดคืนใน [PLAYER_BATTLE_SERVICE_TH.md](PLAYER_BATTLE_SERVICE_TH.md)
 
-รุ่น Alpha มีโค้ด replay ที่ใช้คลาสต่อสู้จริงแล้ว รวมคำสั่งผู้เล่น, checkpoint, การกู้คืนข้ามอุปกรณ์, reward transaction และ client prediction แต่ **การมีโค้ดไม่เท่ากับผ่านการเปิดใช้งาน** ผล Cloudflare Staging จริงชุดแรกวันที่ 11 ธันวาคม 2026 มี POST 14 รายการ ใช้ CPU 12–42 ms เกินกรอบ 10 ms ทุกตัวอย่าง ยังต้องปรับประสิทธิภาพ วัดเส้นทางเต็ม และทดสอบ parity เพิ่มเติมตามรายการท้ายหัวข้อนี้
+รุ่น Alpha มีโค้ด replay ที่ใช้คลาสต่อสู้จริงแล้ว รวมคำสั่งผู้เล่น, checkpoint, การกู้คืนข้ามอุปกรณ์, reward transaction และ client prediction แต่ **การมีโค้ดไม่เท่ากับผ่านการเปิดใช้งาน** บันทึกถัดจากนี้เป็นประวัติก่อนใช้ full-route DO: ผล Cloudflare Staging วันที่ 11 ธันวาคม 2026 มี POST 14 รายการ ใช้ CPU 12–42 ms บน Worker ด้านหน้า จึงเกินกรอบ 10 ms ต้องวัด front และ full-route DO รุ่นใหม่จากบริการจริงแยกกัน ห้ามใช้ผลเก่านี้แทน capacity ของรุ่นใหม่
 
 Battle ID, seed, hash และเวลาไม่ถูกใช้เป็นหลักฐานให้รางวัลด้วยตัวเอง Client ส่งได้เฉพาะคำสั่ง focus/ยกเลิก focus, โหมดเล็งป้อม, ความเร็วที่บัญชีปลดล็อก และถอนกำลัง Server กู้ checkpoint ของตัวเองแล้วเดินเครื่องต่อสู้จริง จึงได้ kill order, HP, ความเสียหาย, ผลแพ้ชนะ และ active play time โดยไม่รับค่าพวกนี้จากผู้เล่น
 

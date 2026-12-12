@@ -67,7 +67,7 @@ async function executeBattleActionOnce(action, body, { repository: base, auth, n
       command: 'battle:' + action, result: { result: stripState(result) }, nextState: service.exportState(), beforeState: record.state, now, battlePolicy });
     return response(repository, auth, committed.receipt, hash, now, committed.replayed, false);
   }
-  if (!['resume', 'abandon'].includes(action)) await repository.budget(auth, now);
+  if (!['resume', 'abandon'].includes(action)) await repository.budget(auth, now, battlePolicy);
   const previous = action === 'start' ? null : await repository.battle(auth.player_id, body.battleId || body.checkpoint?.battleId);
   if (action !== 'start') {
     requireValue(previous, 'BATTLE_NOT_FOUND', 'ไม่พบการต่อสู้นี้', 404);
@@ -100,6 +100,11 @@ async function executeBattleActionOnce(action, body, { repository: base, auth, n
       // a session, player, ownership epoch or a new lease via response fields.
       prepared.session = { ...prepared.session, ownerSessionId: auth.tokenHash };
     } else {
+      if (battlePolicy) {
+        const reservationTime = clock ? clock() : now;
+        requireValue(Number.isSafeInteger(reservationTime) && reservationTime >= now, 'INVALID_SERVER_TIME', 'เวลาเซิร์ฟเวอร์ไม่ถูกต้อง', 503);
+        await repository.reserveReplayAttempt({ auth, expectedRevision: record.revision, previous, now: reservationTime, battlePolicy });
+      }
       const { prepareVerifiedBattle, advanceVerifiedBattle } = await import('./battle.js');
       prepared = action === 'start' ? await prepareVerifiedBattle({ ...context, account: record.state, options: body.options })
         : await advanceVerifiedBattle(previous, body.checkpoint, { ...context, account: record.state });

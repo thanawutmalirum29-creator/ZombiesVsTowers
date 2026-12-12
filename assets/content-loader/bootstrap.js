@@ -1,10 +1,15 @@
 import { APP_BUILD, APP_VERSION, TRUSTED_WEB_ORIGINS } from "./trust.js";
-import { ContentError, contentBytes, verifyEnvelope } from "./core.js";
+import { ContentError, contentBytes } from "./core.js";
 import { ContentStore } from "./store.js";
 import { ContentUpdater } from "./updater.js";
 import { initializeBehindGate, prepareLobby } from "./scene.js";
 
 const PLAY_MODE_KEY = "tvz_play_mode";
+// Only the local development server injects this marker. Published documents
+// always enter the online content gate, including old #legacy bookmarks.
+const development = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+  && document.documentElement.dataset.zvtDevelopment === "true"
+  && preference() !== "online" && location.hash !== "#alpha";
 const startup = new AbortController();
 const synchronizers = new Set();
 const gate = document.getElementById("contentGate");
@@ -104,11 +109,6 @@ function requestOnline() {
   // Preserve the short-lived auth result marker until accountUI consumes it.
   history.replaceState(null, "", url); location.reload();
 }
-function chooseLegacy() {
-  setPreference("legacy");
-  const url = new URL(location.href); url.hash = ""; url.searchParams.delete("auth");
-  history.replaceState(null, "", url); location.reload();
-}
 function checkCapabilities() {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   if ((!local && !TRUSTED_WEB_ORIGINS.includes(location.origin)) || !isSecureContext) {
@@ -166,8 +166,6 @@ async function launch() {
   const { init } = await import("/scr/main.js");
   startup.signal.throwIfAborted(); runtimeStarted = true;
   launchPhase = "account"; showLaunch();
-  const entry = document.getElementById("contentAlphaEntry");
-  entry.hidden = managed; entry.addEventListener("click", () => { try { requestOnline(); } catch (error) { showFailure(error); } });
   await initializeBehindGate(init, startup.signal);
   startup.signal.throwIfAborted();
   shell.inert = true;
@@ -182,9 +180,9 @@ async function launch() {
   startup.signal.throwIfAborted();
   startupComplete = true;
   revealScene();
-  // A completed Legacy document can keep its heap/audio through BFCache. Online
-  // returns must re-enter the verified startup and account/battle recovery path.
-  if (!managed) window.removeEventListener("beforeunload", abortDepartingStartup);
+  // The explicit local harness can keep its heap through BFCache. Public
+  // returns re-enter verified startup and account/battle recovery.
+  if (development) window.removeEventListener("beforeunload", abortDepartingStartup);
 }
 function blockNetwork(error) {
   if (!managed || startup.signal.aborted || launchFailed) return;
@@ -227,12 +225,13 @@ async function recover() {
   return recovery;
 }
 Object.defineProperty(window, "zvtContent", { configurable: false, writable: false, value: Object.freeze({
-  ensureOnlineReady, requestOnline, chooseLegacy, reportNetworkFailure: blockNetwork,
+  ensureOnlineReady, requestOnline, reportNetworkFailure: blockNetwork,
   registerSynchronizer(callback) {
     if (typeof callback !== "function") throw new TypeError("A content synchronizer must be a function.");
     synchronizers.add(callback); return () => synchronizers.delete(callback);
   },
   get managed() { return managed; },
+  get development() { return development; },
   get version() { return activeRelease?.manifest.version || null; },
 }) });
 
@@ -310,32 +309,16 @@ async function prepare() {
   } catch (error) { await showFailure(error); }
   finally { busy = false; }
 }
-async function launchLegacy() {
+async function launchDevelopment() {
   try {
-    // A complete cached release may run Legacy offline. It cannot send online rewards.
-    if (navigator.serviceWorker?.controller && globalThis.indexedDB && globalThis.caches) {
-      try {
-        const cached = await store.active();
-        if (cached?.state === "complete") {
-          const release = await verifyEnvelope(cached.envelope);
-          await workerMessage("ZVT_CONTENT_PIN", { version: release.id, mode: "legacy" });
-          activeRelease = release;
-        } else await workerMessage("ZVT_CONTENT_UNPIN");
-      } catch (error) {
-        await workerMessage("ZVT_CONTENT_UNPIN").catch(() => {});
-        if (navigator.onLine === false) throw error;
-        // Explicit Legacy can use ordinary HTTPS game assets when its optional
-        // offline cache was evicted. It never relaxes the Online content gate.
-        activeRelease = null;
-      }
-    }
+    if (navigator.serviceWorker?.controller) await workerMessage("ZVT_CONTENT_UNPIN");
     await launch();
   } catch (error) { await showFailure(error); }
 }
 
 download.addEventListener("click", install);
 retry.addEventListener("click", () => {
-  if (reloadRequired || launchFailed || (runtimeStarted && !blocked) || (preference() !== "online" && location.hash !== "#alpha")) location.reload();
+  if (reloadRequired || launchFailed || (runtimeStarted && !blocked) || development) location.reload();
   else if (managed) recover();
   else prepare();
 });
@@ -376,7 +359,7 @@ navigator.serviceWorker?.addEventListener("message", event => {
   if (event.data?.type === "ZVT_CONTENT_INVALID" && managed) blockNetwork(new ContentError("CACHE_INCOMPLETE", "ชุดเนื้อหาในเครื่องไม่ครบ กรุณาโหลดใหม่เพื่อตรวจและดาวน์โหลดไฟล์ที่ขาด"));
 });
 function abortDepartingStartup() {
-  if (!managed && startupComplete) return;
+  if (development && startupComplete) return;
   if (managed) blockNetwork(new ContentError("RESUMING", "ตรวจเซิร์ฟเวอร์และซิงก์ข้อมูลก่อนกลับเข้าเกม…"));
   startup.abort();
 }
@@ -384,5 +367,5 @@ window.addEventListener("beforeunload", abortDepartingStartup);
 window.addEventListener("pagehide", abortDepartingStartup);
 window.addEventListener("pageshow", event => { if (event.persisted && startup.signal.aborted) location.reload(); });
 
-if (preference() === "online" || location.hash === "#alpha") prepare();
-else launchLegacy();
+if (development) launchDevelopment();
+else prepare();

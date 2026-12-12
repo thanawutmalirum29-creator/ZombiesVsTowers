@@ -22,6 +22,28 @@ test('real browser installs with canonical HTML redirects and never caches accou
   assert.equal(item.requests.filter(row => row.query.startsWith('?__zvt_content=')).length, priorDownloads);
 });
 
+test('fresh public startup ignores a saved local preference and a legacy bookmark', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t);
+  await item.page.addInitScript(() => {
+    localStorage.setItem('tvz_play_mode', 'legacy');
+    localStorage.setItem('tvz_local_player', 'original local campaign bytes');
+  });
+  await item.page.goto(item.origin + '/#legacy');
+  await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);
+  assert.equal(await item.page.locator('#deployBtn').isDisabled(), true);
+  assert.equal(await item.page.getAttribute('html', 'data-game-ready'), null);
+  assert.equal(await item.page.evaluate(() => typeof window.zvtContent.chooseLegacy), 'undefined');
+  await item.install();
+  assert.equal(await item.page.evaluate(() => window.zvtContent.managed), true);
+  assert.equal(await item.page.evaluate(() => localStorage.getItem('tvz_local_player')), 'original local campaign bytes');
+  await item.context.setOffline(true);
+  await item.page.reload();
+  await item.page.waitForFunction(() => !document.getElementById('contentRetry').hidden);
+  assert.equal(await item.page.locator('#deployBtn').isDisabled(), true);
+  assert.equal(await item.page.getAttribute('html', 'data-game-ready'), null);
+  assert.equal(await item.page.evaluate(() => localStorage.getItem('tvz_local_player')), 'original local campaign bytes');
+});
+
 test('offline Online startup stays blocked until an online retry, even with complete cached files', { timeout: 60000 }, async t => {
   const item = await browserFixture(t); await item.open(); await item.install();
   await item.page.evaluate(() => localStorage.setItem('tvz_play_mode', 'online'));

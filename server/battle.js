@@ -4,6 +4,7 @@
 import { createBattleKernel, KERNEL_SOURCE_HASH, BATTLE_RULESET_VERSION, BATTLE_MATH_VERSION,
   KERNEL_SNAPSHOT_VERSION, isCurrentKernelSnapshot } from '../scr/shared/battleKernel.generated.js';
 import { createGameService } from '../scr/systems/gameService.js';
+import { publicBattleAvailability } from './battleReleasePolicy.js';
 export { BATTLE_RULESET_VERSION, BATTLE_MATH_VERSION, KERNEL_SNAPSHOT_VERSION };
 export const BATTLE_VERIFICATION = Object.freeze({
   available: false,
@@ -12,8 +13,8 @@ export const BATTLE_VERIFICATION = Object.freeze({
   mathVersion: BATTLE_MATH_VERSION,
   kernelSnapshotVersion: KERNEL_SNAPSHOT_VERSION,
   kernelHash: KERNEL_SOURCE_HASH,
-  reason: "BROWSER_PARITY_AND_STAGING_BUDGET_REQUIRED",
-  message: "การต่อสู้ออนไลน์กำลังทดสอบความตรงกันและโควตาเซิร์ฟเวอร์ กรุณาเล่นเซฟในเครื่องระหว่างนี้",
+  reason: "PUBLIC_BATTLE_RELEASE_CLOSED",
+  message: "การต่อสู้ออนไลน์ยังปิดอยู่ ข้อมูลและรายการที่ยืนยันแล้วยังคงอยู่",
 });
 
 export const BATTLE_LIMITS = Object.freeze({
@@ -92,21 +93,17 @@ export function assertBattleReplayCompatible(session) {
     fail('BATTLE_RULESET_CHANGED', 'กติกาการต่อสู้เปลี่ยนแล้ว กรุณาถอนกำลังเพื่อเก็บผลที่ยืนยันแล้ว', 409);
 }
 
-export function assertBattleVerificationReady() {
-  if (!BATTLE_VERIFICATION.available) {
-    fail("BATTLE_VERIFICATION_UNAVAILABLE", BATTLE_VERIFICATION.message, 503);
+export function assertBattleVerificationReady(config = {}, settings = {}) {
+  const availability = battleAvailability(config, settings);
+  if (!availability.available) {
+    fail("BATTLE_VERIFICATION_UNAVAILABLE", availability.message, 503);
   }
 }
 
-// No environment string can stand in for missing release evidence. The
-// compiled availability is changed only after the documented gates pass.
+// The release selector is enabled only after the matching runtime evidence.
+// It cannot move replay back onto the front Worker or replace D1 policy.
 export function battleAvailability(config = {}, settings = {}) {
-  const available = BATTLE_VERIFICATION.available && config.onlineEnabled === true &&
-    config.battlesEnabled === true && settings.battlesEnabled === true &&
-    !config.maintenance && !settings.maintenance && !['reserve', 'maintenance'].includes(settings.budgetLevel);
-  return { ...BATTLE_VERIFICATION, available, battles: available,
-    leaderboard: available && config.leaderboardEnabled === true && settings.leaderboardEnabled === true,
-    maxTicksPerCheckpoint: BATTLE_LIMITS.ticksPerCheckpoint };
+  return publicBattleAvailability(BATTLE_VERIFICATION, BATTLE_LIMITS, config, settings);
 }
 
 /**

@@ -1,10 +1,14 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "zombiesvstowers",
-  "main": "server/index.js",
+  "main": "worker/player-production.mjs",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "PLAYER_BATTLE_SERVICE", "class_name": "PlayerBattleService" }]
+  },
+  "migrations": [{ "tag": "player-battle-service-v1", "new_sqlite_classes": ["PlayerBattleService"] }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -17,6 +21,9 @@
   },
   "vars": {
     "ENVIRONMENT": "production",
+    "PLAYER_BATTLE_EXECUTION_MODE": "durable-object",
+    "PLAYER_REPLAY_MODE": "direct",
+    "PUBLIC_BATTLE_RELEASE": "",
     "ONLINE_ENABLED": "true",
     "REGISTRATION_OPEN": "true",
     "BETA_ONLY": "false",
@@ -51,6 +58,7 @@
         "ENVIRONMENT": "staging",
         "PLAYER_REPLAY_MODE": "durable-object",
         "PLAYER_BATTLE_EXECUTION_MODE": "durable-object",
+        "PUBLIC_BATTLE_RELEASE": "",
         "PLAYER_BATTLE_CANARY_ENABLED": "false",
         "PLAYER_BATTLE_CANARY_IDENTITIES": "",
         "PLAYER_BATTLE_CANARY_START_AT": "",
@@ -101,6 +109,7 @@
     },
     "development": {
       "name": "zombiesvstowers-development",
+      "main": "server/index.js",
       "vars": {
         "ENVIRONMENT": "development",
         "ONLINE_ENABLED": "false",
