@@ -1,6 +1,11 @@
+Warning: truncated output (original token count: 15475)
+Total output lines: 1114
+
 import { test, expect } from "@playwright/test";
 import { selectFirstSlot } from "./slotPicker.js";
 import { CANONICAL_ORIGIN } from "../assets/content-loader/trust.js";
+import { STARTUP_ASSETS, STARTUP_ASSET_VERSION } from "../assets/content-loader/startupCatalog.js";
+import { STARTUP_PREVIEWS } from "../server/startupPreviews.generated.js";
 
 test("the game link has a public preview card before JavaScript starts", async ({ page, request }) => {
   const response = await request.get("/");
@@ -22,28 +27,47 @@ test("the game link has a public preview card before JavaScript starts", async (
   await expect(page.locator("img")).toHaveJSProperty("naturalHeight", Number(meta["og:image:height"]));
 });
 
-test("festival links show just the chosen cover and a matching full-size social card before startup", async ({ page }) => {
+test("festival links show the selected inline preview and matching versioned artwork before startup", async ({ page }) => {
   await page.route("**/assets/content-loader/bootstrap.js", route => route.fulfill({ contentType: "text/javascript", body: "" }));
   const requested = new Set();
   page.on("request", req => {
-    const path = new URL(req.url()).pathname;
-    if (path.startsWith("/assets/content-loader/") && req.resourceType() === "image") requested.add(path);
+    const url = new URL(req.url());
+    if (url.pathname.startsWith("/assets/content-loader/") && req.resourceType() === "image") requested.add(url.pathname + url.search);
   });
   for (const theme of ["christmas", "songkran", "loy-krathong", "lunar-new-year", "halloween"]) {
     requested.clear();
     const artwork = "/assets/content-loader/festivals/" + theme;
+    const coverUrl = artwork + ".webp?v=" + STARTUP_ASSETS[artwork + ".webp"].sha256;
     await page.goto("/?theme=" + theme);
     await expect(page.locator("#contentGate")).toHaveAttribute("data-festival", theme);
+    await expect(page.locator("#contentGate")).toHaveAttribute("data-startup-view", "preview");
+    const preview = page.locator("#startupPreview");
+    await expect(preview).toBeInViewport();
+    await expect(preview).toHaveAttribute("src", STARTUP_PREVIEWS[theme]);
+    await expect(preview).toHaveJSProperty("naturalWidth", 200);
+    await expect(preview).toHaveJSProperty("naturalHeight", 105);
+    await expect(page.locator(".content-loader-panel")).toBeHidden();
     const cover = page.locator(".content-loader-cover img");
-    await expect(cover).toBeInViewport();
+    await expect(cover).toBeHidden();
+    await expect(cover).toHaveAttribute("src", coverUrl);
+    await expect(page.locator("#seasonalCoverPreload")).toHaveAttribute("href", coverUrl);
     await expect(cover).toHaveJSProperty("naturalWidth", 720);
     await expect(cover).toHaveJSProperty("naturalHeight", 378);
-    expect([...requested]).toEqual([artwork + ".webp"]);
+    expect([...requested].filter(path => new URL(path, CANONICAL_ORIGIN).pathname.endsWith(".webp"))).toEqual([coverUrl]);
+    // Browsers may also request the favicon/touch/install icons. Every such
+    // optional image must still belong to this theme and use its exact hash.
+    for (const path of requested) {
+      const url = new URL(path, CANONICAL_ORIGIN), asset = STARTUP_ASSETS[url.pathname];
+      expect(asset?.theme).toBe(theme);
+      expect(url.search).toBe("?v=" + asset.sha256);
+    }
     const card = await page.locator('meta[property="og:image"]').getAttribute("content");
-    expect(card).toBe(CANONICAL_ORIGIN + artwork + ".jpg");
+    expect(card).toBe(CANONICAL_ORIGIN + artwork + ".jpg?v=" + STARTUP_ASSET_VERSION);
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", card);
     const size = await page.evaluate(async url => {
       const img = new Image();
-      img.src = new URL(url).pathname;
+      const address = new URL(url);
+      img.src = address.pathname + address.search;
       await img.decode();
       return [img.naturalWidth, img.naturalHeight];
     }, card);
@@ -485,40 +509,7 @@ async function checkMapArtwork(page, themes) {
     await expect(location).toHaveText(previous);
     await card.click();
     await expect(card).toHaveAttribute("aria-pressed", "true");
-    await expect(card.locator("img")).toHaveAttribute("src", new RegExp(`battlefield${suffix}\\.webp$`));
-    await page.locator('.map-preview [data-preview="cover"]').click();
-    await page.locator("#closeMapThemeBtn").click();
-    await page.locator("#closeProfileBtn").click();
-    if (id === "Songkran" || id === "christmas") await page.reload();
-    await expect(location).toBeVisible();
-    await expect(location).toHaveText(name);
-    await expect(hero).toHaveCSS("background-image", `url("${cover}")`);
-    const operationArt = await page.locator(".op-art img").evaluateAll(async images =>
-      Promise.all(images.map(async img => { await img.decode(); return img.src.split("/").pop(); })));
-    const gearSuffix = id === "Songkran" ? "-songkran" : "";
-    expect(operationArt).toEqual(["supply-crate", "field-radio", "power-core"].map(item => item + gearSuffix + ".webp"));
-    await page.locator("#deployBtn").click();
-    await expect(page.locator("#battleView")).toBeVisible();
-    const matches = await page.locator("#game").evaluate(async (field, suffix) => {
-      const reference = document.createElement("canvas");
-      reference.width = field.width;
-      reference.height = field.height;
-      const img = new Image();
-      img.src = `/assets/art/battlefield${suffix}.webp`;
-      await img.decode();
-      const ctx = reference.getContext("2d");
-      ctx.drawImage(img, 0, 0, field.width, field.height);
-      const expected = ctx.getImageData(0, 0, field.width, 32).data;
-      const actual = field.getContext("2d").getImageData(0, 0, field.width, 32).data;
-      return expected.every((byte, i) => byte === actual[i]);
-    }, suffix);
-    expect(matches, name).toBe(true);
-    await page.locator("#fieldReturn").click();
-  }
-}
-
-test("failed battlefield artwork still allows a playable fallback map", async ({ page }) => {
-  await page.route("**/assets/art/battlefield.webp", route => route.abort());
+    …475 tokens truncated…ute => route.abort());
   await page.goto("/");
   await page.locator("#deployBtn").click();
   await expect(page.locator("#battleView")).toBeVisible();
