@@ -5,9 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <!-- Install before any external CSS, asset, or deferred module can load. -->
   <style>
-    html, body { touch-action: pan-x pan-y; overscroll-behavior: none; }
+    html, body { background-color: #0a1514; touch-action: pan-x pan-y; overscroll-behavior: none; }
     :root, :root * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    #contentGate { position: fixed; inset: 0; display: grid; place-items: center; background-color: #0a1514; color: #f1f6e7; }
+    #contentGate[hidden] { display: none !important; }
+    #appShell[data-content-await] { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+    body:has(> #appShell[data-content-await]) > :is(#towerPopup, #towerInspectPopup, #helpOverlay, #uxToast) { visibility: hidden !important; }
     #zoomRecovery[hidden] { display: none !important; }
     #zoomRecovery {
       position: fixed; z-index: 2147483647; inset: 0 auto auto 0;
@@ -124,9 +128,11 @@
   <meta name="theme-color" content="#0d100e">
   <meta name="description" content="ตั้งป้อมป้องกันฐานจากฝูงซอมบี้ สะสมพิมพ์เขียวและสร้างป้อม และเอาชีวิตรอดให้นานที่สุดใน Zombies vs Towers">
   <title>Zombies vs Towers · Deadgrid Arcade</title>
+  <link rel="preload" as="image" href="/assets/content-loader/outpost-strip.webp">
   <link rel="stylesheet" href="/assets/content-loader/style.css">
   <link rel="icon" type="image/png" data-content-href="assets/art/favicon.png">
-  <link rel="preload" as="image" data-content-href="assets/art/field-icons.png">
+  <link rel="preload" as="image" data-scene-icon data-content-href="assets/art/field-icons.png">
+  <link rel="preload" as="image" data-scene-icon data-content-href="assets/art/interface.png">
   <link rel="preload" as="font" data-content-href="assets/fonts/barlow-condensed-900.woff" type="font/woff" crossorigin>
   <link rel="stylesheet" data-content-href="assets/fonts/fonts.css">
   <link rel="stylesheet" data-content-href="assets/theme.css">
@@ -148,6 +154,7 @@
   <link rel="stylesheet" data-content-href="assets/dialog-layout.css">
   <link rel="stylesheet" data-content-href="assets/tower-panel.css">
   <link rel="stylesheet" data-content-href="assets/field-dialogs.css">
+  <link id="accountStyles" rel="stylesheet" data-content-href="assets/account.css">
 </head>
 <body data-view="base">
 <div id="zoomRecovery" role="status" hidden><strong>คืนขนาดหน้าจอ 100%</strong><span>หุบสองนิ้วเพื่อลดขนาดให้กลับปกติ<br>หากจอเล็กเกินไป ให้กางสองนิ้วกลับที่ 100%</span></div>
@@ -343,24 +350,33 @@
     </ol><p class="guide-note campaign-only"><i class="ico i-pause"></i>การรบจะพักเมื่อเปิดเมนูหรือสลับแท็บ · กลับฐานระหว่างรบคือถอนกำลังยอมแพ้เวฟ</p>
   </div>
 </div>
-<div id="contentGate" class="overlay content-loader-gate" role="dialog" aria-modal="true" aria-labelledby="contentTitle" aria-describedby="contentMessage" aria-busy="true">
+<div id="contentGate" class="overlay content-loader-gate" data-phase="boot" role="dialog" aria-modal="true" aria-labelledby="contentTitle" aria-describedby="contentMessage" tabindex="-1">
   <section class="content-loader-panel">
-    <p class="content-loader-kicker">ZOMBIES VS TOWERS</p>
-    <h2 id="contentTitle">กำลังเปิดเกม</h2>
-    <p id="contentMessage" role="status" aria-live="polite">เตรียมเนื้อหาและโหมดการเล่น…</p>
-    <progress id="contentProgress" aria-label="ความคืบหน้าดาวน์โหลด" hidden></progress>
-    <ul id="contentPacks" aria-label="ชุดเนื้อหา" hidden></ul>
-    <small id="contentDetail"></small>
-    <div class="content-loader-actions">
-      <button id="contentDownload" type="button" hidden>ดาวน์โหลดและเปิด Online Alpha</button>
-      <button id="contentRetry" type="button" hidden>ลองอีกครั้ง</button>
-      <button id="contentLegacy" class="secondary" type="button">เล่น Legacy ในเครื่อง</button>
+    <div class="content-loader-cover" aria-hidden="true">
+      <div class="content-loader-wordmark" lang="en"><b>ZOMBIES</b><b><i>VS</i> TOWERS</b></div>
     </div>
-    <div class="content-loader-storage">
-      <button id="contentCleanup" class="secondary" type="button" hidden>ล้างเนื้อหาเก่าที่ไม่ได้ใช้</button>
-      <button id="contentPersist" class="secondary" type="button" hidden>ขอเก็บเนื้อหาต่อเนื่อง</button>
+    <div class="content-loader-body">
+      <h2 id="contentTitle">กำลังเปิดเกม</h2>
+      <p id="contentMessage" role="status" aria-live="polite">กำลังเตรียมข้อมูลสำหรับเข้าเกม</p>
+      <div class="content-loader-meter">
+        <div class="content-loader-count"><span id="contentTransfer"></span><strong id="contentPercent"></strong></div>
+        <progress id="contentProgress" aria-label="ความคืบหน้าในการเตรียมเกม"></progress>
+      </div>
+      <div class="content-loader-actions">
+        <button id="contentDownload" type="button" hidden>ดาวน์โหลดข้อมูลเกม</button>
+        <button id="contentRetry" type="button" hidden>ลองอีกครั้ง</button>
+      </div>
+      <details id="contentInfo" hidden>
+        <summary>รายละเอียดชุดข้อมูล</summary>
+        <ul id="contentPacks" aria-label="ชุดข้อมูลเกม" hidden></ul>
+        <small id="contentDetail"></small>
+        <div class="content-loader-storage">
+          <button id="contentCleanup" type="button" hidden>ล้างไฟล์เกมเก่าที่ไม่ได้ใช้</button>
+          <button id="contentPersist" type="button" hidden>เก็บไฟล์เกมไว้ใช้ครั้งต่อไป</button>
+        </div>
+        <p id="contentStorageResult" role="status"></p>
+      </details>
     </div>
-    <p class="content-loader-note">Online Alpha ต้องเชื่อมต่อและซิงก์เซิร์ฟเวอร์ก่อนเล่น · Legacy ใช้เซฟแยกในเครื่อง และไม่นำผลหรือรางวัลไปเข้าบัญชีออนไลน์</p>
   </section>
 </div>
 <noscript>โปรดเปิด JavaScript เพื่อเล่น Zombies vs Towers</noscript>
