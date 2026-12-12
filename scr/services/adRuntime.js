@@ -6,34 +6,61 @@ import { confirmGameAction } from "../ui/dialogs.js";
 import { showToast } from "../ui/toast.js";
 import { isAdvertisementMuted, setAdvertisementMuted } from "../systems/soundSystem.js";
 import { mountRewardedOfferEntry } from "../ui/rewardedOffersUI.js";
+import { getAdConsent, resetAdConsent, knownNativeAdContext } from './adConsent.js';
+import { refreshAdConfiguration } from './adConfigRefresh.js';
+import { releaseBannerAdSurface, releaseAllAdSurfaces } from './adSurface.js';
 
-let service, configuration;
-const fighting = () => Boolean(!state.planning || state.waveStarting || state.waveCompleting || state.settlementError);
+let service, configuration, serviceSession, pausedSnapshot;
+const attemptLedger = new Map(); // Survives a config/session refresh even when browser storage is blocked.
+const fighting = () => Boolean(!state.planning || state.waveStarting || state.waveCompleting || state.settlementError || state.autoPlay);
 
 function getService() {
   const ads = online.config?.ads;
-  if (!isOnlineMode() || !ads || ads.mode === "OFF") return null;
+  if (!isOnlineMode() || !ads || ads.mode === "OFF" || knownNativeAdContext()) return null;
   const config = { ...ads, environment: online.config.environment };
   if (config.mode === "TEST" && !["development", "staging"].includes(config.environment)) return null;
   const key = JSON.stringify(config);
-  if (service && key === configuration) return service;
+  if (service && key === configuration && serviceSession === online.session) return service;
+  const session = online.session;
   let provider;
   try {
     if (config.provider === "mock" && config.mode === "TEST") provider = createMockAdProvider({ environment: config.environment });
-    else if (config.provider === "google-h5") provider = createGoogleH5Provider(config);
+    else if (config.provider === "google-h5" && config.mode === 'LIVE') provider = createGoogleH5Provider(config);
     else return null;
   } catch { return null; }
-  service = createAdvertisementService({ config, provider, hooks: {
+  let attemptStorage;
+  try { attemptStorage = sessionStorage; } catch { /* Optional cadence persistence. */ }
+  service = createAdvertisementService({ config, provider, attemptStorage, attemptLedger, hooks: {
     isInBattle: fighting,
-    capture: () => ({ field: state, modalOpen: state.modalOpen, muted: isAdvertisementMuted() }),
+    getConsent: () => getAdConsent(online.config?.ads),
+    isAllowed: () => isOnlineMode() && online.session === session && !document.hidden && navigator.onLine !== false &&
+      JSON.stringify({ ...online.config?.ads, environment: online.config?.environment }) === key,
+    capture: () => (pausedSnapshot = { field: state, session, modalOpen: state.modalOpen, muted: isAdvertisementMuted() }),
     pause: () => { state.modalOpen = true; setAdvertisementMuted(true); clientAnalytics.record("ad_impression"); },
     restore: snapshot => {
+      if (pausedSnapshot !== snapshot) return;
+      pausedSnapshot = null;
+      if (online.session !== snapshot.session) return;
       if (state === snapshot.field) { state.modalOpen = snapshot.modalOpen; state.lastTime = performance.now(); }
       setAdvertisementMuted(snapshot.muted);
     },
   } });
   configuration = key;
+  serviceSession = session;
   return service;
+}
+
+// Account/config changes invalidate pending callbacks; no event causes a request.
+if (typeof window !== 'undefined') {
+  window.addEventListener('tvz:online-state', () => {
+    if (serviceSession && online.session !== serviceSession) {
+      // Release our old audio ownership synchronously at the account boundary.
+      // A later provider callback must not restore state into the new account.
+      if (pausedSnapshot) { setAdvertisementMuted(pausedSnapshot.muted); pausedSnapshot = null; }
+      releaseAllAdSurfaces(); resetAdConsent(); service = null; configuration = null; serviceSession = null;
+    }
+  });
+  window.addEventListener('pagehide', () => { releaseAllAdSurfaces(); resetAdConsent(); });
 }
 
 async function testClaim(placementId) {
@@ -70,7 +97,7 @@ export function mountAdPlacement(container, placementId) {
   if (!container) return null;
   // Offer details stay visible while advertisements are closed, without
   // loading an ad SDK or promising a reward that cannot yet be verified.
-  const offers = isOnlineMode() ? mountRewardedOfferEntry(container, placementId, {
+  const offers = isOnlineMode() && placementId !== 'after_battle' ? mountRewardedOfferEntry(container, placementId, {
     canOpen: () => !fighting(),
     loadBoost: async () => {
       const playerId = online.session?.player?.id;
@@ -92,18 +119,29 @@ export function mountAdPlacement(container, placementId) {
   button.title = status.rewardPreview || "ดูได้ตามสมัครใจ";
   button.onclick = async () => {
     if (button.disabled || fighting()) return;
-    const current = ads.getStatus(placementId);
+    const currentService = getService();
+    if (!currentService) { showToast('โฆษณายังไม่เปิด เล่นต่อได้ตามปกติ'); return; }
+    const current = currentService.getStatus(placementId);
     if (!current.available) { showToast(current.message); return; }
+    const promptSession = online.session;
     const optedIn = await confirmGameAction({ title: current.testOnly ? "ทดสอบตำแหน่งโฆษณา?" : "ดูโฆษณาสนับสนุนเกม?",
       description: current.testOnly ? "เป็นการทดสอบเท่านั้น ไม่ได้รับเงิน เพชร หรือไอเทม รางวัลปกติที่รับไว้แล้วจะไม่เปลี่ยนแปลง"
         : "รับชมด้วยความสมัครใจ ไม่มีรางวัลเศรษฐกิจ หากไม่มีโฆษณาคุณกลับมาเล่นต่อได้ทันที", confirmLabel: "เลือกดูโฆษณา" });
-    if (!optedIn || fighting()) return;
+    if (!optedIn || fighting() || online.session !== promptSession) return;
     button.disabled = true;
     clientAnalytics.record("ad_opt_in");
     const waiting = waitingOverlay();
     try {
+      const session = promptSession;
+      if (!current.testOnly) await refreshAdConfiguration();
+      if (online.session !== session || fighting()) return;
+      const freshService = getService();
+      if (!freshService?.getStatus(placementId).available) { showToast('โฆษณายังไม่พร้อม เล่นต่อได้ตามปกติ'); return; }
+      // H5 replaces an optional banner, but never another active H5 placement.
+      releaseBannerAdSurface();
       if (current.testOnly && current.type === "reward") await testClaim(placementId);
-      const result = await ads.show(placementId, { optIn: true });
+      if (online.session !== session || fighting()) return;
+      const result = await freshService.show(placementId, { optIn: true });
       if (result.status === "viewed") {
         clientAnalytics.record("ad_completed");
         showToast(current.testOnly ? "ทดสอบสำเร็จ · ไม่มีรางวัลเข้าบัญชี" : "ขอบคุณที่สนับสนุนเกม");

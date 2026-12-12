@@ -18,6 +18,7 @@ import { publicResourcePolicy } from './resourcePolicy.js';
 import { commerceReadiness, publicCommerceCatalog } from './commerceCatalog.js';
 import { commerceAccount, equipCosmetic, purchaseIntent, purchaseStatus, stripeWebhook } from './commerce.js';
 import { serveGamePage } from './festivalPage.js';
+import { pagesOrigin } from './appOrigins.js';
 
 export function createApp({ fetcher = fetch, now = () => Date.now(), observe = () => {},
   logCanary = record => console.log(JSON.stringify(record)), internalBattleService = false } = {}) {
@@ -57,7 +58,12 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
         [provider, config.onlineEnabled && config.configured && configured]));
       const maintenance = config.maintenance || Boolean(settings.maintenance) || settings.budgetLevel === 'maintenance';
       const battle = battleAvailability(config, settings);
-      const commerce = commerceReadiness(config, settings), ads = advertisementConfig(config, settings);
+      // Owner monitoring uses one fixed service binding. Advertising readiness
+      // describes the designated Pages website, even when status is read through
+      // the canonical Worker. The player's /api/config remains origin-specific.
+      const advertisingSiteOrigin = path === '/api/status' && config.environment === 'production'
+        ? pagesOrigin(env.PAGES_ORIGIN) || config.origin : config.origin;
+      const commerce = commerceReadiness(config, settings), ads = advertisementConfig({ ...config, origin: advertisingSiteOrigin }, settings);
       if (path === '/api/status') return json({ ok: true, apiVersion: API_VERSION, buildVersion: BUILD_VERSION,
         stateSchemaVersion: STATE_SCHEMA_VERSION, serverTime: timestamp, environment: config.environment,
         maintenance, onlineEnabled: config.onlineEnabled, configured: config.configured,
@@ -66,8 +72,11 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
         appMinVersion: 1, rulesetVersion: BATTLE_VERIFICATION.rulesetVersion || BATTLE_VERIFICATION.version,
         contentVersion: CONTENT_VERSION, contentManifestUrl: CONTENT_MANIFEST_URL,
         resourcePolicy: publicResourcePolicy(settings),
-        monetization: { purchases: commerce, ads: { mode: ads.mode, provider: ads.provider, configurationReady: ads.configurationReady,
-          reason: ads.reason, minimumIntervalSeconds: ads.minimumIntervalSeconds, rewardVerificationAvailable: ads.rewardVerificationAvailable,
+        monetization: { purchases: commerce, ads: { advertisingSiteOrigin, mode: ads.mode, provider: ads.provider, configurationReady: ads.configurationReady,
+          reason: ads.reason, minimumIntervalSeconds: ads.minimumIntervalSeconds, dailyLimit: ads.dailyLimit,
+          masterEnabled: ads.masterEnabled, emergencyDisabled: ads.emergencyDisabled,
+          effectiveFormats: ads.effectiveFormats, readiness: ads.readiness,
+          rewardVerificationAvailable: ads.rewardVerificationAvailable, rewardedEconomyEnabled: false,
           rewardedOffers: { schemaVersion: 1, available: ads.rewardedOffers.available, battleIntegrationReady: ads.rewardedOffers.battleIntegrationReady,
             reason: ads.rewardedOffers.reason, offerCount: ads.rewardedOffers.offers.length,
             providerVerificationRequired: ads.rewardedOffers.providerVerificationRequired,
@@ -198,6 +207,7 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       try { response = await handle(request, env, context, metric); }
       catch (error) { response = errorResponse(error); }
       const path = new URL(request.url).pathname;
+    if (path === '/' && env.ASSETS) return serveGamePage(request, env.ASSETS, now());
       const event = { route: path.startsWith('/api/') ? path.split('/').slice(0, 4).join('/') : 'assets',
         status: response.status, latencyMs: performance.now() - started, rowsRead: metric.rowsRead, rowsWritten: metric.rowsWritten };
       observe(event);

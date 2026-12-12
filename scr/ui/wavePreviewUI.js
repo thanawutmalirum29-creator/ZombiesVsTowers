@@ -21,6 +21,7 @@ import { openMenuDialog } from "./dialogs.js";
 import { BOSS_ROAR, BRUTE_POISON, zombieAttackProfile } from "../data/zombieCombat.js";
 import { mountAdPlacement } from "../services/adRuntime.js";
 import { clientAnalytics } from "../services/clientAnalytics.js";
+import { mountBannerPlacement } from "./bannerAdsUI.js";
 
 const ICON_SIZE = 52; // ใหญ่พอให้บอส (size 40 ในฟังก์ชันวาด) ไม่โดนตัดขอบ
 
@@ -276,6 +277,21 @@ function inspectReward(event) {
     <span>ได้รับจากด่าน ${statNumber(gain.wave)}</span>
     <strong data-reward-count>${statNumber(gain.count)} <small>${gain.unit}</small></strong>
     </div>${gain.details}<p class="reward-detail-description">${gain.description}</p>`;
+  // The post-save result view contains ordinary, already-earned rewards. An
+  // optional banner never changes these amounts or turns them into an ad claim.
+  if (state.lastWaveRewards?.wave === gain.wave && state.planning && !state.waveCompleting && !state.settlementError) {
+    const summary = document.createElement("section");
+    summary.className = "wave-result-summary";
+    const heading = document.createElement("h3"); heading.textContent = "สรุปผลด่าน " + statNumber(gain.wave);
+    const gains = document.createElement("ul");
+    for (const item of displayedGains) {
+      const row = document.createElement("li"); row.textContent = `${item.name} ${statNumber(item.count)} ${item.unit}`;
+      gains.append(row);
+    }
+    summary.append(heading, gains); dialog.body.append(summary);
+    mountAdPlacement(dialog.body, "after_battle");
+    void mountBannerPlacement(dialog.body, "banner_wave_result");
+  }
 }
 
 export function showWaveRewards(summary) {

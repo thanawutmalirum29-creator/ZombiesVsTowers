@@ -11,6 +11,7 @@ import { moduleArt, syncBossChest } from "./moduleArt.js";
 import { towerName } from "./towerLabels.js";
 import { icon } from "./gameIcons.js";
 import { showToast } from "./toast.js";
+import { mountBannerPlacement } from "./bannerAdsUI.js";
 
 const slotNames = { attack: "โจมตี", utility: "ป้องกัน / ใช้งาน" };
 
@@ -182,6 +183,7 @@ export function openModuleWorkshop(onClose) {
     syncBossChest(list.querySelector("[data-boss-chest]"), offers.length);
   }
   render();
+  void mountBannerPlacement(list, "banner_modules");
   list.onclick = async event => {
     const button = event.target.closest("button");
     if (!button || button.disabled || list.inert) return;

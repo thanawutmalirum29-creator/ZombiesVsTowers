@@ -2,30 +2,28 @@ import { ApiError, requireValue } from './errors.js';
 import { onlyKeys } from './security.js';
 import { dayOf, activeSessionSql, activeSessionArgs } from './repository.js';
 import { publicRewardedOffers } from '../scr/shared/rewardedOfferCatalog.js';
+import { H5_PLACEMENTS } from '../scr/shared/adControlPolicy.js';
+import { adPolicy } from './adPolicy.js';
 
-export const PLACEMENTS = ['daily_reward_bonus', 'wave_reward_bonus', 'shop_free_reward', 'return_to_base'];
+export const PLACEMENTS = Object.freeze(Object.keys(H5_PLACEMENTS));
 export function advertisementConfig(config, settings = {}) {
-  let mode = settings.adsMode || config.adsMode;
-  // Deployment and database switches must both allow ads. Neither bypasses
-  // provider approval, production isolation or missing server verification.
-  if (config.adsMode === 'OFF' || (config.environment === 'production' && mode === 'TEST') ||
-      (mode === 'LIVE' && (!config.adsApproved || !config.adsPrivacyReady || !/^ca-pub-\d{16}$/.test(config.publisherId) || config.adsProvider !== 'google-h5'))) mode = 'OFF';
-  return { mode, environment: config.environment, provider: config.adsProvider,
-    publisherId: mode === 'OFF' ? '' : config.publisherId, approved: config.adsApproved,
-    privacyReady: config.adsPrivacyReady === true, minimumIntervalSeconds: 600,
-    configurationReady: config.adsMode === 'LIVE' && config.adsProvider === 'google-h5' && config.adsApproved === true && config.adsPrivacyReady === true && /^ca-pub-\d{16}$/.test(config.publisherId),
-    reason: !config.adsApproved ? 'provider_approval_required' : !config.adsPrivacyReady ? 'privacy_setup_required'
-      : !/^ca-pub-\d{16}$/.test(config.publisherId) ? 'publisher_required' : mode === 'OFF' ? 'owner_switch_off' : null,
-    dailyLimit: Math.min(3, Math.max(0, settings.adDailyLimit ?? 3)),
-    placements: Object.fromEntries(PLACEMENTS.map(id => [id, Boolean(settings.placements?.[id]) &&
-      (id === 'return_to_base' || mode === 'TEST') && mode !== 'OFF'])),
+  const policy = adPolicy(config, settings);
+  return { mode: policy.mode, environment: config.environment, provider: config.adsProvider,
+    publisherId: policy.mode === 'OFF' ? '' : policy.publisherId, approved: policy.readiness.h5.configurationReady,
+    privacyReady: policy.privacyReady, consent: policy.consent, approvedOrigins: policy.readiness.website.approvedOrigins,
+    minimumIntervalSeconds: policy.minimumIntervalSeconds, dailyLimit: policy.dailyLimit,
+    configurationReady: policy.configurationReady, reason: policy.reason,
+    masterEnabled: policy.masterEnabled, emergencyDisabled: policy.emergencyDisabled,
+    effectiveFormats: policy.effectiveFormats, readiness: policy.readiness, display: policy.display,
+    placements: policy.placements, configurationVersion: 1,
     rewardVerificationAvailable: false, rewardedEconomyEnabled: false,
     rewardedOffers: publicRewardedOffers() };
 }
 export async function createAdClaim(body, { config, settings, repository, auth, now }) {
   onlyKeys(body, ['placementId', 'idempotencyKey']);
   const { placementId, idempotencyKey } = body;
-  requireValue(PLACEMENTS.includes(placementId) && placementId !== 'return_to_base', 'INVALID_PLACEMENT', 'ตำแหน่งโฆษณาไม่ถูกต้อง');
+  requireValue(typeof placementId === 'string' && Object.hasOwn(H5_PLACEMENTS, placementId) && H5_PLACEMENTS[placementId].type === 'reward',
+    'INVALID_PLACEMENT', 'ตำแหน่งโฆษณาไม่ถูกต้อง');
   requireValue(typeof idempotencyKey === 'string' && /^[A-Za-z0-9_-]{16,96}$/.test(idempotencyKey), 'IDEMPOTENCY_REQUIRED', 'รหัสรายการไม่ถูกต้อง');
   const ads = advertisementConfig(config, settings);
   const prior = await repository.first('SELECT * FROM advertisement_claims WHERE player_id=? AND idempotency_key=?', auth.player_id, idempotencyKey);
@@ -41,14 +39,18 @@ export async function createAdClaim(body, { config, settings, repository, auth, 
   try {
     result = await repository.run(`INSERT INTO advertisement_claims(id,player_id,placement_id,reward_json,day,ordinal,mode,status,idempotency_key,created_at,expires_at)
       SELECT ?,?,?,?,?,COALESCE(MAX(ordinal),0)+1,'TEST','pending',?,?,? FROM advertisement_claims WHERE player_id=? AND day=?
-      HAVING COUNT(*)<? AND ${activeSessionSql}`, id, auth.player_id, placementId, reward, day, idempotencyKey, now, now + 300000, auth.player_id, day, ads.dailyLimit, ...activeSessionArgs(auth, now));
+      HAVING COUNT(*)<? AND NOT EXISTS (
+        SELECT 1 FROM advertisement_claims WHERE player_id=? AND day IN (?,?) AND created_at>?
+      ) AND ${activeSessionSql}`, id, auth.player_id, placementId, reward, day, idempotencyKey, now, now + 300000,
+      auth.player_id, day, ads.dailyLimit, auth.player_id, day, dayOf(now - 86400000), now - ads.minimumIntervalSeconds * 1000,
+      ...activeSessionArgs(auth, now));
   } catch (error) {
     const existing = await repository.first('SELECT * FROM advertisement_claims WHERE player_id=? AND idempotency_key=?', auth.player_id, idempotencyKey);
     if (!existing) throw error;
     requireValue(existing.placement_id === placementId, 'IDEMPOTENCY_CONFLICT', 'รหัสรายการถูกใช้แล้ว', 409);
     return publicClaim(existing, true);
   }
-  requireValue(result.meta.changes > 0, 'AD_DAILY_LIMIT', 'ครบจำนวนการทดสอบโฆษณาประจำวันแล้ว', 429);
+  requireValue(result.meta.changes > 0, 'AD_DAILY_LIMIT', 'พักการทดสอบอย่างน้อย 10 นาที และไม่เกินจำนวนที่กำหนดต่อวัน', 429);
   return publicClaim(await repository.first('SELECT * FROM advertisement_claims WHERE id=? AND player_id=?', id, auth.player_id), false);
 }
 function publicClaim(row, replayed) {

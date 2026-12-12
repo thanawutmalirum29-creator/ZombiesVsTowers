@@ -32,6 +32,7 @@ import { initializeAccount, attachAccountControl } from "./ui/accountUI.js";
 import { isOnlineMode, currentOnlinePlayer } from "./services/onlineTransport.js";
 import { clientAnalytics, startClientAnalytics } from "./services/clientAnalytics.js";
 import { mountAdPlacement } from "./services/adRuntime.js";
+import { initializeBannerAds, mountBannerPlacement, clearBannerAds, syncBannerSafety } from "./ui/bannerAdsUI.js";
 
 export async function init({ signal } = {}) {
   signal?.throwIfAborted();
@@ -75,9 +76,11 @@ export async function init({ signal } = {}) {
   if (isOnlineMode()) document.querySelector(".save-state").textContent = "เชื่อมบัญชีออนไลน์ · ช่วงทดสอบ";
   startClientAnalytics();
   initWaveController(() => switchView(false));
+  initializeBannerAds({ signal });
   initDialogs(() => {
     updateUI();
     refreshProfileUI();
+    syncBannerSafety();
   });
   mountAdPlacement(document.querySelector(".base-footer"), "return_to_base");
   if (isOnlineMode()) {
@@ -96,6 +99,7 @@ export async function init({ signal } = {}) {
   document.getElementById("deployBtn").disabled = false;
   document.getElementById("deployBtn").removeAttribute("aria-busy");
   document.getElementById("appShell").inert = false;
+  void mountBannerPlacement(document.getElementById("baseView"), "banner_base");
   startGameLoop();
 }
 
@@ -131,6 +135,7 @@ async function switchView(battle, mission = null) {
     return false;
   }
   const wasChallenge = Boolean(state.challengeSession);
+  clearBannerAds("view_transition");
   let summary;
   if (battle) {
     const loadingField = state;
@@ -205,6 +210,7 @@ async function switchView(battle, mission = null) {
   else nav.setAttribute("aria-current", "page");
   window.scrollTo(0, 0);
   updateUI();
+  if (!battle) void mountBannerPlacement(document.getElementById("baseView"), "banner_base");
   const focusTarget = battle
     ? document.querySelector("#fieldSlotKeys button:not(:disabled)") || fieldReturn
     : document.getElementById(wasChallenge ? "openChallengeBtn" : "deployBtn");
@@ -282,6 +288,7 @@ function initControls() {
     challenge: () => openChallengePage(enterChallenge),
     guide: () => {
       document.getElementById("helpOverlay").style.display = "flex";
+      void mountBannerPlacement(document.querySelector("#helpOverlay .help-panel"), "banner_guide");
       tutorialViewed = true;
       clientAnalytics.record("tutorial_started");
     },

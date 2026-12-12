@@ -1,0 +1,67 @@
+/* Only an eligible, explicitly entered screen creates this inline space.
+   OFF, unfilled, errors and revoked consent remove the entire element. */
+.zvt-banner-space {
+  --banner-control-gap: 150px;
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-block: var(--banner-control-gap);
+  margin: 0;
+  overflow: visible;
+  clear: both;
+}
+.zvt-banner-frame {
+  display: block;
+  width: min(100%, 728px);
+  min-width: 0;
+  min-height: 100px;
+  box-sizing: border-box;
+}
+.zvt-banner-label {
+  display: block;
+  margin: 0 0 5px;
+  color: var(--ink-2, #89938e);
+  font: 400 11px/1.4 var(--font-game, sans-serif);
+  text-align: center;
+}
+.zvt-banner-mock {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100px;
+  padding: 18px 12px;
+  border: 1px dashed #586b72;
+  border-radius: 4px;
+  box-sizing: border-box;
+  background: repeating-linear-gradient(135deg, #24303633 0 14px, transparent 14px 28px), #151e23;
+  color: #c5d2d8;
+  font: 400 12px/1.55 var(--font-game, sans-serif);
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+}
+.zvt-banner-mock strong { color: #e5edf0; font-size: 14px; font-weight: 500; }
+.zvt-banner-mock span { color: #9cb0ba; }
+.zvt-banner-google { display: block; width: 100%; min-height: 90px; }
+.base-content.zvt-banner-host {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(280px, 1fr) auto auto auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* A result dialog may be opened after saving. Make its existing backdrop fully
+   opaque while a banner is present so no game surface sits behind the ad. */
+.zvt-banner-shield { background: #0d100e !important; }
+@media (min-width: 768px) {
+  .zvt-banner-frame, .zvt-banner-mock { min-height: 90px; }
+}
+/* A short landscape screen cannot retain the game-control clearance. The
+   runtime also revokes the provider on this change; CSS closes the race. */
+@media (max-height: 479px), (max-width: 319px) {
+  .zvt-banner-space { display: none !important; }
+}

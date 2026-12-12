@@ -2,6 +2,7 @@ import { ApiError } from './errors.js';
 import { readPlayerCanaryConfig } from './playerBattleAccess.js';
 import { readCommercePrices } from './commerceCatalog.js';
 import { requestAppOrigin } from './appOrigins.js';
+import { parseAdOrigins, parseDisplayUnits, parseAdRegions } from './adPolicy.js';
 
 export const STATE_SCHEMA_VERSION = 1;
 export const BUILD_VERSION = 'online-alpha-1';
@@ -42,6 +43,15 @@ export function getConfig(env, request) {
     publisherId: env.ADS_PUBLISHER_ID || '',
     adsApproved: enabled(env.ADS_APPROVED),
     adsPrivacyReady: enabled(env.ADS_PRIVACY_READY),
+    adRegion: typeof request?.cf?.country === 'string' && /^[A-Z]{2}$/.test(request.cf.country) ? request.cf.country : 'unknown',
+    adCapabilities: {
+      displayApproved: enabled(env.ADS_DISPLAY_APPROVED), h5Approved: enabled(env.ADS_H5_APPROVED),
+      admobApproved: enabled(env.ADS_ADMOB_APPROVED), websiteApproved: enabled(env.ADS_WEBSITE_APPROVED),
+      approvedOrigins: parseAdOrigins(env.ADS_APPROVED_ORIGINS_JSON, [env.APP_ORIGIN, env.PAGES_ORIGIN].filter(Boolean)),
+      displayAdUnits: parseDisplayUnits(env.ADS_DISPLAY_AD_UNITS_JSON),
+      cmpId: /^\d{1,6}$/.test(String(env.ADS_CMP_ID || '')) ? Number(env.ADS_CMP_ID) : 0,
+      reviewedRegions: parseAdRegions(env.ADS_REVIEWED_REGIONS_JSON),
+    },
     // Runtime release selection is pinned to the reviewed ruleset and kernel.
     // It also requires the private full-route DO and independent D1 switches.
     battlesEnabled: enabled(env.BATTLES_ENABLED), leaderboardEnabled: enabled(env.LEADERBOARD_ENABLED),

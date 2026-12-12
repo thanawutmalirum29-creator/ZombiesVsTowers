@@ -10,6 +10,7 @@ import { dialogHeader } from "./dialogs.js";
 import { api } from "../systems/api.js";
 import { applyFullGameData, saveGame } from "../systems/saveSystem.js";
 import { showToast } from "./toast.js";
+import { mountBannerPlacement } from "./bannerAdsUI.js";
 
 let cachedList = [];
 let claimingId = null; // กันกดเคลมซ้ำระหว่างรอ response เดิมยังไม่กลับ (แพทเทิร์นเดียวกับ achievementUI.js)
@@ -58,6 +59,7 @@ export async function openDailyQuestPage() {
     const result = await api.getDailyQuests();
     cachedList = result.quests || [];
     renderDailyQuestList();
+    void mountBannerPlacement(document.querySelector("#dailyQuestPage .panel"), "banner_quests");
   } catch (err) {
     console.error("[dailyQuest] โหลดรายการไม่สำเร็จ:", err.message);
     listEl.innerHTML = `<div class="daily-quest-empty">โหลดไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>`;

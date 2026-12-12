@@ -125,3 +125,7 @@ Pages Git integration ใช้ Root directory `pages`, Build command `npm --pre
 **Google บน Pages:** `PAGES_GOOGLE_ENABLED=false` ใน Worker Production หมายถึงยังไม่ได้เปิด Google สำหรับ hostname Pages ใหม่ ส่วน Google บน Workers/TWA เดิมคงการทำงานเดิมไว้ และ GitHub บน Pages ใช้ callback ที่เพิ่มไว้แล้ว ผู้ที่เคยเล่นด้วย Google ต้องใช้ลิงก์ Workers เดิมเพื่อเข้าบัญชีเดิมจนกว่าจะตั้งค่า Pages พร้อม ผู้มีสิทธิ์แก้ Google OAuth client ต้องเพิ่ม `https://zvt-play-20261212.pages.dev` ใน Authorized JavaScript origins ของ client เดิม ตรวจ Turnstile hostname แล้วจึงตั้ง `PAGES_GOOGLE_ENABLED=true` และ Deploy Worker จากนั้นทดสอบ Google Login จริงก่อนประกาศพร้อมใช้งานและปรับข้อความสถานะในคู่มือ การอัปเกรดแผน Cloudflare ไม่เปิดสวิตช์นี้ให้อัตโนมัติ
 
 ข้อมูล Legacy เก็บใน localStorage ของโดเมนที่เล่น; บัญชี Online ใช้ D1 ของ environment แยกกัน การคัดลอก repository หรือเผยแพร่ที่โดเมนใหม่ไม่ย้ายเซฟระหว่าง `pages.dev` และ `workers.dev` หรือระหว่างบัญชี Cloudflare ให้โดยอัตโนมัติ [เว็บไซต์เดิม](https://zombiesvstowers.tanawutmalirum29.workers.dev/) เป็นช่องทางเปิดเซฟเดิมด้วยเบราว์เซอร์และเครื่องที่เคยเล่น ลิงก์นี้เก็บไว้สำหรับประวัติโครงการและการเข้าถึงเซฟเดิม ไม่ใช่ URL เผยแพร่ของบัญชีใหม่
+
+## เตรียมโฆษณาโดยยังปิดการส่งจริง
+
+ดู [คู่มือโฆษณาและเงื่อนไขก่อนเปิด](docs/ADVERTISING_PREPARATION_TH.md) สำหรับแบนเนอร์ 7 จุด, H5 5 จุด, สวิตช์ในแอดมินแยก, CMP, TWA และผลกระทบโควตา ค่า deployment ทุกประเภทเริ่ม OFF; Publisher ID หรือ reported approval ไม่เปิดโฆษณาหรือบัฟให้เอง ใช้ `npm run test:ads` และ `npm run test:ads:ui` ทดสอบ Mock โดยไม่เรียก Google Ads

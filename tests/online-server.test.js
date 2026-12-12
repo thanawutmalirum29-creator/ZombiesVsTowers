@@ -370,11 +370,11 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
   await scenario("mock ad claims cap at three, retry safely and never grant wallet rewards", async () => {
     const { client, id } = await env.seedAccount();
     env.env.ADS_MODE = "TEST";
-    await env.settings({ adsMode: "TEST", placements: { daily_reward_bonus: true, shop_free_reward: true } });
+    await env.settings({ adsMode: "TEST", adControls: { masterEnabled: true, formats: { rewarded: true }, placements: { daily_reward_bonus: true, shop_free_reward: true } } });
     const keys = Array.from({ length: 4 }, () => crypto.randomUUID());
     const claims = await Promise.all(keys.map(idempotencyKey => client.post("/api/ads/claims", { placementId: "daily_reward_bonus", idempotencyKey })));
-    assert.equal(claims.filter(row => row.status === 200).length, 3);
-    assert.equal(claims.filter(row => row.status === 429).length, 1);
+    assert.equal(claims.filter(row => row.status === 200).length, 1); // Atomic cooldown serializes concurrent opt-ins.
+    assert.equal(claims.filter(row => row.status === 429).length, 3);
     for (const claimed of claims.filter(row => row.status === 200)) {
       assert.equal(claimed.json.rewardGranted, false);
       assert.deepEqual(claimed.json.reward, { type: "test_marker", amount: 0, economicValue: false });
@@ -382,6 +382,13 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
     const winningIndex = claims.findIndex(row => row.status === 200);
     const retry = await client.post("/api/ads/claims", { placementId: "daily_reward_bonus", idempotencyKey: keys[winningIndex] }); ok(retry);
     assert.equal(retry.json.replayed, true);
+    for (let count = 1; count < 3; count++) {
+      env.now += 600000;
+      const next = await client.post('/api/ads/claims', { placementId: 'daily_reward_bonus', idempotencyKey: crypto.randomUUID() });
+      ok(next); assert.equal(next.json.rewardGranted, false);
+    }
+    env.now += 600000;
+    rejects(await client.post('/api/ads/claims', { placementId: 'daily_reward_bonus', idempotencyKey: crypto.randomUUID() }), 429, 'AD_DAILY_LIMIT');
     rejects(await client.post("/api/ads/claims", { placementId: "shop_free_reward", idempotencyKey: keys[winningIndex] }), 409, "IDEMPOTENCY_CONFLICT");
     rejects(await client.post("/api/ads/complete", { claimId: retry.json.claimId, adViewed: true }), 403, "UNVERIFIED_AD_CALLBACK");
     assert.equal((await stateRow(env, id)).state.campaign.money, 100);
@@ -564,7 +571,7 @@ test("online API uses authenticated accounts and real isolated D1 transactions",
     assert.equal((await env.db.prepare("SELECT COUNT(*) AS n FROM analytics_daily WHERE player_id=?").bind(analytics.id).first()).n, 0);
 
     env.env.ADS_MODE = "TEST";
-    await env.settings({ adsMode: "TEST", placements: { daily_reward_bonus: true } });
+    await env.settings({ adsMode: "TEST", adControls: { masterEnabled: true, formats: { rewarded: true }, placements: { daily_reward_bonus: true } } });
     const ad = await env.seedAccount();
     rejects(await ad.client.post("/api/ads/claims", { placementId: "daily_reward_bonus", idempotencyKey: crypto.randomUUID() },
       { environment: { ...env.env, DB: revokingDatabase(ad) } }), 429);

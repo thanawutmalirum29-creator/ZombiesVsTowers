@@ -59,7 +59,15 @@
     "COMMERCE_MODE": "OFF",
     "COMMERCE_APPROVED": "false",
     "COMMERCE_LEGAL_READY": "false",
-    "STRIPE_PRICES_JSON": "{}"
+    "STRIPE_PRICES_JSON": "{}",
+    "ADS_DISPLAY_APPROVED": "false",
+    "ADS_H5_APPROVED": "false",
+    "ADS_ADMOB_APPROVED": "false",
+    "ADS_WEBSITE_APPROVED": "false",
+    "ADS_APPROVED_ORIGINS_JSON": "[]",
+    "ADS_DISPLAY_AD_UNITS_JSON": "{}",
+    "ADS_CMP_ID": "",
+    "ADS_REVIEWED_REGIONS_JSON": "[]"
   },
   "env": {
     "staging": {
@@ -119,7 +127,15 @@
         "COMMERCE_MODE": "OFF",
         "COMMERCE_APPROVED": "false",
         "COMMERCE_LEGAL_READY": "false",
-        "STRIPE_PRICES_JSON": "{}"
+        "STRIPE_PRICES_JSON": "{}",
+        "ADS_DISPLAY_APPROVED": "false",
+        "ADS_H5_APPROVED": "false",
+        "ADS_ADMOB_APPROVED": "false",
+        "ADS_WEBSITE_APPROVED": "false",
+        "ADS_APPROVED_ORIGINS_JSON": "[]",
+        "ADS_DISPLAY_AD_UNITS_JSON": "{}",
+        "ADS_CMP_ID": "",
+        "ADS_REVIEWED_REGIONS_JSON": "[]"
       },
       "d1_databases": [
         {
@@ -173,7 +189,15 @@
         "COMMERCE_MODE": "OFF",
         "COMMERCE_APPROVED": "false",
         "COMMERCE_LEGAL_READY": "false",
-        "STRIPE_PRICES_JSON": "{}"
+        "STRIPE_PRICES_JSON": "{}",
+        "ADS_DISPLAY_APPROVED": "false",
+        "ADS_H5_APPROVED": "false",
+        "ADS_ADMOB_APPROVED": "false",
+        "ADS_WEBSITE_APPROVED": "false",
+        "ADS_APPROVED_ORIGINS_JSON": "[]",
+        "ADS_DISPLAY_AD_UNITS_JSON": "{}",
+        "ADS_CMP_ID": "",
+        "ADS_REVIEWED_REGIONS_JSON": "[]"
       },
       "d1_databases": [
         {

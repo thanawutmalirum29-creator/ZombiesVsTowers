@@ -3,6 +3,7 @@ import { dialogHeader } from "./dialogs.js";
 import { playerData, savePlayerData } from "../systems/playerData.js";
 import { resetMechanicTipFlags } from "./mechanicTipUI.js";
 import { syncVolumes, unlockAudio, stopMusic, playSFX } from "../systems/soundSystem.js";
+import { mountBannerPlacement } from "./bannerAdsUI.js";
 
 export function createSettingsPage() {
   if (document.getElementById("settingsPage")) return;
@@ -34,6 +35,7 @@ export function createSettingsPage() {
   document.getElementById("replayTutorialBtn").onclick = () => {
     resetMechanicTipFlags();
     document.getElementById("helpOverlay").style.display = "flex";
+    void mountBannerPlacement(document.querySelector("#helpOverlay .help-panel"), "banner_guide");
   };
   document.getElementById("settingSound").onchange = e => {
     playerData.settings.sound = e.target.checked;

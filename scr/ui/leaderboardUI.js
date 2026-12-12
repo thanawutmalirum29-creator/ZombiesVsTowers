@@ -7,6 +7,7 @@ import { dialogHeader } from "./dialogs.js";
 import { api } from "../systems/api.js";
 import { playerData } from "../systems/playerData.js";
 import { currentOnlinePlayer } from "../services/onlineTransport.js";
+import { mountBannerPlacement } from "./bannerAdsUI.js";
 
 let cachedRows = [];
 let cachedMe = null;
@@ -57,6 +58,7 @@ export async function openLeaderboardPage() {
     cachedRows = listResult.leaderboard || [];
     cachedMe = meResult;
     renderLeaderboard();
+    void mountBannerPlacement(document.querySelector("#leaderboardPage .panel"), "banner_leaderboard");
   } catch (err) {
     console.error("[leaderboard] โหลดกระดานผู้นำไม่สำเร็จ:", err.message);
     const message = document.createElement("div");

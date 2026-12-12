@@ -75,6 +75,9 @@ jobs:
           BATTLE_PARITY_BROWSER: ${{ matrix.browser }}
         run: npm run test:battle-parity
       - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2 --reporter=line
+      - name: Verify compact landscape advertising suppression
+        if: matrix.project == 'desktop' && matrix.shard == 1
+        run: npm run test:ads:ui -- --project=landscape --reporter=line
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

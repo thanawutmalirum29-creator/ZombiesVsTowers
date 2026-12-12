@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-12",
-    "sequence": 12,
+    "version": "online-alpha-content-13",
+    "sequence": 13,
     "appBuildMin": 5,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-3",
-    "createdAt": "2026-12-12T07:43:02Z",
+    "createdAt": "2026-12-12T08:18:12Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 1011383,
-        "sha256": "eae0f16a0b4ca8c568b481152b74347dd8e274e5d4491b74ef63bf55a3925ae2",
+        "bytes": 1057233,
+        "sha256": "028b50dd6905860d86a69785911579969ae8c1243439a119b5533099d14df7f8",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -247,8 +247,8 @@
           },
           {
             "url": "/scr/main.js",
-            "bytes": 16954,
-            "sha256": "bd0a9acd0ce10f91606d23909ce0692ea32ac00f5bff04b808f1942c53f0becc",
+            "bytes": 17441,
+            "sha256": "f6b9137d15b2b6e0f32301359cd93b629fed1cdff52854f7b1ce692d33b88588",
             "mime": "text/javascript"
           },
           {
@@ -378,15 +378,45 @@
             "mime": "text/javascript"
           },
           {
+            "url": "/scr/services/adConfigRefresh.js",
+            "bytes": 1387,
+            "sha256": "67d08bd6adc7b2a9f1cdd7726a392519898da0ad6f1163d83652446b4397ac57",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/adConsent.js",
+            "bytes": 5230,
+            "sha256": "2fb341a15a43f28f7e52ce9c6f6a8a9c5ef2a83be5cff92766c9505e869d30f3",
+            "mime": "text/javascript"
+          },
+          {
             "url": "/scr/services/adRuntime.js",
-            "bytes": 7251,
-            "sha256": "439f01427d65706091f076aad61e1ccb0d536c9d831a2dab61a74b70c7af8d78",
+            "bytes": 9949,
+            "sha256": "4a16cb9891f0cf3b2b2ba618506c80d02f04d8c356b0802e76066b2c21effdfa",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/adSdk.js",
+            "bytes": 3157,
+            "sha256": "251aeae1a5e77e83fe921a2023704cd70083e1296109d83af639949f590ad100",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/adSurface.js",
+            "bytes": 1399,
+            "sha256": "6bd6b7baca4ba1107f9cd57c9e13f510a7d3e3866bdf9910b71bbe77e5f7769b",
             "mime": "text/javascript"
           },
           {
             "url": "/scr/services/advertisements.js",
-            "bytes": 14913,
-            "sha256": "3a3d1b3001503e8cbfee1f938fe37abfe582df8b9a66e02110e030fea5ed2aad",
+            "bytes": 15725,
+            "sha256": "a0178e9d599dbc45805547362824bcbfc55824e3f35ec0db011f69ae560396e6",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/services/bannerAds.js",
+            "bytes": 12135,
+            "sha256": "2cc71a5660b007aa83e3c6d83b5096f275118a4a163a1e534188a616624141c9",
             "mime": "text/javascript"
           },
           {
@@ -423,6 +453,12 @@
             "url": "/scr/services/onlineTransport.js",
             "bytes": 24557,
             "sha256": "17c0785375a66b6e8155a81180a4f942122dd261d39791d25fbe5d544b032283",
+            "mime": "text/javascript"
+          },
+          {
+            "url": "/scr/shared/adControlPolicy.js",
+            "bytes": 6885,
+            "sha256": "356050bbf8a4c6c57d813dbc737c120925a2af00d58cf7fd3e14b466cc36cbe4",
             "mime": "text/javascript"
           },
           {
@@ -630,6 +666,12 @@
             "mime": "text/javascript"
           },
           {
+            "url": "/scr/ui/bannerAdsUI.js",
+            "bytes": 9965,
+            "sha256": "244b2d79b11c75375f67fabf8998e3b8940b684d607acf128edede529c193231",
+            "mime": "text/javascript"
+          },
+          {
             "url": "/scr/ui/blueprintPickup.js",
             "bytes": 464,
             "sha256": "3a94fa36b88e07eefd0013dcae23771b8178db61c169c586590d8412d29beb43",
@@ -643,8 +685,8 @@
           },
           {
             "url": "/scr/ui/dailyQuestUI.js",
-            "bytes": 7752,
-            "sha256": "f6c08e886530a10d92bb5383feada202b4774033c4d4a18ac5d0e36117b846e6",
+            "bytes": 7907,
+            "sha256": "87fc3f50048cb74b596808eb662f566fb64cddfd3c2fd8b2a785b13f8e2825de",
             "mime": "text/javascript"
           },
           {
@@ -703,8 +745,8 @@
           },
           {
             "url": "/scr/ui/leaderboardUI.js",
-            "bytes": 6103,
-            "sha256": "41a021e0eb72154cf08f9889716bc1e0499da9939ffb68009ad519ffa300155c",
+            "bytes": 6264,
+            "sha256": "9c0ae79a1a8150faca536245f8e637315c269d06e0398b10e72681b36add42d5",
             "mime": "text/javascript"
           },
           {
@@ -727,8 +769,8 @@
           },
           {
             "url": "/scr/ui/moduleUI.js",
-            "bytes": 10729,
-            "sha256": "546005679d85ed24eb66c9a4a33a1c3a9d07175ae9614fc5cfe5b7564abb5c2c",
+            "bytes": 10839,
+            "sha256": "ee5c8951d4bc7966b6378d903c8261756e355b4b713f5279ceb291ea5d222598",
             "mime": "text/javascript"
           },
           {
@@ -763,8 +805,8 @@
           },
           {
             "url": "/scr/ui/settingsUI.js",
-            "bytes": 4705,
-            "sha256": "b1ae5786bfe6cfb13768979bf05e31042bd6d6cc3d9f97a46ac329afc45968c0",
+            "bytes": 4861,
+            "sha256": "86bcdc563f6ffff807cf3b0a1d7fba5caa9f34d6dfe38a1d17015a0193d55c62",
             "mime": "text/javascript"
           },
           {
@@ -793,14 +835,14 @@
           },
           {
             "url": "/scr/ui/wavePreviewUI.js",
-            "bytes": 23584,
-            "sha256": "2c8f8e6aa6dc2646c44e223ad278ac632f41de3edac53b7bc39140f2fc52ff89",
+            "bytes": 24579,
+            "sha256": "c2330652cac4403a1e1cb9d5d0431323165f631ae7d2f3aecb3a62138129d4cc",
             "mime": "text/javascript"
           },
           {
             "url": "/scr/ui/workshopUI.js",
-            "bytes": 8476,
-            "sha256": "77e616238d74f171cb886cf5ed22957688ca0288d4bbff858e5cd814ef45cb39",
+            "bytes": 8594,
+            "sha256": "ec51fc5a23f98b922f6c11261b2853ad110de6b0638f455c0a7406ad396f57cd",
             "mime": "text/javascript"
           },
           {
@@ -825,8 +867,8 @@
       },
       {
         "id": "styles",
-        "bytes": 237397,
-        "sha256": "b81fa8178c99d28b78d14734f4dee3dbbe970c61ca3a25f4ec2d6921691089bf",
+        "bytes": 239512,
+        "sha256": "88b15218975672789e48a5f15d0042ec6971f26e9b513d3236260f221da3d613",
         "files": [
           {
             "url": "/assets/account.css",
@@ -844,6 +886,12 @@
             "url": "/assets/announcements.css",
             "bytes": 1195,
             "sha256": "d9a2b499f9e8a276ab065c06bc006c1395a0882849d8477652c7937f5be448eb",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/banner-ads.css",
+            "bytes": 2115,
+            "sha256": "b84c5eba615c4c918b5a3649613738f4aaa613ca0b6e8bea092e6f339fc40be8",
             "mime": "text/css"
           },
           {
@@ -2518,6 +2566,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "Gm5PTs7qcTyaIA8YxD8yeqc5Cemz_H5_TAnePQKMF6tIlveMrTYUXU_0leM27-PaS94W5xns585FcJ3h_l0SSQ"
+    "value": "_gOeXzZkBESBH3FdCJYiUhoGsxEP4Jy6ZzN2tt8LwqX57CRVCldrtxAaSXysC8PZMIWbOD-LYw1Gu4WWj2lcJA"
   }
 }

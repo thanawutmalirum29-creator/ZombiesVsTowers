@@ -1,14 +1,12 @@
 /**
  * Optional advertisements. This module never credits a wallet or changes a save.
  * Browser callbacks are telemetry, never proof of a provider-verified reward.
- * Production starts OFF; neither supported provider has H5 reward SSV.
+ * Production starts OFF; no trusted H5 reward verifier is configured.
  */
-export const AD_PLACEMENTS = Object.freeze({
-  daily_reward_bonus: Object.freeze({ type: "reward", enabled: true, label: "โบนัสรางวัลรายวัน" }),
-  wave_reward_bonus: Object.freeze({ type: "reward", enabled: true, label: "โบนัสหลังจบเวฟ" }),
-  shop_free_reward: Object.freeze({ type: "reward", enabled: true, label: "รางวัลสมัครใจในร้านค้า" }),
-  return_to_base: Object.freeze({ type: "browse", enabled: false, label: "กลับฐาน" }),
-});
+import { H5_PLACEMENTS } from '../shared/adControlPolicy.js';
+import { loadGoogleAdSdk } from './adSdk.js';
+import { acquireAdSurface } from './adSurface.js';
+export const AD_PLACEMENTS = H5_PLACEMENTS;
 
 const TEST_ENVIRONMENTS = new Set(["development", "staging"]);
 const PUBLISHER_ID = /^ca-pub-\d{16}$/;
@@ -26,6 +24,9 @@ const MESSAGES = Object.freeze({
   server_limit: "รับชมครบจำนวนที่เซิร์ฟเวอร์กำหนดแล้ว",
   cooldown: "พักโฆษณาสักครู่ เล่นเกมต่อได้ตามปกติ",
   consent_required: "เลือกดูโฆษณาด้วยตนเองก่อน",
+  privacy_required: "ตัวเลือกความเป็นส่วนตัวและโฆษณายังไม่พร้อม",
+  origin_not_approved: "เว็บไซต์นี้ยังไม่เปิดโฆษณา",
+  policy_changed: "การตั้งค่าโฆษณาเปลี่ยนแล้ว เล่นต่อได้ตามปกติ",
   ready: "พร้อมทดสอบโฆษณา ไม่มีรางวัลในบัญชีจริง",
   live_ready: "พร้อมแสดงโฆษณา",
   error: "โฆษณาไม่พร้อม กรุณาเล่นต่อได้เลย",
@@ -39,14 +40,18 @@ function normalizeConfig(value = {}) {
     environment,
     mode,
     approved: value.approved === true,
+    privacyReady: value.privacyReady === true,
+    origin: value.origin || globalThis.location?.origin || '',
+    approvedOrigins: Array.isArray(value.approvedOrigins) ? [...value.approvedOrigins] : [],
+    consent: value.consent || {},
     publisherId: String(value.publisherId || ""),
     provider: String(value.provider || ""),
     // A server-provided display hint only. Enforcement belongs in the backend.
     remainingViews: Number.isInteger(value.remainingViews) ? value.remainingViews : null,
     dailyLimit: Number.isInteger(value.dailyLimit) ? Math.max(0, Math.min(3, value.dailyLimit)) : 3,
-    minimumIntervalMs: Math.max(600, Math.min(3600, Number(value.minimumIntervalSeconds) || 600)) * 1000,
+    minimumIntervalMs: Math.max(600, Math.min(86400, Number(value.minimumIntervalSeconds) || 600)) * 1000,
     placements: Object.fromEntries(Object.entries(AD_PLACEMENTS).map(([id, placement]) => [
-      id, typeof value.placements?.[id] === "boolean" ? value.placements[id] : placement.enabled,
+      id, value.placements?.[id] === true,
     ])),
   });
 }
@@ -58,7 +63,8 @@ function normalizeConfig(value = {}) {
  * of the exact previous pause/audio state; restore(snapshot) restores that state.
  * Disable starting a battle while the service publishes busy:true.
  */
-export function createAdvertisementService({ config: initialConfig, provider, hooks = {}, clock = () => Date.now() } = {}) {
+export function createAdvertisementService({ config: initialConfig, provider, hooks = {}, clock = () => Date.now(), attemptStorage,
+  attemptLedger = new Map() } = {}) {
   let config = normalizeConfig(initialConfig);
   let busy = false;
   let lastAttempt = -Infinity;
@@ -69,6 +75,17 @@ export function createAdvertisementService({ config: initialConfig, provider, ho
     }
   };
   const inBattle = supplied => Boolean(supplied || hooks.isInBattle?.());
+  const storageKey = () => 'zvt_h5_last_attempt:' + config.environment;
+  const permission = () => hooks.isAllowed?.() !== false;
+  function lastAttemptTime() {
+    const remembered = attemptLedger.get(storageKey());
+    if (Number.isFinite(remembered)) lastAttempt = Math.max(lastAttempt, remembered);
+    if (config.mode === 'LIVE') { try {
+      const saved = Number(attemptStorage?.getItem(storageKey()));
+      if (Number.isFinite(saved) && saved > 0) lastAttempt = Math.max(lastAttempt, saved);
+    } catch { /* Session storage is optional; memory cadence remains. */ } }
+    return lastAttempt;
+  }
 
   function getStatus(placementId, { inBattle: suppliedBattle = false } = {}) {
     const placement = Object.hasOwn(AD_PLACEMENTS, placementId) ? AD_PLACEMENTS[placementId] : null;
@@ -79,16 +96,20 @@ export function createAdvertisementService({ config: initialConfig, provider, ho
     else if (!config.placements[placementId]) reason = "disabled";
     else if (busy) reason = "busy";
     else if (inBattle(suppliedBattle)) reason = "in_battle";
+    else if (!permission()) reason = 'policy_changed';
     else if (!provider || typeof provider.show !== "function") reason = "unavailable";
     else if (provider.environment !== config.environment || provider.mode !== config.mode ||
       (config.provider && config.provider !== provider.name) ||
       (provider.name === "mock" && (config.mode !== "TEST" || !TEST_ENVIRONMENTS.has(config.environment)))) reason = "provider_mismatch";
+    else if (config.mode === 'TEST' && provider.name !== 'mock') reason = 'provider_mismatch';
     else if (config.mode === "LIVE" && (!config.approved || !PUBLISHER_ID.test(config.publisherId))) reason = "not_approved";
-    // No supported H5 provider can certify a rewarded impression server-side.
+    // No trusted provider verifier is configured for this release.
     // Do not offer a promised reward and then withhold it after the user watches.
     else if (config.mode === "LIVE" && placement.type === "reward") reason = "verification_unavailable";
-    else if (config.remainingViews !== null && config.remainingViews <= 0) reason = "server_limit";
-    else if (config.mode === "LIVE" && clock() - lastAttempt < config.minimumIntervalMs) reason = "cooldown";
+    else if (config.mode === 'LIVE' && !config.approvedOrigins.includes(config.origin)) reason = 'origin_not_approved';
+    else if (config.mode === 'LIVE' && (!config.privacyReady || hooks.getConsent?.(config)?.allowed !== true)) reason = 'privacy_required';
+    else if (placement.type === 'reward' && (config.dailyLimit === 0 || (config.remainingViews !== null && config.remainingViews <= 0))) reason = "server_limit";
+    else if (clock() - lastAttemptTime() < config.minimumIntervalMs) reason = "cooldown";
     else reason = config.mode === "TEST" ? "ready" : "live_ready";
     return Object.freeze({
       available: reason === "ready" || reason === "live_ready", reason, message: MESSAGES[reason],
@@ -108,8 +129,12 @@ export function createAdvertisementService({ config: initialConfig, provider, ho
     };
     if (!status.available) return Object.freeze({ ...base, status: "unavailable", reason: status.reason });
     if (optIn !== true) return Object.freeze({ ...base, status: "unavailable", reason: "consent_required" });
+    const lease = acquireAdSurface('h5:' + placementId);
+    if (!lease) return Object.freeze({ ...base, status: 'unavailable', reason: 'busy' });
     busy = true;
-    if (config.mode === "LIVE") lastAttempt = clock();
+    lastAttempt = clock();
+    attemptLedger.set(storageKey(), lastAttempt);
+    if (config.mode === 'LIVE') { try { attemptStorage?.setItem(storageKey(), String(lastAttempt)); } catch { /* Optional persistence. */ } }
     notify({ type: "state", busy: true, placementId });
     let started = false, snapshot, closed = false;
     let result = { status: "error", reason: "error" };
@@ -118,10 +143,12 @@ export function createAdvertisementService({ config: initialConfig, provider, ho
         placementId,
         type: AD_PLACEMENTS[placementId].type,
         optIn: true,
-        canShow: () => !closed && !inBattle(suppliedBattle),
+        canShow: () => !closed && lease.isActive() && permission() && !inBattle(suppliedBattle) &&
+          (config.mode !== 'LIVE' || hooks.getConsent?.(config)?.allowed === true),
         onStart: () => {
-          if (closed || inBattle(suppliedBattle)) throw Error("Ad cannot start during battle");
+          if (closed || !lease.isActive() || !permission() || inBattle(suppliedBattle)) throw Error("Ad cannot start in this state");
           if (started) return;
+          if (!lease.pinUntilRelease()) throw Error('Advertisement surface was revoked');
           snapshot = hooks.capture?.();
           started = true;
           const paused = hooks.pause?.();
@@ -138,6 +165,7 @@ export function createAdvertisementService({ config: initialConfig, provider, ho
         try { hooks.restore?.(snapshot); } catch { result = { status: "error", reason: "restore_failed" }; }
       }
       busy = false;
+      lease.release();
       notify({ type: "state", busy: false, placementId });
     }
     // Ignore any reward/verified fields supplied by a browser provider.
@@ -182,47 +210,24 @@ export function createMockAdProvider({ environment, outcomes = ["viewed", "no-fi
 
 /**
  * Official H5 adapter. Creating it does not load Google's script or request ads.
- * TEST always adds data-adbreak-test="on". LIVE additionally requires explicit
- * provider approval and is only usable for non-rewarded placements in this release.
+ * Only reviewed LIVE non-rewarded placements use this adapter. TEST is always
+ * the local Mock provider and never loads a Google SDK.
  */
 export function createGoogleH5Provider({
-  environment = "production", mode = "OFF", publisherId = "", approved = false,
+  environment = "production", mode = "OFF", publisherId = "", approved = false, privacyReady = false,
+  origin = globalThis.location?.origin, approvedOrigins = [],
   document: doc = globalThis.document, window: browser = globalThis.window,
   loadTimeoutMs = 10000, placementTimeoutMs = 120000,
 } = {}) {
-  if (!["TEST", "LIVE"].includes(mode)) throw Error("An explicit TEST or LIVE mode is required");
-  if (mode === "TEST" && !TEST_ENVIRONMENTS.has(environment)) throw Error("Google test ads require staging or development");
+  if (mode !== 'LIVE') throw Error('Google H5 requires reviewed LIVE configuration; use Mock for tests');
   if (!PUBLISHER_ID.test(publisherId)) throw Error("A valid AdSense publisher ID is required");
-  if (mode === "LIVE" && approved !== true) throw Error("Live H5 ads require provider approval");
-  let loading;
-  async function load() {
-    if (!doc?.head || !browser) throw Error("Advertisements require a browser");
-    if (loading) return loading;
-    loading = new Promise((resolve, reject) => {
-      // Never reuse an unknown/test/live global script with another mode.
-      if (doc.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) {
-        reject(Error("An advertisement provider is already loaded"));
-        return;
-      }
-      const script = doc.createElement("script");
-      script.async = true;
-      script.crossOrigin = "anonymous";
-      script.dataset.zvtAdProvider = "google-h5";
-      if (mode === "TEST") script.dataset.adbreakTest = "on";
-      script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(publisherId);
-      const timer = setTimeout(() => { script.remove(); reject(Error("Advertisement script timed out")); }, loadTimeoutMs);
-      script.onload = () => { clearTimeout(timer); resolve(); };
-      script.onerror = () => { clearTimeout(timer); script.remove(); reject(Error("Advertisement script unavailable")); };
-      browser.adsbygoogle = browser.adsbygoogle || [];
-      doc.head.appendChild(script);
-    });
-    try { await loading; } catch (error) { loading = null; throw error; }
-  }
+  if (approved !== true || privacyReady !== true || !approvedOrigins.includes(origin)) throw Error('Live H5 requires provider, website and privacy approval');
   return Object.freeze({
     name: "google-h5", environment, mode, supportsVerifiedRewards: false,
     async show({ placementId, type, onStart, canShow, optIn }) {
-      if (optIn !== true || canShow?.() === false || (mode === "LIVE" && type === "reward")) return { status: "unavailable" };
-      await load();
+      if (optIn !== true || canShow?.() === false || !['next', 'browse'].includes(type) || browser?.navigator?.onLine === false) return { status: "unavailable" };
+      await loadGoogleAdSdk({ document: doc, window: browser, environment, mode, publisherId, approved, privacyReady,
+        origin, approvedOrigins, canLoad: () => canShow?.() === true, loadTimeoutMs });
       if (canShow?.() === false) return { status: "unavailable" };
       return new Promise(resolve => {
         let settled = false, viewed = false;

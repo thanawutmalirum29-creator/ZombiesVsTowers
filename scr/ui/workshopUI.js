@@ -16,6 +16,7 @@ import { towerName, targetLabel, towerPowerStat } from "./towerLabels.js";
 import { specialRangeLabel, specialDescription } from "../data/specialTowers.js";
 import { animateTowerPreview } from "./towerPreview.js";
 import { showToast } from "./toast.js";
+import { mountBannerPlacement } from "./bannerAdsUI.js";
 
 function availableSheets(type) { return playerData.blueprints?.[type] || 0; }
 function canCraft(type) {
@@ -116,4 +117,5 @@ export function openWorkshop() {
     if (btn.dataset.craft) craft(btn.dataset.craft, btn, () => { render(); dialog.body.querySelector(`[data-inspect="${btn.dataset.craft}"]`)?.focus({preventScroll:true}); });
   };
   render();
+  void mountBannerPlacement(dialog.body, "banner_workshop");
 }
