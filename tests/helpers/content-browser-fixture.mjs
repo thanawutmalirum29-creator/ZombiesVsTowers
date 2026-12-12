@@ -10,7 +10,8 @@ export async function browserFixture(t, { browserName = process.env.CONTENT_BROW
   if (!['chromium', 'webkit'].includes(browserName)) throw new Error('Unsupported content test browser: ' + browserName);
   const identity = testIdentity(), source = new Map(), requests = [];
   for (const path of [...BOOTSTRAP_PATHS.filter(path => path !== '/index.html'), '/sw.js']) {
-    let text = await readFile(new URL('../..' + path, import.meta.url), 'utf8');
+    const binary = path.endsWith('.webp');
+    let text = await readFile(new URL('../..' + path, import.meta.url), binary ? null : 'utf8');
     if (path.endsWith('/trust.js')) for (const name of ['x', 'y', 'kid']) text = text.replaceAll(CONTENT_PUBLIC_JWK[name], identity.publicJwk[name]);
     source.set(path, text);
   }
@@ -21,8 +22,8 @@ export async function browserFixture(t, { browserName = process.env.CONTENT_BROW
     <body><div id="appShell" data-content-await inert><button id="deployBtn" disabled>Play</button><button id="contentAlphaEntry">Online Alpha</button></div>
     ${gate}<script type="module" src="/assets/content-loader/bootstrap.js"></script></body></html>`);
   let fixture, online = true, badPath = null, interruptPath = null, interrupted = false;
-  async function setContent(sequence, { failBoot = false, large = false } = {}) {
-    const main = `export async function init() { ${failBoot ? 'throw new Error("Synthetic signed runtime failure");' : `document.documentElement.dataset.gameReady = '${sequence}'; document.getElementById('deployBtn').disabled = false; document.getElementById('appShell').inert = false;`} }`
+  async function setContent(sequence, { failBoot = false, large = false, waitForInit = false } = {}) {
+    const main = `export async function init() { ${waitForInit ? "await window.fixtureInit;" : ""} ${failBoot ? 'throw new Error("Synthetic signed runtime failure");' : `document.documentElement.dataset.gameReady = '${sequence}'; document.getElementById('deployBtn').disabled = false; document.getElementById('appShell').inert = false;`} }`
       + (large ? '/*' + 'x'.repeat(650000) + '*/' : '');
     // Reproduce the real game's later-loaded base dialog rule. The trusted gate
     // must remain visible after game styles arrive, including on reconnect.
@@ -45,7 +46,7 @@ export async function browserFixture(t, { browserName = process.env.CONTENT_BROW
     body = Buffer.from(body);
     if (badPath === path) body = Buffer.alloc(body.length, 120);
     const total = body.length, etag = '"' + path + '-' + total + '"';
-    const headers = { 'Content-Type': path.endsWith('.html') ? 'text/html' : path.endsWith('.css') ? 'text/css' : path.endsWith('.json') ? 'application/json' : 'text/javascript',
+    const headers = { 'Content-Type': path.endsWith('.html') ? 'text/html' : path.endsWith('.css') ? 'text/css' : path.endsWith('.json') ? 'application/json' : path.endsWith('.webp') ? 'image/webp' : 'text/javascript',
       'Cache-Control': 'public, max-age=0, must-revalidate', 'Accept-Ranges': 'bytes', ETag: etag, 'Content-Length': total };
     if (interruptPath === path && !interrupted) {
       interrupted = true; res.writeHead(200, headers); res.write(body.subarray(0, 550000));
