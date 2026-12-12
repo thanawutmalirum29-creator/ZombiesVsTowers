@@ -1,5 +1,6 @@
 import { online, isOnlineMode, currentOnlinePlayer, exportLegacyData, PLAY_MODE_KEY, localRuntimeAllowed } from "../services/onlineTransport.js";
-import { confirmGameAction } from "./dialogs.js";
+import { confirmGameAction, dialogHeader } from "./dialogs.js";
+import { icon } from "./gameIcons.js";
 import { signInWithGoogle, loadIdentityScript, waitForProvider } from "./googleLogin.js";
 
 let activePanel;
@@ -28,22 +29,18 @@ function styles() {
   document.head.append(link);
 }
 
-function panel(title, layout) {
+function panel(body, overlayClass) {
   styles();
   activePanel?.close();
-  const overlay = node("div", undefined, layout ? "overlay account-overlay account-entry" : "overlay account-overlay");
+  const overlay = node("div", undefined, "overlay account-overlay " + overlayClass);
   overlay.id = "accountPage";
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-labelledby", "accountTitle");
   overlay.style.display = "grid";
-  const body = layout || node("section", undefined, "panel account-panel");
-  const heading = body.querySelector("h2") || node("h2");
-  heading.textContent = title;
-  heading.id = "accountTitle";
-  const status = body.querySelector(".account-status") || node("div", "", "account-status");
+  body.querySelector("h2").id = "accountTitle";
+  const status = body.querySelector(".account-status");
   status.setAttribute("role", "status");
-  if (!layout) body.append(heading, status);
   overlay.append(body);
   const previous = document.activeElement;
   const cleanups = [];
@@ -84,7 +81,7 @@ function panel(title, layout) {
       status.append(label, value, copy);
     }
   }
-  activePanel = { overlay, body, status, close, error, onClose: callback => closed ? callback() : cleanups.push(callback) };
+  activePanel = { overlay, status, close, error, onClose: callback => closed ? callback() : cleanups.push(callback) };
   return activePanel;
 }
 
@@ -155,7 +152,7 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
       </div>
       <div class="login-options">
         <span class="login-emblem" aria-hidden="true"><i class="ico i-shield"></i></span>
-        <h2></h2>
+        <h2>เข้าสู่เกม</h2>
         <p class="login-intro">เข้าสู่บัญชีเพื่อเล่นออนไลน์ ความคืบหน้าจะบันทึกบนเซิร์ฟเวอร์ เซฟเดิมยังเก็บไว้และส่งออกได้</p>
         <button class="login-github account-github" type="button" aria-describedby="loginAvailability" hidden>เข้าสู่ระบบด้วย GitHub</button>
         <div class="login-divider" hidden>หรือ</div>
@@ -167,7 +164,7 @@ function welcome({ startup = false, problem, signal: startupSignal } = {}) {
       </div>
     </div>
     <footer class="login-footer"><a href="/privacy.html" target="_blank" rel="noopener">ความเป็นส่วนตัว</a><a href="/terms.html" target="_blank" rel="noopener">เงื่อนไขการใช้งาน</a></footer>`;
-  const view = panel("เข้าสู่เกม", shell), controller = new AbortController();
+  const view = panel(shell, "account-entry"), controller = new AbortController();
   const { signal } = controller;
   const google = shell.querySelector(".login-google"), github = shell.querySelector(".login-github");
   const provider = shell.querySelector(".login-provider"), availability = shell.querySelector(".login-availability"), reconnect = shell.querySelector(".login-reconnect");
@@ -333,53 +330,129 @@ export function attachAccountControl() {
 export function openAccountPage(event) {
   if (document.getElementById("accountPage")) return;
   event?.currentTarget?.focus({ preventScroll: true });
-  if (!isOnlineMode() || !currentOnlinePlayer()) { void welcome(); return; }
-  const view = panel("บัญชีออนไลน์");
+  const player = currentOnlinePlayer();
+  if (!isOnlineMode() || !player) { void welcome(); return; }
+  const shell = node("section", undefined, "account-panel");
+  shell.innerHTML = `
+    ${dialogHeader("บัญชีออนไลน์", "closeAccountBtn")}
+    <div class="account-status"></div>
+    <div class="account-scroll">
+      <div class="account-columns">
+        <section class="account-overview" aria-labelledby="accountPlayerName">
+          <div class="account-card">
+            <div class="account-portrait corner-frame">
+              <span class="account-caption">ชื่อผู้เล่น</span>
+              <h3 id="accountPlayerName"></h3>
+              <p class="account-provider" hidden></p>
+            </div>
+            <div class="account-id">
+              <span class="account-caption" lang="en">Player ID</span>
+              <code class="account-player-id" dir="ltr"></code>
+              <button type="button" data-account-action="copy" aria-label="คัดลอก Player ID" title="คัดลอก Player ID"><span class="account-copy-icon" aria-hidden="true"></span></button>
+            </div>
+          </div>
+          <div class="account-access">
+            <h3>${icon("shield")}สิทธิ์บัญชี</h3>
+            <p id="accountBattleAccess">กำลังตรวจสิทธิ์การต่อสู้ออนไลน์…</p>
+            <p>ยังไม่เปิดให้เชื่อมผู้ให้บริการเพิ่มหรือรวมบัญชี</p>
+          </div>
+        </section>
+        <div class="account-controls">
+          <section aria-labelledby="accountDataTitle">
+            <h3 id="accountDataTitle">เซฟและข้อมูล</h3>
+            <div class="account-data-actions">
+              <button type="button" data-account-action="recover"><span class="account-action-icon">${icon("timer")}</span>กู้คืนรายการที่รอยืนยัน</button>
+              <button type="button" data-account-action="export"><span class="account-action-icon" aria-hidden="true"><span class="login-download">↓</span></span>ดาวน์โหลดข้อมูลบัญชี</button>
+              <button type="button" data-account-action="export-legacy" aria-describedby="accountSaveNote"><span class="account-action-icon">${icon("home")}</span>ส่งออกเซฟเดิม</button>
+            </div>
+            <p id="accountSaveNote">ความคืบหน้าและทรัพยากรในเครื่องเก็บแยกจากบัญชีออนไลน์</p>
+          </section>
+          <section aria-labelledby="accountSessionTitle">
+            <h3 id="accountSessionTitle">การเข้าสู่ระบบ</h3>
+            <div class="account-session-actions">
+              <button type="button" data-account-action="logout">ออกจากระบบ</button>
+              <button type="button" data-account-action="logout-all">ออกจากระบบทุกอุปกรณ์</button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer class="account-delete">
+        <p id="accountDeleteNote">การลบบัญชีจะลบความคืบหน้าออนไลน์อย่างถาวร</p>
+        <button type="button" data-account-action="delete" aria-describedby="accountDeleteNote">ลบข้อมูลบัญชี</button>
+      </footer>
+    </div>`;
+  const view = panel(shell, "account-manage");
+  const close = shell.querySelector("#closeAccountBtn");
+  close.onclick = view.close;
+  queueMicrotask(() => { if (view.overlay.isConnected && !view.overlay.inert) close.focus({ preventScroll: true }); });
+
+  const playerName = shell.querySelector("#accountPlayerName");
+  const provider = shell.querySelector(".account-provider");
+  const playerId = shell.querySelector(".account-player-id");
+  function showPlayer({ name, id, providers }) {
+    playerName.textContent = name;
+    playerId.textContent = id;
+    const names = (providers ?? []).map(value => value === "github" ? "GitHub" : value === "google" ? "Google" : value);
+    provider.hidden = !names.length;
+    provider.textContent = names.length ? "เข้าสู่ระบบด้วย " + names.join(", ") : "";
+  }
+  showPlayer(player);
+  const battleNote = shell.querySelector("#accountBattleAccess");
   const sessionCheck = new AbortController();
   view.onClose(() => sessionCheck.abort());
-  const player = currentOnlinePlayer();
-  const playerName = node("p", player.name);
-  view.body.append(playerName);
-  view.body.append(node("p", "Player ID"), node("code", player.id, "account-player-id"));
-  view.body.append(node("p", "เซฟในเครื่องยังอยู่เดิม และไม่มีการนำทรัพยากรจากเซฟเดิมเข้าสู่บัญชีนี้", "account-note"));
-  if (player.providers?.length) view.body.append(node("p", "บัญชีที่ใช้เข้าสู่ระบบ: " + player.providers.map(value => value === "github" ? "GitHub" : "Google").join(", "), "account-note"));
-  view.body.append(node("p", "รุ่นนี้ยังไม่เปิดเชื่อมผู้ให้บริการเพิ่มหรือรวมบัญชี", "account-note"));
-  const battleNote = node("p", "กำลังตรวจสิทธิ์การต่อสู้ออนไลน์…", "account-note");
-  battleNote.id = "accountBattleAccess";
-  view.body.append(battleNote);
   void online.readSession({ signal: sessionCheck.signal }).then(session => {
     if (!view.overlay.isConnected) return;
     if (!session.authenticated) { view.close(); void welcome({ problem: Object.assign(Error("หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่บัญชีเดิมอีกครั้ง"), { status: 401 }) }); }
     else {
-      playerName.textContent = session.player.name;
+      showPlayer(session.player);
       const access = session.battleAccess;
       battleNote.textContent = online.config?.environment === "staging" && access?.scope === "staging-canary-v1" && access.canStart === true
         ? "บัญชีนี้ได้รับสิทธิ์ทดสอบแคมเปญ Staging ชั่วคราว รางวัลบันทึกจริงเฉพาะบัญชี Staging ไม่มีอันดับและไม่มีการย้ายทรัพยากรไป Production การต่อสู้สำหรับผู้เล่นทั่วไปยังปิดอยู่"
         : online.config?.features?.battles ? "การต่อสู้ออนไลน์เปิดตามสิทธิ์บัญชี" : "การต่อสู้ออนไลน์และอันดับสำหรับผู้เล่นทั่วไปยังไม่เปิด";
     }
-  }).catch(problem => { if (view.overlay.isConnected) view.error(problem); });
-  const action = (label, handler) => button(label, async event => {
-    const control = event.currentTarget;
-    control.disabled = true;
-    try { await handler(); }
-    catch (error) { view.error(error); }
-    finally { control.disabled = false; }
-  }, "btn-secondary");
-  view.body.append(action("กู้คืนรายการที่รอยืนยัน", async () => {
+  }).catch(problem => {
+    if (!view.overlay.isConnected) return;
+    battleNote.textContent = "ยังตรวจสอบสิทธิ์การต่อสู้ไม่ได้";
+    view.error(problem);
+  });
+
+  function bindAction(name, handler, confirmation) {
+    const control = shell.querySelector(`[data-account-action="${name}"]`);
+    control.onclick = async () => {
+      if (confirmation) {
+        control.focus({ preventScroll: true });
+        if (!await confirmGameAction(confirmation)) return;
+      }
+      if (!view.overlay.isConnected) return;
+      control.disabled = true;
+      try { await handler(); }
+      catch (error) { view.error(error); }
+      finally { control.disabled = false; }
+    };
+  }
+  bindAction("copy", async () => {
+    try { await navigator.clipboard.writeText(playerId.textContent); }
+    catch { throw Error("คัดลอก Player ID ไม่สำเร็จ กรุณาตรวจสอบสิทธิ์คลิปบอร์ดของเบราว์เซอร์"); }
+    view.status.textContent = "คัดลอก Player ID แล้ว";
+  });
+  bindAction("recover", async () => {
     await online.recoverPending();
     await online.invoke("getState");
     view.status.textContent = "อัปเดตสถานะบัญชีล่าสุดแล้ว";
-  }));
-  view.body.append(action("ดาวน์โหลดข้อมูลบัญชี", async () => downloadJson(await online.exportAccount(), "ZombiesVsTowers-account.json")));
-  view.body.append(action("ส่งออกเซฟเดิม", async () => downloadLegacySave()));
-  view.body.append(action("ออกจากระบบ", async () => { await online.logout(); location.reload(); }));
-  view.body.append(action("ออกจากระบบทุกอุปกรณ์", async () => {
-    if (!await confirmGameAction({ title: "ออกจากระบบทุกอุปกรณ์?", description: "ทุกอุปกรณ์ต้องเข้าสู่ผู้ให้บริการและบัญชีเดิมใหม่ก่อนเล่นต่อ", confirmLabel: "ออกจากระบบทุกอุปกรณ์" })) return;
+  });
+  bindAction("export", async () => {
+    downloadJson(await online.exportAccount(), "ZombiesVsTowers-account.json");
+    view.status.textContent = "เตรียมไฟล์ข้อมูลบัญชีแล้ว";
+  });
+  bindAction("export-legacy", () => {
+    downloadLegacySave();
+    view.status.textContent = "เตรียมไฟล์เซฟเดิมแล้ว";
+  });
+  bindAction("logout", async () => { await online.logout(); location.reload(); });
+  bindAction("logout-all", async () => {
     await online.logout(true); location.reload();
-  }));
-  view.body.append(action("ลบข้อมูลบัญชี", async () => {
-    if (!await confirmGameAction({ title: "ลบข้อมูลบัญชีนี้?", description: "ข้อมูลบัญชีออนไลน์และความคืบหน้าจะถูกลบ กรุณาดาวน์โหลดข้อมูลก่อน เซฟในเครื่องไม่ถูกลบ", confirmLabel: "ยืนยันลบบัญชี" })) return;
+  }, { title: "ออกจากระบบทุกอุปกรณ์?", description: "ทุกอุปกรณ์ต้องเข้าสู่ผู้ให้บริการและบัญชีเดิมใหม่ก่อนเล่นต่อ", confirmLabel: "ออกจากระบบทุกอุปกรณ์" });
+  bindAction("delete", async () => {
     await online.deleteAccount(); location.reload();
-  }));
-  view.body.append(button("ปิด", view.close, "account-text-button"));
+  }, { title: "ลบข้อมูลบัญชีนี้?", description: "ข้อมูลบัญชีออนไลน์และความคืบหน้าจะถูกลบ กรุณาดาวน์โหลดข้อมูลก่อน เซฟในเครื่องไม่ถูกลบ", confirmLabel: "ยืนยันลบบัญชี" });
 }
