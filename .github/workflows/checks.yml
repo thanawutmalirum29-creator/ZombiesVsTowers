@@ -68,7 +68,7 @@ jobs:
         if: (matrix.project == 'desktop' || matrix.project == 'ipad') && matrix.shard == 1
         env:
           CONTENT_BROWSER: ${{ matrix.browser }}
-        run: node --test tests/content-browser.test.js
+        run: node --test tests/content-browser.test.js tests/idb-recovery-browser.test.js
       - name: Verify exact battle math in ${{ matrix.browser }} and workerd
         if: (matrix.project == 'desktop' || matrix.project == 'ipad') && matrix.shard == 1
         env:

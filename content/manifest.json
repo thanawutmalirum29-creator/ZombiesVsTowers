@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-7",
-    "sequence": 7,
+    "version": "online-alpha-content-8",
+    "sequence": 8,
     "appBuildMin": 1,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-2",
-    "createdAt": "2026-12-12T03:43:39Z",
+    "createdAt": "2026-12-12T04:06:29Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 972255,
-        "sha256": "3416096feddfa55ae6657842574baf4f67b8d44deb7b417b6824b2a06577f03f",
+        "bytes": 976781,
+        "sha256": "8c6937ee93f24d0379c56172ef639ba2b20fa73014ea270312e9b14f5900207d",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -415,8 +415,8 @@
           },
           {
             "url": "/scr/services/onlineTransport.js",
-            "bytes": 23592,
-            "sha256": "7c58c60e70cd9f7a5f20f53ba16b289b73370c275d50a4740e24b51c61d7ba33",
+            "bytes": 24557,
+            "sha256": "17c0785375a66b6e8155a81180a4f942122dd261d39791d25fbe5d544b032283",
             "mime": "text/javascript"
           },
           {
@@ -595,8 +595,8 @@
           },
           {
             "url": "/scr/ui/accountUI.js",
-            "bytes": 26159,
-            "sha256": "228a6b436650fe88923c21c6b18e571d0dbb6a6f619bfa8d28b90be0bd275eb6",
+            "bytes": 29720,
+            "sha256": "e512f7ab79237a3782b51883caa9c1d109b42cac0ff700d30e4c564b34999387",
             "mime": "text/javascript"
           },
           {
@@ -801,13 +801,13 @@
       },
       {
         "id": "styles",
-        "bytes": 226967,
-        "sha256": "32707152226464e81bd590419a20ec8bf06fa6e66df18868e8a11f479e0bf295",
+        "bytes": 232100,
+        "sha256": "70cfe3f3e8ac699d289526dbcad5a0ff55d17e984e90cc5764ccef019d81e23b",
         "files": [
           {
             "url": "/assets/account.css",
-            "bytes": 8930,
-            "sha256": "eea94839b1a6e69b237807983770232d2de2627ba012a617a78ac926f46c5b7b",
+            "bytes": 14063,
+            "sha256": "e0595f84975f911dd2575d10d8adacd18000ea88a8cca38ee2b7c812cc9b5764",
             "mime": "text/css"
           },
           {
@@ -2428,6 +2428,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "mPatACERIiB9f7WK_tcUCK3pZQOXmLufjN3x0LACNk0zHMe9rJRSY2HMIZjgHREvDX4UmzeCzKDSRKNrVT8QwA"
+    "value": "NtzR1ju_QDvLkBKb-ChPJuELDVn2HfpKaSEpqsYkF5uVsicHROXgwwLHB8eumXpW0jtm53JYfHdTLFgtxEjOQg"
   }
 }

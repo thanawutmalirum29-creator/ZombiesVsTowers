@@ -1,4 +1,4 @@
-// Bootstrap protocol build 2: refresh the online-only cached shell.
+// Bootstrap protocol build 3: reopen closed browser storage connections.
 import { ContentStore } from "/assets/content-loader/store.js";
 import { isNeverCacheRequest, isPublicContentPath, sha256, verifyEnvelope, ContentError } from "/assets/content-loader/core.js";
 import { BOOTSTRAP_PATHS } from "/assets/content-loader/trust.js";

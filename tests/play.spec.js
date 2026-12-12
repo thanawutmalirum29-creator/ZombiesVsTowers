@@ -659,23 +659,24 @@ test("wave rewards and the anti-air preparation fit the responsive battlefield",
   expect(await page.evaluate(() => window.briefings)).toEqual([[10, null], [11, null], [12, null], [12, null]]);
 });
 
-test("a boss reward can be claimed, equipped, crafted and repurposed on a reloaded board", async ({ page }) => {
-  // Claim, craft, equip, reposition and reload must remain one persistence journey.
-  // The last combat-lock assertions need time to finish on slower WebKit CI.
-  test.slow();
-  await page.evaluate(() => {
+async function seedBossModulePlayer(page, { stock = {}, offers = [
+  { wave: 10, choices: ["payload", "repair", "optics"] },
+  { wave: 20, choices: ["loader", "plating", "hunter"] },
+] } = {}) {
+  await page.evaluate(({ stock, offers }) => {
     localStorage.setItem("tvz_mechanic_tip_armor", "1");
     localStorage.setItem("tvz_mechanic_tip_air", "1");
     localStorage.setItem("tvz_local_player", JSON.stringify({
       balance_version: 1, wave: 21, best_wave: 21,
       placed_towers: [{ type: "normal", slotIndex: 0, level: 1 }, { type: "healer", slotIndex: 2, level: 1 }],
-      modules: { stock: {}, parts: 10, offers: [
-        { wave: 10, choices: ["payload", "repair", "optics"] },
-        { wave: 20, choices: ["loader", "plating", "hunter"] },
-      ] },
+      modules: { stock, parts: 10, offers },
     }));
-  });
+  }, { stock, offers });
   await page.reload();
+}
+
+test("module workshop artwork, responsive grids and canceled rewards remain usable", async ({ page }) => {
+  await seedBossModulePlayer(page);
   await page.locator('[data-action="modules"]').click();
   const workshop = page.getByRole("dialog", { name: "คลังโมดูล" });
   const portraits = workshop.locator(".module-card > .module-art");
@@ -726,6 +727,18 @@ test("a boss reward can be claimed, equipped, crafted and repurposed on a reload
   await chooser.locator('[data-claim="payload"]').click();
   await page.keyboard.press("Escape");
   await expect(chest).toHaveText("2");
+});
+
+test("a boss reward can be claimed, equipped, crafted and repurposed on a reloaded board", async ({ page }) => {
+  // Keep the earned reward's complete persistence journey together. Workshop
+  // presentation and combat locks have separate tests with their own fixtures.
+  test.slow();
+  await seedBossModulePlayer(page);
+  await page.locator('[data-action="modules"]').click();
+  const workshop = page.getByRole("dialog", { name: "คลังโมดูล" });
+  const chest = workshop.locator("[data-boss-chest]");
+  const chooser = page.getByRole("dialog", { name: "กล่องโมดูลบอส" });
+  await expect(chest).toHaveText("2");
   await chest.click();
   await chooser.locator('[data-claim="payload"]').click();
   await chooser.locator(".choice-confirm").click();
@@ -750,13 +763,7 @@ test("a boss reward can be claimed, equipped, crafted and repurposed on a reload
   const payload = loadout.locator('[data-equip="payload"]');
   await payload.click();
   await expect(payload).toHaveAttribute("aria-pressed", "true");
-  await loadout.locator('[data-remove="attack"]').click();
-  await expect(payload).toHaveAttribute("aria-pressed", "false");
-  await payload.click();
   await loadout.locator('[data-equip="plating"]').click();
-  await loadout.locator("[data-module-workshop]").click();
-  await expect(workshop.locator("[data-boss-chest]")).toBeHidden();
-  await workshop.getByRole("button", { name: "ปิด", exact: true }).click();
   await loadout.getByRole("button", { name: "ปิด", exact: true }).click();
   await expect(equip).toContainText("2/2");
   await page.locator('[data-mode="bossFirst"]').click();
@@ -806,12 +813,35 @@ test("a boss reward can be claimed, equipped, crafted and repurposed on a reload
   await equip.click();
   await expect(payload).toHaveAttribute("aria-pressed", "true");
   await expect(loadout.locator('[data-equip="plating"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("equipped modules can be repurposed in preparation and stay locked during combat", async ({ page }) => {
+  test.slow();
+  await seedBossModulePlayer(page, { stock: { payload: 2, plating: 1 }, offers: [] });
+  await page.locator("#deployBtn").click();
+  await selectSlot(page, 0);
+  const equip = page.locator("[data-loadout]");
+  const loadout = page.locator("#towerLoadout");
+  const payload = loadout.locator('[data-equip="payload"]');
+  await equip.click();
+  await expect(page.locator("select")).toHaveCount(0);
+  await payload.click();
+  await expect(payload).toHaveAttribute("aria-pressed", "true");
+  await loadout.locator('[data-remove="attack"]').click();
+  await expect(payload).toHaveAttribute("aria-pressed", "false");
+  await payload.click();
+  await loadout.locator('[data-equip="plating"]').click();
+  await loadout.locator("[data-module-workshop]").click();
+  const workshop = page.getByRole("dialog", { name: "คลังโมดูล" });
+  await expect(workshop.locator("[data-boss-chest]")).toBeHidden();
+  await workshop.getByRole("button", { name: "ปิด", exact: true }).click();
   await loadout.getByRole("button", { name: "ปิด", exact: true }).click();
+  await expect(equip).toContainText("2/2");
   await page.locator("#popupCloseBtn").click();
   await page.locator("#startWaveBtn").click();
-  await selectSlot(page, 2);
+  await selectSlot(page, 0);
   await expect(page.locator("#popupSellBtn")).toBeDisabled();
-  await expect(move).toHaveCount(0);
+  await expect(page.locator('[data-formation="move"]')).toHaveCount(0);
   await equip.click();
   await expect(payload).toBeDisabled();
   await expect(loadout.locator("[data-remove]")).toHaveCount(0);

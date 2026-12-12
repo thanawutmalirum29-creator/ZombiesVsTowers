@@ -52,24 +52,48 @@ const browserStorage = {
 // Read the durable command journal through IndexedDB transactions instead.
 function browserJournal() {
   let database;
-  const open = () => database ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open("tvz-online-journal", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("pending");
-    request.onsuccess = () => {
-      const db = request.result;
-      db.onversionchange = () => { db.close(); database = null; };
-      resolve(db);
-    };
-    request.onerror = () => { database = null; reject(request.error); };
-  });
+  const open = () => {
+    if (database) return database;
+    const opening = new Promise((resolve, reject) => {
+      const request = indexedDB.open("tvz-online-journal", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("pending");
+      request.onsuccess = () => {
+        const db = request.result;
+        const forget = () => { if (database === opening) database = null; };
+        db.onclose = forget;
+        db.onversionchange = () => { forget(); db.close(); };
+        resolve(db);
+      };
+      request.onerror = () => reject(request.error);
+    });
+    database = opening;
+    opening.catch(() => { if (database === opening) database = null; });
+    return opening;
+  };
   const run = async (mode, operation) => {
-    const db = await open();
+    let tx;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const opening = open(), db = await opening;
+      try { tx = db.transaction("pending", mode); break; }
+      catch (error) {
+        if (error?.name !== "InvalidStateError") throw error;
+        if (database === opening) database = null;
+        try { db.close(); } catch { /* The stale handle may already be closed. */ }
+        // No transaction or operation exists yet. Reopen once; never repeat
+        // a write whose transaction started, aborted or has an unknown result.
+        if (attempt) throw error;
+      }
+    }
     return new Promise((resolve, reject) => {
-      const tx = db.transaction("pending", mode);
-      const request = operation(tx.objectStore("pending"));
+      let request, failure;
       tx.oncomplete = () => resolve(request.result ?? null);
-      tx.onabort = () => reject(tx.error || Error("บันทึกรายการที่รอยืนยันไม่สำเร็จ"));
-      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(failure || tx.error || Error("บันทึกรายการที่รอยืนยันไม่สำเร็จ"));
+      tx.onerror = event => { failure ||= event.target?.error || tx.error; };
+      try { request = operation(tx.objectStore("pending")); }
+      catch (error) {
+        failure = error;
+        try { tx.abort(); } catch { reject(failure); }
+      }
     });
   };
   return { getItem: key => run("readonly", store => store.get(key)),

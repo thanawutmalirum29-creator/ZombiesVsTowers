@@ -11,25 +11,45 @@ export class ContentStore {
     this.indexedDB = indexedDB; this.caches = caches; this.origin = origin; this.storage = storage;
     this.database = null;
   }
-  async open() {
-    if (!this.database) this.database = new Promise((resolve, reject) => {
+  open() {
+    if (this.database) return this.database;
+    const opening = new Promise((resolve, reject) => {
+      let failed = false;
+      const fail = error => { failed = true; reject(error); };
       const request = this.indexedDB.open(DATABASE_NAME, 1);
       request.onupgradeneeded = () => {
         for (const name of ["meta", "versions", "partials", "clients"]) request.result.createObjectStore(name);
       };
       request.onsuccess = () => {
-        request.result.onversionchange = () => { request.result.close(); this.database = null; };
-        resolve(request.result);
+        const db = request.result;
+        if (failed) { db.close(); return; }
+        const forget = () => { if (this.database === opening) this.database = null; };
+        db.onclose = forget;
+        db.onversionchange = () => { forget(); db.close(); };
+        resolve(db);
       };
-      request.onerror = () => { this.database = null; reject(storageFailure(request.error)); };
-      request.onblocked = () => reject(new ContentError("STORAGE_BLOCKED", "ปิดแท็บเกมอื่นแล้วลองอีกครั้ง"));
+      request.onerror = () => fail(storageFailure(request.error));
+      request.onblocked = () => fail(new ContentError("STORAGE_BLOCKED", "ปิดแท็บเกมอื่นแล้วลองอีกครั้ง"));
     });
-    return this.database;
+    this.database = opening;
+    opening.catch(() => { if (this.database === opening) this.database = null; });
+    return opening;
   }
   async transaction(stores, mode, callback) {
-    const db = await this.open();
+    let tx;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const opening = this.open(), db = await opening;
+      try { tx = db.transaction(stores, mode); break; }
+      catch (error) {
+        if (error?.name !== "InvalidStateError") throw error;
+        if (this.database === opening) this.database = null;
+        try { db.close(); } catch { /* The stale handle may already be closed. */ }
+        // Safe only before callback/transaction creation. Errors after this
+        // boundary keep their original result and never retry a write.
+        if (attempt) throw error;
+      }
+    }
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(stores, mode);
       let value, failure;
       tx.oncomplete = () => resolve(value);
       tx.onabort = () => reject(storageFailure(failure || tx.error));
