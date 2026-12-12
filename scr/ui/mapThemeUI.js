@@ -12,12 +12,30 @@ export function createMapThemePage() {
   overlay.className = "overlay";
   overlay.innerHTML = `
     <div class="panel menu-panel">
-      ${dialogHeader("เลือกธีมสนาม", "closeMapThemeBtn")}
-      <div id="mapThemeList"></div>
+      ${dialogHeader("ธีมแผนที่", "closeMapThemeBtn")}
+      <div id="mapThemeList" class="map-theme-grid" data-preview="cover"></div>
     </div>
   `;
   document.body.appendChild(overlay);
-  document.getElementById("closeMapThemeBtn").onclick = closeMapThemePage;
+  const close = document.getElementById("closeMapThemeBtn");
+  close.onclick = closeMapThemePage;
+  close.insertAdjacentHTML("beforebegin", `
+    <div class="map-preview" role="group" aria-label="ภาพตัวอย่าง">
+      <button type="button" data-preview="cover" aria-pressed="true">หน้าฐาน</button>
+      <button type="button" data-preview="field" aria-pressed="false">สนามรบ</button>
+    </div>
+  `);
+  const list = overlay.querySelector("#mapThemeList");
+  const previews = overlay.querySelectorAll(".map-preview button");
+  for (const button of previews) {
+    button.onclick = () => {
+      list.dataset.preview = button.dataset.preview;
+      for (const option of previews) option.setAttribute("aria-pressed", String(option === button));
+      for (const card of list.children) {
+        card.querySelector("img").src = getMapTheme(card.dataset.theme)[list.dataset.preview];
+      }
+    };
+  }
   overlay.addEventListener("click", e => { if (e.target === overlay) closeMapThemePage(); });
 }
 
@@ -34,7 +52,6 @@ export function closeMapThemePage() {
 export function renderMapThemeList() {
   const container = document.getElementById("mapThemeList");
   container.innerHTML = "";
-  container.className = "map-theme-grid";
 
   MAP_THEMES.forEach(theme => {
     const owned = playerData.mapTheme.owned.includes(theme);
@@ -47,7 +64,7 @@ export function renderMapThemeList() {
     btn.className = "map-theme-btn" + (equipped ? " equipped" : "") + (!owned ? " locked" : "");
     btn.setAttribute("aria-pressed", String(equipped));
     btn.innerHTML = `
-      <span class="map-theme-swatch"><img src="${map.cover}" alt="">${equipped ? icon("check") : owned ? "" : icon("lock")}</span>
+      <span class="map-theme-swatch"><img src="${map[container.dataset.preview]}" alt="">${equipped ? icon("check") : owned ? "" : icon("lock")}</span>
       <span class="map-theme-info">
         <span class="map-theme-name">${map.name}</span>
         <span class="map-theme-state">${equipped ? "ใช้อยู่" : !owned ? "ยังไม่ปลดล็อก" : "แตะเพื่อใช้"}</span>

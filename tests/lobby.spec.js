@@ -420,25 +420,47 @@ test("deploy waits for the decoded battlefield and reveals a painted first frame
 
 test("the selected map matches the picker, lobby artwork and playable field after switching and reloading", async ({ page }) => {
   test.slow();
+  await checkMapArtwork(page, [
+    ["lava", "-lava", "ฐานปล่องลาวา"], ["forest", "-forest", "ฐานป่าดิบชื้น"],
+    ["Songkran", "-songkran", "ท่าน้ำสงกรานต์"], ["default", "", "ฐานป่าสน"],
+  ]);
+});
+
+test("festival map previews match the equipped lobby and battlefield after switching and reloading", async ({ page }) => {
+  test.slow();
+  await checkMapArtwork(page, [
+    ["loy-krathong", "-loy-krathong", "ท่าน้ำลอยกระทง"], ["lunar-new-year", "-lunar-new-year", "ย่านโคมตรุษจีน"],
+    ["halloween", "-halloween", "คืนฮาโลวีน"], ["christmas", "-christmas", "หมู่บ้านคริสต์มาส"],
+  ]);
+});
+
+async function checkMapArtwork(page, themes) {
   await page.goto("/");
   const hero = page.locator("#baseHero");
   const location = page.locator("#mapLocation");
   await expect(location).toHaveText("ฐานป่าสน");
-  for (const [id, suffix, name] of [
-    ["lava", "-lava", "ฐานปล่องลาวา"], ["forest", "-forest", "ฐานป่าดิบชื้น"],
-    ["Songkran", "-songkran", "ท่าน้ำสงกรานต์"], ["default", "", "ฐานป่าสน"],
-  ]) {
+  for (const [id, suffix, name] of themes) {
     await page.locator(".base-footer [data-action=profile]").click();
     await page.locator("#openMapThemeBtn").click();
     const card = page.locator(`#mapThemeList [data-theme="${id}"]`);
     await expect(card.locator(".map-theme-name")).toHaveText(name);
     const cover = await card.locator("img").evaluate(async img => { await img.decode(); return img.src; });
     expect(cover.endsWith(`/outpost${suffix}.webp`)).toBe(true);
+    const previous = await location.textContent();
+    await page.locator('.map-preview [data-preview="field"]').click();
+    const preview = await card.locator("img").evaluate(async img => {
+      await img.decode();
+      return [new URL(img.src).pathname, img.naturalWidth, img.naturalHeight];
+    });
+    expect(preview).toEqual([`/assets/art/battlefield${suffix}.webp`, 400, 775]);
+    await expect(location).toHaveText(previous);
     await card.click();
     await expect(card).toHaveAttribute("aria-pressed", "true");
+    await expect(card.locator("img")).toHaveAttribute("src", new RegExp(`battlefield${suffix}\\.webp$`));
+    await page.locator('.map-preview [data-preview="cover"]').click();
     await page.locator("#closeMapThemeBtn").click();
     await page.locator("#closeProfileBtn").click();
-    if (id === "Songkran") await page.reload();
+    if (id === "Songkran" || id === "christmas") await page.reload();
     await expect(location).toBeVisible();
     await expect(location).toHaveText(name);
     await expect(hero).toHaveCSS("background-image", `url("${cover}")`);
@@ -464,7 +486,7 @@ test("the selected map matches the picker, lobby artwork and playable field afte
     expect(matches, name).toBe(true);
     await page.locator("#fieldReturn").click();
   }
-});
+}
 
 test("failed battlefield artwork still allows a playable fallback map", async ({ page }) => {
   await page.route("**/assets/art/battlefield.webp", route => route.abort());

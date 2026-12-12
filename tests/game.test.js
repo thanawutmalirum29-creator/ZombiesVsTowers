@@ -83,14 +83,19 @@ test("a new player can equip every catalog cosmetic before playing a wave", asyn
   assert.ok(playerData.skins.unlocked.normal.includes("obsidian"));
   for (const type of Object.keys(TOWER_TYPES)) assert.ok(playerData.skins.unlocked[type].includes("Songkran"), type);
   for (const type of Object.keys(ENEMY_BASE)) assert.ok(playerData.zombieSkin.owned[type].includes("Songkran"), type);
-  assert.deepEqual(playerData.mapTheme.owned, ["default", "Songkran", "lava", "forest"]);
+  assert.deepEqual(playerData.mapTheme.owned, [
+    "default", "Songkran", "lava", "forest", "loy-krathong", "lunar-new-year", "halloween", "christmas",
+  ]);
   for (const [type, skins] of Object.entries(playerData.skins.unlocked)) {
     for (const skin of skins) await api.equipTowerSkin(type, skin);
   }
   for (const [type, skins] of Object.entries(playerData.zombieSkin.owned)) {
     for (const skin of skins) await api.equipZombieSkin(type, skin);
   }
-  for (const theme of playerData.mapTheme.owned) await api.equipMapTheme(theme);
+  for (const theme of playerData.mapTheme.owned) {
+    const result = await api.equipMapTheme(theme);
+    assert.equal(result.state.playerData.mapTheme.equipped, theme);
+  }
 
   await assert.rejects(api.equipZombieSkin("air_lightning", "missing"));
   await assert.rejects(api.equipTowerSkin("rapid", "obsidian"));
@@ -98,7 +103,7 @@ test("a new player can equip every catalog cosmetic before playing a wave", asyn
   const reloaded = await api.getState();
   assert.equal(reloaded.playerData.skins.equipped.normal, "obsidian");
   assert.equal(reloaded.playerData.zombieSkin.equipped.ground_melee, "Songkran");
-  assert.equal(reloaded.playerData.mapTheme.equipped, "forest");
+  assert.equal(reloaded.playerData.mapTheme.equipped, "christmas");
   assert.equal(reloaded.money, money);
   assert.equal(reloaded.diamonds, diamonds);
 });
@@ -141,6 +146,7 @@ test("older saves get free cosmetics and keep their equipped choices", async () 
   assert.equal(changed.playerData.zombieSkin.equipped.air_melee, "Songkran");
   assert.ok(playerData.skins.unlocked.normal.includes("obsidian"));
   assert.ok(playerData.mapTheme.owned.includes("lava"));
+  assert.ok(playerData.mapTheme.owned.includes("loy-krathong"));
   assert.ok(playerData.zombieSkin.owned.ground_ranged.includes("Songkran"));
 });
 

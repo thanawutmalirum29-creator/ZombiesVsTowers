@@ -25,6 +25,10 @@ const catalog = {
   Songkran: theme("ท่าน้ำสงกรานต์", "-songkran", drawSongkranTheme, operationArt("-songkran")),
   lava: theme("ฐานปล่องลาวา", "-lava", drawLavaTheme),
   forest: theme("ฐานป่าดิบชื้น", "-forest", drawForestTheme),
+  "loy-krathong": theme("ท่าน้ำลอยกระทง", "-loy-krathong", drawDefaultTheme),
+  "lunar-new-year": theme("ย่านโคมตรุษจีน", "-lunar-new-year", drawDefaultTheme),
+  halloween: theme("คืนฮาโลวีน", "-halloween", drawDefaultTheme),
+  christmas: theme("หมู่บ้านคริสต์มาส", "-christmas", drawDefaultTheme),
 };
 
 export function getMapTheme(id = playerData.mapTheme?.equipped) {

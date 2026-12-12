@@ -208,6 +208,13 @@ test("signed-in play uses server state, keeps legacy bytes intact, and sends ver
   expect(commands).toHaveLength(1);
   expect(commands[0].command).toBe("renamePlayer");
   expect(commands[0].idempotencyKey.length).toBeGreaterThan(15);
+  await page.locator("#openMapThemeBtn").click();
+  const festival = page.locator('#mapThemeList [data-theme="loy-krathong"]');
+  await festival.click();
+  await expect(festival).toHaveAttribute("aria-pressed", "true");
+  expect(commands.at(-1)).toMatchObject({ command: "equipMapTheme", args: ["loy-krathong"] });
+  expect((await service.api.getState()).playerData.mapTheme.equipped).toBe("loy-krathong");
+  await page.locator("#closeMapThemeBtn").click();
   expect(await page.evaluate(() => window.legacyWrites)).toEqual([]);
   expect(await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])), Object.keys(original))).toEqual(original);
   await page.locator("#openLeaderboardBtn").click();

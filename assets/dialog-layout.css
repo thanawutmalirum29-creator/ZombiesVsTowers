@@ -62,7 +62,8 @@
 .menu-close:hover, .help-close:hover { background: var(--steel-2); }
 
 .daily-quest-panel, .achievement-panel, .evolve-box { --menu-width: 62rem; }
-#mapThemePage, .daily-reward-panel, .settings-screen-v2 { --menu-width: 48rem; }
+#mapThemePage { --menu-width: 64rem; }
+.daily-reward-panel, .settings-screen-v2 { --menu-width: 48rem; }
 .help-panel { --menu-width: 40rem; }
 .help-overlay { align-items: center; }
 .guide-steps p, .guide-note { font-size: 14px; }

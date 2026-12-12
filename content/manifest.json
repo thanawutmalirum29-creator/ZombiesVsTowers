@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-11",
-    "sequence": 11,
+    "version": "online-alpha-content-12",
+    "sequence": 12,
     "appBuildMin": 5,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-3",
-    "createdAt": "2026-12-12T07:10:00Z",
+    "createdAt": "2026-12-12T07:43:02Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 1010024,
-        "sha256": "1f1d8b1bdc3272d2010a3e8725d83fa12c38a1129695af35d9c29cee76963c58",
+        "bytes": 1011383,
+        "sha256": "eae0f16a0b4ca8c568b481152b74347dd8e274e5d4491b74ef63bf55a3925ae2",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -145,8 +145,8 @@
           },
           {
             "url": "/scr/data/cosmeticsCatalog.js",
-            "bytes": 1333,
-            "sha256": "40d8b45293564cfff975a22d78f8444a6b937514e0a6614c489a8028dc0f07a8",
+            "bytes": 1400,
+            "sha256": "3537f03cfa5144cc89d465b99a5092ed45eda355c22d987955f799759a6d8d06",
             "mime": "text/javascript"
           },
           {
@@ -277,8 +277,8 @@
           },
           {
             "url": "/scr/render/mapThemes.js",
-            "bytes": 4917,
-            "sha256": "1563fbecd07ebac7570fa5822de3aa6a647f05a4f6fe7e22f3ca474d295d7e43",
+            "bytes": 5326,
+            "sha256": "e02d2165e8e1d7f3195cc21f403182620befec768e7b7f4c84ee6ff2c9438b8d",
             "mime": "text/javascript"
           },
           {
@@ -428,7 +428,7 @@
           {
             "url": "/scr/shared/battleKernel.generated.js",
             "bytes": 152010,
-            "sha256": "0d004987b299783b7c7cc3ba9eed6f9422633f61d13e6a8ab65fa377be9e27bc",
+            "sha256": "40c3bc98b49713ee37d1bc1e38a85fcb66d1410cfeb21e4c97963a4594912660",
             "mime": "text/javascript"
           },
           {
@@ -709,8 +709,8 @@
           },
           {
             "url": "/scr/ui/mapThemeUI.js",
-            "bytes": 2508,
-            "sha256": "d21bb18003e9c46f7e7c6ec33e2dfe87a6a051b18c2d7f254c100dcc3fb7c9c5",
+            "bytes": 3391,
+            "sha256": "c5b2e119ade5f3bc1b4211d8fb7d59865ca79ba4b823cc7501546168d248ce48",
             "mime": "text/javascript"
           },
           {
@@ -825,8 +825,8 @@
       },
       {
         "id": "styles",
-        "bytes": 235512,
-        "sha256": "1a9d2c4f5edc7ed6c23ee15ebd0bb4abd2ed9219ff208602ff40239970c6ca3f",
+        "bytes": 237397,
+        "sha256": "b81fa8178c99d28b78d14734f4dee3dbbe970c61ca3a25f4ec2d6921691089bf",
         "files": [
           {
             "url": "/assets/account.css",
@@ -878,8 +878,8 @@
           },
           {
             "url": "/assets/dialog-layout.css",
-            "bytes": 4823,
-            "sha256": "b10f908c572bf0b11ae3d43d48fee7b12852070adb2c57e216a20dc181119355",
+            "bytes": 4847,
+            "sha256": "c5353a5d11073b9d319231e1fd47abbfee6fbacb8baa64931ad39bc5281b6aba",
             "mime": "text/css"
           },
           {
@@ -914,8 +914,8 @@
           },
           {
             "url": "/assets/player.css",
-            "bytes": 23477,
-            "sha256": "5f28e3c8458718ba0c05bef5f2caf8406fb054e3d3259d2eff916b265a23c282",
+            "bytes": 25338,
+            "sha256": "5bfb611041728272c921f6f41aae4e812a6ca06f74203497485326d7b0f01cbc",
             "mime": "text/css"
           },
           {
@@ -1415,9 +1415,15 @@
       },
       {
         "id": "world-art",
-        "bytes": 5688737,
-        "sha256": "b9f06b7c3ff45c4e9a71594fd805099fa2283b78377f41ca609fc30982b2e045",
+        "bytes": 6720855,
+        "sha256": "df85fcf29a0fe3e35b9b24e7b592a8bf83a59d9e134229cfbb0782737aa49be4",
         "files": [
+          {
+            "url": "/assets/art/battlefield-christmas.webp",
+            "bytes": 122542,
+            "sha256": "7f0ff59942c3daa9b9da19e475bd622815d0ce446238470fa86aa70d75674d4c",
+            "mime": "image/webp"
+          },
           {
             "url": "/assets/art/battlefield-forest.webp",
             "bytes": 127160,
@@ -1425,9 +1431,27 @@
             "mime": "image/webp"
           },
           {
+            "url": "/assets/art/battlefield-halloween.webp",
+            "bytes": 122810,
+            "sha256": "40d16cb2753d6b897372bc53825d153397ee0355d93a7a6307661021409b0ab3",
+            "mime": "image/webp"
+          },
+          {
             "url": "/assets/art/battlefield-lava.webp",
             "bytes": 91798,
             "sha256": "d4754032f42740f91ae6392d0c0a8782acc050e818066c1b7bc325878b3f39b1",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/battlefield-loy-krathong.webp",
+            "bytes": 126344,
+            "sha256": "2b7b7da86b98d31ff5a70c47191e6afa92f79b90a87597bb59748c10d8f6e8a9",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/battlefield-lunar-new-year.webp",
+            "bytes": 127194,
+            "sha256": "4a780282fe347d92f2cf8bbb5eb16711103f32d7c7c58176fe4e7e74c92936f0",
             "mime": "image/webp"
           },
           {
@@ -1689,15 +1713,39 @@
             "mime": "image/webp"
           },
           {
+            "url": "/assets/art/outpost-christmas.webp",
+            "bytes": 144302,
+            "sha256": "e22d8a0e97992295bab2290b46517c29bdaf1dc025544b5f9196e9e66bc7a937",
+            "mime": "image/webp"
+          },
+          {
             "url": "/assets/art/outpost-forest.webp",
             "bytes": 209980,
             "sha256": "06b136757717c9ef03b224f84a12b73d7be2ab3b73151b2339092229d6cf4798",
             "mime": "image/webp"
           },
           {
+            "url": "/assets/art/outpost-halloween.webp",
+            "bytes": 117682,
+            "sha256": "2943bf54ee995e164e159325138b6d32440aed9c49d3f52664062df4f3cf0d3b",
+            "mime": "image/webp"
+          },
+          {
             "url": "/assets/art/outpost-lava.webp",
             "bytes": 155852,
             "sha256": "b166c5023718873540cfd98f448af11d6ae6f4715f753ca3d8e8e97c9947ac18",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/outpost-loy-krathong.webp",
+            "bytes": 133722,
+            "sha256": "7d82e1c2f6c664e161d5ca698b0d15351edab2c8450f189d48e3ffa4d0e24f68",
+            "mime": "image/webp"
+          },
+          {
+            "url": "/assets/art/outpost-lunar-new-year.webp",
+            "bytes": 137522,
+            "sha256": "e0ba0b406a76989ebba292eb97874212eba338fb5474d81db699f94f0ae9b900",
             "mime": "image/webp"
           },
           {
@@ -2470,6 +2518,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "M7akEwz_PrYo1VlWcTM1xqP24Fic1B1FTIn7g6tKy3Naw5DnOTtMEwNFptrW81dRl6dThGDAV7n4eMLHU0iu2Q"
+    "value": "Gm5PTs7qcTyaIA8YxD8yeqc5Cemz_H5_TAnePQKMF6tIlveMrTYUXU_0leM27-PaS94W5xns585FcJ3h_l0SSQ"
   }
 }

@@ -10,7 +10,10 @@ const obsidianSkin = { id: "obsidian", name: "Obsidian" };
 export const SKIN_DATABASE = Object.fromEntries(Object.keys(TOWER_TYPES).map(type =>
   [type, type === "normal" ? [defaultTowerSkin, festivalSkin, obsidianSkin] : [defaultTowerSkin, festivalSkin]]
 ));
-export const MAP_THEMES = ["default", "Songkran", "lava", "forest"];
+export const MAP_THEMES = [
+  "default", "Songkran", "lava", "forest",
+  "loy-krathong", "lunar-new-year", "halloween", "christmas",
+];
 export const ZOMBIE_TYPES = Object.keys(ENEMY_BASE);
 
 export function zombieSkinsFor(type) {
