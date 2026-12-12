@@ -6,7 +6,7 @@ export const CONTENT_PUBLIC_JWK = Object.freeze({
 export const CANONICAL_ORIGIN = "https://zombiesvstowers.thanawutmalirum29.workers.dev";
 export const TRUSTED_WEB_ORIGINS = Object.freeze([CANONICAL_ORIGIN, "https://zombiesvstowers-staging.thanawutmalirum29.workers.dev"]);
 // This is the web bootstrap protocol build, not an attestation of the installed APK.
-export const APP_BUILD = 4;
+export const APP_BUILD = 5;
 export const APP_VERSION = "2.0.3";
 export const API_VERSION = "online-alpha-1";
 export const RULESET_VERSION = "survival-s2-online-alpha-2";

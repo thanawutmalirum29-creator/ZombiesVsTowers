@@ -11,9 +11,9 @@ import { TOWER_TYPES, MAX_TOWER_LEVEL } from '../scr/data/towerTypes.js';
 import { assertPlayerReleaseContract } from '../scripts/player-release-contract.mjs';
 
 const body = (revision, extra = {}) => ({ expectedRevision: revision, idempotencyKey: crypto.randomUUID(), ...extra });
-const checkpoint = (session, commands = []) => ({ battleId: session.battleId, rulesetVersion: session.rulesetVersion,
+const checkpoint = (session, commands = [], ticks = 120) => ({ battleId: session.battleId, rulesetVersion: session.rulesetVersion,
   ownershipEpoch: session.ownershipEpoch, sequence: session.checkpoint.sequence + 1,
-  fromTick: session.checkpoint.tick, toTick: session.checkpoint.tick + 120, commands });
+  fromTick: session.checkpoint.tick, toTick: session.checkpoint.tick + ticks, commands });
 const success = response => { assert.equal(response.status, 200, response.text); return response.value; };
 const receipts = async (env, player) => (await env.db.prepare('SELECT COUNT(*) AS n FROM transactions WHERE player_id=?').bind(player.id).first()).n;
 
@@ -107,6 +107,39 @@ test('actual workerd front + private DO + D1: real starter settlement, exact dir
   const recovered = success(await player.action('checkpoint', lastBody));
   assert.equal(recovered.revision, renamed.revision, 'a receipt returns latest D1 state, never stale helper state');
   assert.equal(recovered.state.playerData.name, 'หลังจบรอบ');
+});
+
+test('private helper accepts 600-tick batches with exact play-time arithmetic and rejects a forged short-span clock', { timeout: 90000 }, async t => {
+  const env = await localPlayerReplay(); t.after(env.close);
+  for (const speedChanges of [[], [{ tick: 1, kind: 'speed', speed: 2 }],
+    [{ tick: 201, kind: 'speed', speed: 2 }, { tick: 401, kind: 'speed', speed: 1 }]]) {
+    await env.setTime(REPLAY_TIME);
+    const player = await env.seed({ mutate: state => {
+      state.campaign.total_play_time = 123.123456789;
+      state.campaign.prestige_level = 1;
+    } });
+    success(await player.action('start', body(0, { options: {} })));
+    const session = (await player.battle()).session;
+    await env.setTime(REPLAY_TIME + 10000);
+    const request = body(1, { checkpoint: checkpoint(session, speedChanges, 600) });
+    const reply = success(await player.action('checkpoint', request));
+    const current = await player.record(), saved = (await player.battle()).session;
+    assert.equal(saved.checkpoint.tick, 600);
+    const reference = await env.reference((await env.stats()).lastWire.body);
+    assert.deepEqual(current.state, reference.nextState);
+    assert.deepEqual(saved.summary, reference.delta.summary);
+    assert.ok(current.state.campaign.total_play_time > player.state.campaign.total_play_time + 2);
+    assert.equal(success(await player.action('checkpoint', request)).replayed, true);
+    assert.equal((await player.record()).revision, reply.revision);
+    const prior = await player.record();
+    await env.setTime(REPLAY_TIME + 12000);
+    const forged = await player.action('checkpoint', body(prior.revision, {
+      checkpoint: checkpoint(saved, [{ tick: 601, kind: 'speed', speed: 1 }], 1),
+    }), { mode: 'bad-elapsed-span' });
+    assert.equal(forged.status, 503, forged.text);
+    assert.deepEqual(await player.record(), prior);
+    assert.equal((await player.battle()).session.checkpoint.tick, 600);
+  }
 });
 
 test('revocation, suspension, expiry, epoch/owner/lease races during the actual helper wait never commit economy', { timeout: 90000 }, async t => {

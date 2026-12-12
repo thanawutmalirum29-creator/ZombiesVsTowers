@@ -3,6 +3,14 @@
   "applicationId": "com.zombiesvstowers.game",
   "nativeMinVersionCode": 1,
   "nativeMinProtocolVersion": 0,
-  "latestVersionCode": 1,
-  "downloads": { "direct": null, "play": null }
+  "latestVersionCode": 2,
+  "downloads": {
+    "direct": {
+      "versionCode": 2,
+      "versionName": "2.0.3",
+      "url": "https://github.com/thanawutmalirum29-creator/ZombiesVsTowers/releases/download/android-v2.0.3/zombies-vs-towers-2.0.3-2.apk",
+      "sha256": "a6a201d3fd912cc1a1f1338bdd81b36abf81735733c9acb3de02c7d9ee2cbc0a"
+    },
+    "play": null
+  }
 }

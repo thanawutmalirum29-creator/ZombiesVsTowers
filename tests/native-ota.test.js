@@ -89,6 +89,18 @@ test('tampered native policy fails its signed hash, and a missing policy never m
   await assert.rejects(f.updater.compatibility({ files: [] }), { code: 'NATIVE_POLICY_MISSING' });
 });
 
+test('native preflight uses verified download bytes when cache entries are evicted, while activation still requires stored files', async () => {
+  const f = await fixture({ platform: 'web' });
+  f.store.readBlob = async () => null; // A successful write does not promise permanent retention.
+  const compatibility = await f.updater.compatibility(f.release);
+  assert.equal(compatibility.decision.kind, 'content');
+  assert.deepEqual(f.downloaded, [NATIVE_POLICY_PATH]);
+  assert.equal(f.activated, 0);
+  await assert.rejects(f.updater.install(f.release), { code: 'CACHE_INCOMPLETE' });
+  assert.equal(f.activated, 0);
+  assert.equal(f.state.active, 'previous-release');
+});
+
 test('bootstrap minimum remains a web reload, separate from installed Android build', async () => {
   const f = await fixture({ platform: 'web' });
   assert.throws(() => requireOnlineStatus(statusFor(f.release, { appMinVersion: APP_BUILD + 1 })), { code: 'BOOTSTRAP_UPDATE_REQUIRED' });

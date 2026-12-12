@@ -94,7 +94,13 @@ export class ContentStore {
   async writeBlob(file, bytes) {
     if (bytes.byteLength !== file.bytes || await sha256(bytes) !== file.sha256) throw new ContentError("HASH_MISMATCH", "ไฟล์ที่ดาวน์โหลดไม่ตรงกับลายเซ็นชุดเนื้อหา");
     const cache = await this.caches.open(BLOB_CACHE_NAME);
-    await cache.put(this.blobURL(file.sha256), new Response(bytes, { headers: {
+    const url = this.blobURL(file.sha256);
+    // WebKit can retain a record whose body was lost on navigation: match()
+    // misses it while put() silently updates the unreadable record. Delete
+    // only that missing hash entry before writing the newly verified bytes.
+    // Existing readable files and all other cache/account data are retained.
+    if (!await cache.match(url)) await cache.delete(url);
+    await cache.put(url, new Response(bytes, { headers: {
       "Content-Type": file.mime, "Content-Length": String(file.bytes), "X-ZVT-SHA256": file.sha256, "Cache-Control": "no-store",
     } }));
     await this.remove("partials", file.sha256);

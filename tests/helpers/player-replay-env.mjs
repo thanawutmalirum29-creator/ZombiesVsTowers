@@ -93,6 +93,13 @@ export async function localPlayerReplay({ rankingsAllowed = false } = {}) {
               if (mode === 'bad-version') data.mathVersion = 'unreviewed-math';
               if (mode === 'bad-wave') proposal.nextState.campaign.wave = 9999;
               if (mode === 'bad-time') proposal.nextState.campaign.total_play_time = 9999999;
+              if (mode === 'bad-elapsed-span') {
+                const delta = proposal.delta;
+                delta.summary.elapsedUnits += 120;
+                delta.summary.elapsedSeconds = delta.summary.elapsedUnits / 120;
+                delta.kernel.graph.nodes[delta.kernel.graph.root.ref].values.elapsedUnits = delta.summary.elapsedUnits;
+                proposal.nextState.campaign.total_play_time += 1;
+              }
               if (mode === 'bad-diamonds') proposal.nextState.campaign.diamonds++;
               if (mode === 'bad-inventory') proposal.nextState.campaign.tower_inventory.normal++;
               if (mode === 'bad-modules') proposal.nextState.campaign.modules.parts++;

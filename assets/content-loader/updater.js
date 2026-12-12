@@ -89,7 +89,11 @@ export class ContentUpdater {
     if (file.mime !== 'application/json' || file.bytes > 16384)
       throw new ContentError('NATIVE_POLICY_INVALID', 'ข้อมูลความเข้ากันได้ของแอปมีรูปแบบไม่ถูกต้อง');
     let bytes = await this.store.readBlob(file);
-    if (!bytes) { await this.download(file, { signal }); bytes = await this.store.readBlob(file); }
+    // Validate freshly hash-checked bytes directly instead of rereading them.
+    // Cache entries may disappear between operations; a retention failure
+    // must not masquerade as malformed signed policy JSON.
+    // Installation still rechecks every persisted file before activation.
+    if (!bytes) bytes = await this.download(file, { signal });
     let policy;
     try { policy = validateNativePolicy(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))); }
     catch (error) { if (error instanceof ContentError) throw error; throw new ContentError('NATIVE_POLICY_INVALID', 'อ่านข้อมูลความเข้ากันได้ของแอปไม่ได้'); }
@@ -151,6 +155,7 @@ export class ContentUpdater {
       const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
       await this.store.writeBlob(file, bytes);
       progress({ file, complete: true, received });
+      return bytes;
     } catch (error) {
       const failure = downloadFailure(error);
       if (["INVALID_RANGE", "HASH_MISMATCH", "SIZE_MISMATCH"].includes(failure.code)) await this.store.remove("partials", file.sha256);

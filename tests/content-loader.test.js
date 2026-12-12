@@ -126,6 +126,27 @@ test('corrupted cache data is deleted instead of reused or served', async () => 
   await assert.rejects(store.writeBlob(file, corrupt), { code: 'HASH_MISMATCH' });
 });
 
+test('an unreadable cache record can be repaired without deleting other verified files', async () => {
+  const fixture = await testRelease(testIdentity()), store = new MemoryStore();
+  const [file, retained] = fixture.release.files, url = store.blobURL(file.sha256);
+  await store.writeBlob(retained, fixture.bodies.get(retained.url));
+  const cache = await store.caches.open(BLOB_CACHE_NAME);
+  const match = cache.match, put = cache.put, remove = cache.delete, removed = [];
+  let stale = true;
+  // Reproduce the WebKit record/body split observed after a real navigation:
+  // the stale key is not matchable and an overwrite resolves without fixing it.
+  cache.match = async key => key === url && stale ? undefined : match(key);
+  cache.put = async (key, response) => { if (key !== url || !stale) await put(key, response); };
+  cache.delete = async key => { removed.push(key); if (key === url && stale) { stale = false; return true; } return remove(key); };
+  assert.equal(await store.readBlob(file), null);
+  await store.writeBlob(file, fixture.bodies.get(file.url));
+  assert.deepEqual(await store.readBlob(file), fixture.bodies.get(file.url));
+  assert.deepEqual(await store.readBlob(retained), fixture.bodies.get(retained.url));
+  assert.deepEqual(removed, [url]);
+  await store.writeBlob(file, fixture.bodies.get(file.url));
+  assert.deepEqual(removed, [url], 'a readable existing entry is never removed for repair');
+});
+
 test('a differential update downloads only missing hashes and activates after verification', async () => {
   const identity = testIdentity(), fixture = await testRelease(identity), { store, updater, fetched } = updaterFor(identity, fixture);
   const existing = fixture.release.files[0]; await store.writeBlob(existing, fixture.bodies.get(existing.url));

@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-9",
-    "sequence": 9,
-    "appBuildMin": 1,
+    "version": "online-alpha-content-10",
+    "sequence": 10,
+    "appBuildMin": 5,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-2",
-    "createdAt": "2026-12-12T05:50:55Z",
+    "createdAt": "2026-12-12T06:05:03Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -1391,8 +1391,8 @@
       },
       {
         "id": "world-art",
-        "bytes": 5688447,
-        "sha256": "4a82c2782826ae4e2e425d546f7687ee3e619ed66105098aee3285893dc03392",
+        "bytes": 5688737,
+        "sha256": "b9f06b7c3ff45c4e9a71594fd805099fa2283b78377f41ca609fc30982b2e045",
         "files": [
           {
             "url": "/assets/art/battlefield-forest.webp",
@@ -1918,8 +1918,8 @@
           },
           {
             "url": "/assets/native-compatibility.json",
-            "bytes": 202,
-            "sha256": "1ad1df35976e68ff1ff1c8efcb7c85036b200abb71167a58aa20136d4df5aa7e",
+            "bytes": 492,
+            "sha256": "374092c9773c56e7c46676e93b112d6f54b92f4d3488e340c1a1aabfb5c7e9bf",
             "mime": "application/json"
           }
         ]
@@ -2446,6 +2446,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "WszCJAZCFC6kxmk33hO5zn5B71Yrs6bPO3G-K1BZac_aus7mpHoHRmfz8fq2h5BVwCt0Tp2uvK2JwSQalcKWjg"
+    "value": "J3zgD4Z1gSjgVMcBs41-U9FoHTpVCzjq6B5Wq0Z46Pov2j5hfls6d4q2mF4meB5rl4lvn7U47K275x0Z6wFikg"
   }
 }

@@ -6,9 +6,9 @@ import { PLAYER_CANARY_SCOPE, PLAYER_CANARY_ORIGIN, readPlayerCanaryConfig } fro
 import { BATTLE_VERIFICATION } from '../server/battleMetadata.js';
 
 const command = (revision, extra = {}) => ({ expectedRevision: revision, idempotencyKey: crypto.randomUUID(), ...extra });
-const checkpoint = (battle, commands = []) => ({ battleId: battle.battleId, rulesetVersion: battle.rulesetVersion,
+const checkpoint = (battle, commands = [], ticks = 120) => ({ battleId: battle.battleId, rulesetVersion: battle.rulesetVersion,
   ownershipEpoch: battle.ownershipEpoch, sequence: battle.checkpoint.sequence + 1,
-  fromTick: battle.checkpoint.tick, toTick: battle.checkpoint.tick + 120, commands });
+  fromTick: battle.checkpoint.tick, toTick: battle.checkpoint.tick + ticks, commands });
 const success = result => { assert.equal(result.status, 200, result.text); return result.value; };
 const count = async (env, table, playerId) => (await env.db.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE player_id=?').bind(playerId).first()).n;
 
@@ -82,7 +82,7 @@ test('ordinary auth, exact staging origin, DO mode and campaign-only restriction
   assert.equal(await count(env, 'transactions', owner.id), 0);
 });
 
-test('public HTTP campaign settles actual D1 rewards once, scopes receipts, and never writes rankings', { timeout: 90000 }, async t => {
+test('public HTTP 600-tick campaign settles actual D1 rewards once, scopes receipts, and never writes rankings', { timeout: 90000 }, async t => {
   const env = await localPlayerCanary(); t.after(env.close); const owner = await env.seed();
   const startBody = command(0, { options: {} }), start = success(await owner.action('start', startBody));
   assert.equal(start.releaseScope, PLAYER_CANARY_SCOPE); assert.equal(start.economy, 'staging-persistent');
@@ -93,8 +93,8 @@ test('public HTTP campaign settles actual D1 rewards once, scopes receipts, and 
   for (let n = 0; n < 80; n++) {
     const battle = await owner.battle(), before = await owner.record();
     if (battle.status === 'completed') break;
-    await env.control({ now: now += 2000, mode: 'response-loss' });
-    lastBody = command(before.revision, { checkpoint: checkpoint(battle) });
+    await env.control({ now: now += 10000, mode: 'response-loss' });
+    lastBody = command(before.revision, { checkpoint: checkpoint(battle, [], 600) });
     assert.equal((await owner.action('checkpoint', lastBody)).status, 503);
     await env.control({ mode: null });
     const calls = (await env.stats()).calls;

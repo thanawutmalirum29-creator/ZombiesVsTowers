@@ -228,6 +228,14 @@ test('native-required gate precedes pack downloads and ordinary browser content 
   assert.equal(item.requests.some(row => row.path === '/scr/main.js'), false);
   assert.equal(new URL(item.page.url()).searchParams.has('zvt_native_build'), false);
   assert.equal((await item.state()).active, null);
+  // A real reload exercises the WebKit CacheStorage lifetime before the
+  // native hint is cleared. The same old app must still be gated, and no
+  // failed cache read may masquerade as a malformed signed policy.
+  await item.page.reload();
+  await item.page.waitForFunction(() => document.getElementById('contentTitle').textContent.includes('ตัวแอป Android'));
+  assert.equal(await item.page.locator('#contentDownload').isVisible(), false);
+  assert.equal(item.requests.some(row => row.path === '/scr/main.js' || row.path === '/assets/game.css'), false);
+  assert.equal((await item.state()).active, null);
   await item.page.evaluate(() => sessionStorage.removeItem('zvt-native-context-v1'));
   await item.page.reload();
   await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);

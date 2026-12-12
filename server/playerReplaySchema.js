@@ -290,8 +290,18 @@ function unchanged(row, before, input, activeRow, session, result) {
     // Preserve the exact production operation order; never normalize floats
     // or accept a wall/play-time jump merely because the shape is numeric.
     const elapsed = Math.max(0, session.snapshot.startedPlayTime + session.summary.elapsedUnits / 120 - before.total_play_time);
-    invalid(Number.isFinite(elapsed) && elapsed <= 2.000001
-      && row.total_play_time === before.total_play_time + elapsed);
+    const ticks = session.summary.tick - input.session.summary.tick;
+    invalid(Number.isFinite(elapsed) && elapsed <= ticks / 60 + 0.000001);
+    // A transport batch contains at most five unchanged economy-adapter calls.
+    // Reproduce their addition order exactly, including fractional play time;
+    // one before + elapsed addition can round differently from the real core.
+    let expectedTime = before.total_play_time, remaining = elapsed;
+    for (let step = 0; step < 5; step++) {
+      const seconds = step === 4 ? remaining : Math.min(2, remaining);
+      expectedTime += seconds; remaining -= seconds;
+      if (remaining <= 0) break;
+    }
+    invalid(remaining === 0 && row.total_play_time === expectedTime);
     const wave = cleared && !before.active_wave.practice ? before.active_wave.wave + 1 : before.wave;
     invalid(row.wave === wave && row.best_wave === (cleared ? Math.max(before.best_wave, wave) : before.best_wave)
       && row.run_best_wave === (cleared ? Math.max(before.run_best_wave, wave) : before.run_best_wave));
@@ -338,7 +348,9 @@ export async function assertPrepared(prepared, input) {
         invalid(next.money === prior.money && next.exp === prior.exp && next.blueprint === prior.blueprint && (!prior.claimed || next.claimed));
       }
     }
-    invalid(session.summary.elapsedUnits >= previous.summary.elapsedUnits && session.summary.elapsedUnits - previous.summary.elapsedUnits <= 240
+    const ticks = session.summary.tick - previous.summary.tick;
+    const elapsedUnits = session.summary.elapsedUnits - previous.summary.elapsedUnits;
+    invalid(elapsedUnits >= ticks && elapsedUnits <= ticks * 2
       && session.summary.kills >= previous.summary.kills && session.rewardCursor >= previous.rewardCursor);
   }
   assertResult(prepared.result, session, input);
