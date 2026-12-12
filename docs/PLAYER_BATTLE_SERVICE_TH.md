@@ -1,6 +1,6 @@
 # บริการต่อสู้ภายใน Durable Object
 
-รุ่นนี้ย้ายงานเส้นทางต่อสู้ทั้งคำขอออกจาก Worker ด้านหน้าไปยัง `PlayerBattleService` ซึ่งเป็น SQLite Durable Object ของเกมเดียวกัน เพื่อใช้ขอบเขต CPU ของ Durable Object สำหรับ auth, replay และธุรกรรม D1 การเปลี่ยนนี้ไม่เปิด public battle, leaderboard หรือสิทธิ์ canary ด้วยตัวเอง
+รุ่นนี้ย้ายงานเส้นทางต่อสู้ทั้งคำขอออกจาก Worker ด้านหน้าไปยัง `PlayerBattleService` ซึ่งเป็น SQLite Durable Object ของเกมเดียวกัน เพื่อใช้ขอบเขต CPU ของ Durable Object สำหรับ auth, replay และธุรกรรม D1 Source ระบุ release ของ Public ไว้อย่างชัดเจน แต่ยังต้องผ่าน auth configuration และสวิตช์ D1 จึงใช้งานได้ Canary ไม่ได้เปิดตาม Public
 
 ## ขอบเขต
 
@@ -11,15 +11,21 @@
 - Public ใช้ `PLAYER_REPLAY_MODE=direct` เพื่อคำนวณ replay ภายใน `PlayerBattleService` โดยไม่กลับไป Worker ด้านหน้า ส่วน canary เดิมยังใช้ `PlayerReplayHelper` ภายในตามเดิม จึงมี helper invocation แยกอีกหนึ่งรายการ
 - ไม่มี URL สาธารณะสำหรับ object ไม่มี admin endpoint และไม่เปิด API อื่นผ่าน binding นี้
 
-## การตั้งค่าที่มากับ source
+## การตั้งค่า release ใน source
 
 | สภาพแวดล้อม | เส้นทางบริการต่อสู้ | Public battle / leaderboard |
 | --- | --- | --- |
-| Production | `PLAYER_BATTLE_EXECUTION_MODE=durable-object`, `PLAYER_REPLAY_MODE=direct`; ผูก `PlayerBattleService` | ปิด: release ว่างและ env flags เป็น false |
-| Staging | `PLAYER_BATTLE_EXECUTION_MODE=durable-object`, `PLAYER_REPLAY_MODE=durable-object`; ผูกทั้งสอง DO | ปิด: release ว่างและ env flags เป็น false |
+| Production | `PLAYER_BATTLE_EXECUTION_MODE=durable-object`, `PLAYER_REPLAY_MODE=direct`; ผูก `PlayerBattleService` | ระบุ release/flags เปิด; ยังต้องผ่าน D1 gates |
+| Staging | `PLAYER_BATTLE_EXECUTION_MODE=durable-object`, `PLAYER_REPLAY_MODE=direct`; คง binding ทั้งสอง DO | ระบุ release/flags เปิด; ยังเป็น beta-only และปิดสมัคร |
 | Development | `direct` ตามเดิม ไม่มี DO | ปิด |
 
 Production และ Staging มี migration `player-battle-service-v1` เพื่อเพิ่มคลาส SQLite ใหม่ โดย Staging คง migration ของ `PlayerReplayHelper` ไว้ ไม่มีการลบฐานข้อมูลหรือ reset เซฟ ไม่มี schema migration ของ D1 เพิ่มในรุ่นนี้ ค่า canary ใน source ยังปิดและไม่มีรายชื่อ/หน้าต่างเวลา
+
+### ขอบเขตการอนุมัติและ source contract
+
+คำขอเจ้าของวันที่ 12 ธันวาคม 2026 คือให้ส่งมอบทั้งเกมและระบบผู้ดูแล พร้อมการต่อสู้และอันดับจริง และคงค่าที่เปิดใช้งานไว้ใน repository เพื่อไม่ให้ build ถัดไปปิดกลับโดยไม่ตั้งใจ การเปลี่ยน source activation จัดทำเป็น commit แยกจาก capability โดยมีเงื่อนไขการนำไปรวมหลังยืนยัน Public/direct บน Staging ด้วย signed release เดียวกัน ข้อความนี้บันทึกขอบเขตและขั้นตอนการส่งมอบ ไม่ใช่หลักฐานว่า deployment ใดผ่านแล้ว
+
+`scripts/player-release-contract.mjs` และ `tests/player-release-contract.test.js` ตรวจ release selector ให้ตรง kernel ปัจจุบัน, binding ของเกมเอง, SQLite migration, direct replay ภายใน DO, exact origin และแยกฐานข้อมูล รวมทั้งยืนยัน Production รับสมัครทั่วไปตามค่าเดิม, Staging เป็น beta-only/registration ปิด, Development ปิดทั้งหมด และไม่มี canary identity/window ฝังใน source การทดสอบยืนยันเพิ่มเติมว่า env ที่เปิดแล้วยังไม่ผ่านหาก binding/auth configuration หายหรือ D1 ปิด battle/maintenance/budget ไม่ได้แทนสวิตช์หยุดระบบด้วยการเปลี่ยนค่า test ให้ผ่าน
 
 ## เปิด Public หลังมีหลักฐานจริง
 

@@ -12,11 +12,10 @@ const checkpoint = (battle, commands = []) => ({ battleId: battle.battleId, rule
 const success = result => { assert.equal(result.status, 200, result.text); return result.value; };
 const count = async (env, table, playerId) => (await env.db.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE player_id=?').bind(playerId).first()).n;
 
-test('source remains disabled; exact UTC window and a single qualified beta identity fail closed', async () => {
+test('source canary stays disabled; exact UTC window and a single qualified beta identity fail closed', async () => {
   const raw = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
   assert.equal(BATTLE_VERIFICATION.available, false);
   for (const vars of [raw.vars, raw.env.staging.vars, raw.env.development.vars]) {
-    assert.equal(vars.BATTLES_ENABLED, 'false'); assert.equal(vars.LEADERBOARD_ENABLED, 'false');
     assert.equal(vars.PLAYER_BATTLE_CANARY_ENABLED ?? 'false', 'false');
     assert.equal(vars.PLAYER_BATTLE_CANARY_IDENTITIES ?? '', '');
     assert.equal(vars.PLAYER_BATTLE_CANARY_START_AT ?? '', ''); assert.equal(vars.PLAYER_BATTLE_CANARY_END_AT ?? '', '');

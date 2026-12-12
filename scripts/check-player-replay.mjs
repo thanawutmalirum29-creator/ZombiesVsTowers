@@ -2,15 +2,10 @@
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
+import { assertPlayerReleaseContract } from './player-release-contract.mjs';
 const root = new URL('../', import.meta.url).pathname;
 const config = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-for (const vars of [config.vars, config.env.staging.vars, config.env.development.vars]) {
-  assert.equal(vars.BATTLES_ENABLED, 'false'); assert.equal(vars.LEADERBOARD_ENABLED, 'false');
-  assert.equal(vars.PUBLIC_BATTLE_RELEASE ?? '', '', 'public release remains an explicit post-evidence operation');
-  assert.equal(vars.PLAYER_BATTLE_CANARY_ENABLED ?? 'false', 'false', 'canary is configured explicitly after acceptance, not enabled by this source change');
-  for (const key of ['PLAYER_BATTLE_CANARY_IDENTITIES', 'PLAYER_BATTLE_CANARY_START_AT', 'PLAYER_BATTLE_CANARY_END_AT'])
-    assert.equal(vars[key] ?? '', '', 'no tester identity or live window is embedded in the release defaults');
-}
+assertPlayerReleaseContract(config);
 for (const [environment, entry] of [['production', config.main], ['staging', config.env.staging.main], ['development', config.env.development.main || config.main]]) {
   const result = await build({ absWorkingDir: root, entryPoints: [entry], bundle: true, format: 'esm', platform: 'neutral',
     target: 'es2022', external: ['cloudflare:workers'], write: false, metafile: true });

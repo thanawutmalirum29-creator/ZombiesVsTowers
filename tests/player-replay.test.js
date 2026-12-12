@@ -8,6 +8,7 @@ import { PLAYER_REPLAY, encode, limit, readBounded } from '../server/playerRepla
 import { callPlayerReplay } from '../server/playerReplay.js';
 import { canonical } from '../server/security.js';
 import { TOWER_TYPES, MAX_TOWER_LEVEL } from '../scr/data/towerTypes.js';
+import { assertPlayerReleaseContract } from '../scripts/player-release-contract.mjs';
 
 const body = (revision, extra = {}) => ({ expectedRevision: revision, idempotencyKey: crypto.randomUUID(), ...extra });
 const checkpoint = (session, commands = []) => ({ battleId: session.battleId, rulesetVersion: session.rulesetVersion,
@@ -16,7 +17,7 @@ const checkpoint = (session, commands = []) => ({ battleId: session.battleId, ru
 const success = response => { assert.equal(response.status, 200, response.text); return response.value; };
 const receipts = async (env, player) => (await env.db.prepare('SELECT COUNT(*) AS n FROM transactions WHERE player_id=?').bind(player.id).first()).n;
 
-test('private metadata equals the pinned core, build boundary and all public gates stay closed', async () => {
+test('private metadata equals the pinned core and source release preserves private runtime boundaries', async () => {
   assert.deepEqual(metadata.BATTLE_VERIFICATION, core.BATTLE_VERIFICATION);
   assert.deepEqual(metadata.BATTLE_LIMITS, core.BATTLE_LIMITS);
   assert.equal(metadata.BATTLE_VERIFICATION.available, false);
@@ -37,16 +38,13 @@ test('private metadata equals the pinned core, build boundary and all public gat
     { tag: 'player-replay-v1', new_sqlite_classes: ['PlayerReplayHelper'] },
     { tag: 'player-battle-service-v1', new_sqlite_classes: ['PlayerBattleService'] },
   ]);
-  for (const vars of [config.vars, config.env.staging.vars, config.env.development.vars]) {
-    assert.equal(vars.BATTLES_ENABLED, 'false'); assert.equal(vars.LEADERBOARD_ENABLED, 'false');
-    assert.equal(vars.PUBLIC_BATTLE_RELEASE ?? '', '');
-  }
+  assert.deepEqual(assertPlayerReleaseContract(config), { production: 'public', staging: 'public', development: 'closed' });
   for (const vars of [config.vars, config.env.development.vars]) {
     assert.equal(vars.PLAYER_REPLAY_MODE || 'direct', 'direct');
   }
   assert.equal(config.env.development.vars.PLAYER_BATTLE_EXECUTION_MODE || 'direct', 'direct');
   assert.equal(config.vars.PLAYER_BATTLE_EXECUTION_MODE, 'durable-object');
-  assert.equal(config.env.staging.vars.PLAYER_REPLAY_MODE, 'durable-object');
+  assert.equal(config.env.staging.vars.PLAYER_REPLAY_MODE, 'direct');
   assert.equal(config.env.staging.vars.PLAYER_BATTLE_EXECUTION_MODE, 'durable-object');
   const source = await readFile(new URL('../server/playerReplayHelper.js', import.meta.url), 'utf8');
   assert.match(source, /import\('\.\/battle\.js'\)/);
