@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 15475)
-Total output lines: 1114
-
 import { test, expect } from "@playwright/test";
 import { selectFirstSlot } from "./slotPicker.js";
 import { CANONICAL_ORIGIN } from "../assets/content-loader/trust.js";
@@ -509,7 +506,40 @@ async function checkMapArtwork(page, themes) {
     await expect(location).toHaveText(previous);
     await card.click();
     await expect(card).toHaveAttribute("aria-pressed", "true");
-    …475 tokens truncated…ute => route.abort());
+    await expect(card.locator("img")).toHaveAttribute("src", new RegExp(`battlefield${suffix}\\.webp$`));
+    await page.locator('.map-preview [data-preview="cover"]').click();
+    await page.locator("#closeMapThemeBtn").click();
+    await page.locator("#closeProfileBtn").click();
+    if (id === "Songkran" || id === "christmas") await page.reload();
+    await expect(location).toBeVisible();
+    await expect(location).toHaveText(name);
+    await expect(hero).toHaveCSS("background-image", `url("${cover}")`);
+    const operationArt = await page.locator(".op-art img").evaluateAll(async images =>
+      Promise.all(images.map(async img => { await img.decode(); return img.src.split("/").pop(); })));
+    const gearSuffix = id === "Songkran" ? "-songkran" : "";
+    expect(operationArt).toEqual(["supply-crate", "field-radio", "power-core"].map(item => item + gearSuffix + ".webp"));
+    await page.locator("#deployBtn").click();
+    await expect(page.locator("#battleView")).toBeVisible();
+    const matches = await page.locator("#game").evaluate(async (field, suffix) => {
+      const reference = document.createElement("canvas");
+      reference.width = field.width;
+      reference.height = field.height;
+      const img = new Image();
+      img.src = `/assets/art/battlefield${suffix}.webp`;
+      await img.decode();
+      const ctx = reference.getContext("2d");
+      ctx.drawImage(img, 0, 0, field.width, field.height);
+      const expected = ctx.getImageData(0, 0, field.width, 32).data;
+      const actual = field.getContext("2d").getImageData(0, 0, field.width, 32).data;
+      return expected.every((byte, i) => byte === actual[i]);
+    }, suffix);
+    expect(matches, name).toBe(true);
+    await page.locator("#fieldReturn").click();
+  }
+}
+
+test("failed battlefield artwork still allows a playable fallback map", async ({ page }) => {
+  await page.route("**/assets/art/battlefield.webp", route => route.abort());
   await page.goto("/");
   await page.locator("#deployBtn").click();
   await expect(page.locator("#battleView")).toBeVisible();
