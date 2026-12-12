@@ -37,6 +37,7 @@ async function fixture(t) {
   await put('scripts/build-battle-kernel.mjs', 'export async function buildBattleKernel() {}');
   await put('scripts/content-manifest.mjs', 'export async function verifyContentRelease() {}');
   for (const path of ['index.html', 'privacy.html', 'terms.html', '_headers', '404.html', 'sw.js', 'content/manifest.json', 'assets/game.txt', 'scr/game.js']) await put(path);
+  await put('ads.txt', await readFile(new URL('../ads.txt', import.meta.url), 'utf8'));
   await put('android/app-config.properties', publicConfig);
   await put('.well-known/assetlinks.json', await readFile(new URL('../.well-known/assetlinks.json', import.meta.url), 'utf8'));
   return { root, put, run: () => spawnSync(process.execPath, [join(root, 'scripts/build.mjs')], { encoding: 'utf8', timeout: 10000 }) };
@@ -54,7 +55,8 @@ test('website ships the original app certificate and only the required well-know
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(await readFile(join(build.root, 'dist/.well-known/assetlinks.json'), 'utf8')), expectedLinks);
   assert.deepEqual(await readdir(join(build.root, 'dist/.well-known')), ['assetlinks.json']);
-  assert.deepEqual((await readdir(join(build.root, 'dist'))).sort(), ['.well-known', '404.html', '_headers', 'assets', 'content', 'index.html', 'privacy.html', 'scr', 'sw.js', 'terms.html'].sort());
+  assert.equal((await readFile(join(build.root, 'dist/ads.txt'), 'utf8')).trim(), 'google.com, pub-7010717484217313, DIRECT, f08c47fec0942fa0');
+  assert.deepEqual((await readdir(join(build.root, 'dist'))).sort(), ['.well-known', '404.html', '_headers', 'ads.txt', 'assets', 'content', 'index.html', 'privacy.html', 'scr', 'sw.js', 'terms.html'].sort());
 });
 
 test('signing keys, passwords, Android packages and sources cannot enter public assets', async t => {
@@ -99,4 +101,19 @@ test('malformed, mismatched or expanded Android associations fail before any pub
     assert.match(result.stderr, /Invalid Android Digital Asset Links/);
     await assert.rejects(readdir(join(build.root, 'dist')), { code: 'ENOENT' });
   }
+});
+
+test('AdSense ownership is passive and production ads stay disabled until provider approval', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const config = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  const ads = await readFile(new URL('../ads.txt', import.meta.url), 'utf8');
+  assert.ok(html.includes('<meta name="google-adsense-account" content="ca-pub-7010717484217313">'));
+  assert.ok(!html.includes('pagead2.googlesyndication.com'), 'must not load third-party ads prior to approval');
+  assert.equal(ads.trim(), 'google.com, pub-7010717484217313, DIRECT, f08c47fec0942fa0');
+  assert.ok(ads.endsWith(String.fromCharCode(10)));
+  assert.equal(config.vars.ADS_PUBLISHER_ID, 'ca-pub-7010717484217313');
+  assert.equal(config.vars.ADS_MODE, 'OFF');
+  assert.equal(config.vars.ADS_APPROVED, 'false');
+  assert.equal(config.vars.ADS_PRIVACY_READY, 'false');
+  assert.equal(config.env.staging.vars.ADS_PUBLISHER_ID, '');
 });

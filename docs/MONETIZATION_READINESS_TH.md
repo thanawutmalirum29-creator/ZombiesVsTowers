@@ -65,3 +65,17 @@ Playwright ใน `tests/online-account.spec.js` ตรวจหน้าร้�
 - Stripe fulfillment: https://docs.stripe.com/checkout/fulfillment
 - Stripe webhook signature/retries: https://docs.stripe.com/events/manage-webhook-endpoints
 - Google H5 Ad Placement API: https://developers.google.com/ad-placement/apis
+
+## บันทึกการเตรียม AdSense วันที่ 12 ธันวาคม 2026
+
+ผู้ใช้แจ้ง Publisher ID `pub-7010717484217313` และได้เตรียมรูปแบบ Client ID `ca-pub-7010717484217313` สำหรับตรวจยืนยันกับรหัสที่ Google ออกให้บนเว็บไซต์จริงภายหลัง โดยบัญชี AdSense ยังไม่พร้อมแสดงโฆษณา, เว็บไซต์ยังไม่ได้รับการยอมรับ และยังไม่สมัคร H5 Games Ads.
+
+- หน้าแรกมี `<meta name="google-adsense-account" ...>` ที่ไม่โหลดสคริปต์โฆษณา ใช้เตรียมยืนยันความเป็นเจ้าของเว็บไซต์. ดู https://support.google.com/adsense/answer/7584263
+- `ads.txt` ที่ root หลัง build เป็นบรรทัดมาตรฐานของ Google: `google.com, pub-7010717484217313, DIRECT, f08c47fec0942fa0`. ข้อความนี้สร้างจากรูปแบบอย่างเป็นทางการและ Publisher ID ที่ผู้ใช้รายงาน **ไม่ใช่ไฟล์ ads.txt ที่คัดลอกจากบัญชี Google** ต้องเปรียบเทียบอีกครั้งเมื่อ Google ออกให้. ดู https://support.google.com/adsense/answer/12171612
+- ใส่ `ADS_PUBLISHER_ID` ใน Production Worker config แล้ว. **ยังคง** `ADS_MODE=OFF`, `ADS_APPROVED=false`, `ADS_PRIVACY_READY=false`; Staging ไม่ใส่ publisher เพื่อแยกการทดสอบ. ไม่มีการยิง LIVE ads และไม่มีการให้เงินจริง/เงินในเกมจากโฆษณา.
+- Google รับการเพิ่มเว็บไซต์จาก root domain ปกติ ไม่รับ subdomain ทั่วไปยกเว้น Host Partner. Cloudflare `*.pages.dev` ยังคงเป็น subdomain จึงไม่ควรสร้าง Pages เป็นทางแก้ AdSense โดยไม่มีหลักฐานว่าจะได้รับอนุมัติ. ดู https://support.google.com/adsense/answer/2784438
+- **ห้ามเปลี่ยน GAME_ORIGIN/APP_ORIGIN หรือ redirect ผู้ใช้เดิมก่อนพร้อม** เพราะ OAuth callback, cookies, session, Google origin, Turnstile, CORS, Cache Storage/IndexedDB, เซฟ Legacy และ Android TWA จะได้รับผลกระทบ. ไม่ย้ายฐาน D1/DO ไม่สร้างแอปใหม่ในงานนี้.
+- เมื่อเจ้าของมีโดเมนหลักที่ลงทะเบียนและควบคุม DNS ได้ ให้ชี้ Custom Domain ไปยัง Worker เดิม ทดสอบหน้าเกม, `/ads.txt` แบบ HTTP 200 text/plain, HTML ownership meta, login ทั้งสองผู้ให้บริการ, session และ rollback. หากจะให้เกมเริ่มใช้ hostname ใหม่นั้น ต้องปรับและทดสอบ OAuth/APP_ORIGIN/TWA รวมถึง Digital Asset Links และอาจต้องออก APK รุ่นใหม่. อย่าเปลี่ยนอย่างเงียบ ๆ.
+- ผู้ดำเนินการต้องระบุช่องทางติดต่อ/นโยบายข้อมูลที่ถูกต้อง และตั้งค่า consent/CMP ก่อนให้เจ้าของเปิด approval/Privacy Ready. เมื่อ Google ยืนยัน Sites → Ready และอนุมัติ H5 Games Ads แล้ว จึงทดสอบโฆษณาบน Staging ตามข้อกำหนดผู้ให้บริการ ก่อนเปิด LIVE.
+
+สถานะการส่งมอบนี้คือเตรียม source และการยืนยันเว็บไซต์ในอนาคตเท่านั้น ไม่มีการอนุมัติจาก Google, ไม่มีโดเมนใหม่ และไม่มีรายได้จริง.
