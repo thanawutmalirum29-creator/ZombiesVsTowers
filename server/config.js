@@ -1,5 +1,6 @@
 import { ApiError } from './errors.js';
 import { readPlayerCanaryConfig } from './playerBattleAccess.js';
+import { readCommercePrices } from './commerceCatalog.js';
 
 export const STATE_SCHEMA_VERSION = 1;
 export const BUILD_VERSION = 'online-alpha-1';
@@ -13,6 +14,9 @@ export function getConfig(env) {
   const stage = environment(env);
   const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID);
   const githubConfigured = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
+  const commerceMode = ['TEST', 'LIVE'].includes(env.COMMERCE_MODE) ? env.COMMERCE_MODE : 'OFF';
+  const commerceSecret = typeof env.STRIPE_SECRET_KEY === 'string' ? env.STRIPE_SECRET_KEY : '';
+  const webhookSecret = typeof env.STRIPE_WEBHOOK_SECRET === 'string' ? env.STRIPE_WEBHOOK_SECRET : '';
   return {
     environment: stage,
     onlineEnabled: enabled(env.ONLINE_ENABLED),
@@ -30,6 +34,7 @@ export function getConfig(env) {
     adsProvider: env.ADS_PROVIDER === 'google-h5' ? 'google-h5' : 'mock',
     publisherId: env.ADS_PUBLISHER_ID || '',
     adsApproved: enabled(env.ADS_APPROVED),
+    adsPrivacyReady: enabled(env.ADS_PRIVACY_READY),
     // Runtime release selection is pinned to the reviewed ruleset and kernel.
     // It also requires the private full-route DO and independent D1 switches.
     battlesEnabled: enabled(env.BATTLES_ENABLED), leaderboardEnabled: enabled(env.LEADERBOARD_ENABLED),
@@ -42,6 +47,10 @@ export function getConfig(env) {
       && typeof env.PLAYER_BATTLE_SERVICE.idFromName === 'function' && typeof env.PLAYER_BATTLE_SERVICE.get === 'function'),
     playerBattleCanary: readPlayerCanaryConfig(env),
     purchasesEnabled: false, rewardedEconomyEnabled: false,
+    commerce: { mode: commerceMode, approved: enabled(env.COMMERCE_APPROVED), legalReady: enabled(env.COMMERCE_LEGAL_READY),
+      secretKey: commerceSecret, webhookSecret, prices: readCommercePrices(env.STRIPE_PRICES_JSON),
+      credentialsReady: new RegExp('^sk_' + (commerceMode === 'LIVE' ? 'live' : 'test') + '_[A-Za-z0-9]{16,}$').test(commerceSecret)
+        && /^whsec_[A-Za-z0-9]{16,}$/.test(webhookSecret) },
     configured: Boolean(env.DB && (googleConfigured || githubConfigured) && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY && (env.APP_ORIGIN || stage === 'development')),
   };
 }
@@ -53,8 +62,8 @@ export function requireOnline(env) {
 }
 export function quotaPolicy(level, operation) {
   if (level === 'maintenance') return ['recover', 'logout', 'export'].includes(operation);
-  if (level === 'reserve') return !['register', 'battle', 'analytics', 'ad'].includes(operation);
-  if (level === 'degraded') return !['register', 'analytics', 'ad'].includes(operation);
+  if (level === 'reserve') return !['register', 'battle', 'analytics', 'ad', 'purchase'].includes(operation);
+  if (level === 'degraded') return !['register', 'analytics', 'ad', 'purchase'].includes(operation);
   return true;
 }
 export function enforcePolicy(config, settings, operation) {

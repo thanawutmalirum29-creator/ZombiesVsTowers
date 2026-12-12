@@ -21,7 +21,9 @@ export const BATTLE_LIMITS = Object.freeze({
   checkpointBytes: 16 * 1024,
   snapshotBytes: 128 * 1024,
   commandsPerCheckpoint: 32,
-  ticksPerCheckpoint: 120,
+  // Bounded ten-second batches amortize persistence without changing replay.
+  // Earlier clients' 120-tick checkpoints remain valid.
+  ticksPerCheckpoint: 600,
   // Transport lease, not a campaign defeat timer. Expiry never deletes a save.
   leaseMilliseconds: 24 * 60 * 60 * 1000,
   kernelBytes: 256 * 1024,
@@ -278,7 +280,13 @@ async function replayKernel(seed, setup, saved, ticks = 0, commands = []) {
   // This avoids rebuilding dozens of class/prototype definitions per chunk.
   kernel.reset(seed, setup);
   if (saved) kernel.restore(saved);
-  if (ticks) kernel.step(ticks, commands);
+  // The signed kernel still executes its unchanged bounded 120-tick step.
+  // One request can contain at most five steps; restore and serialize once.
+  for (let remaining = ticks; remaining > 0 && kernel.summary().outcome === 'ongoing';) {
+    const count = Math.min(120, remaining), from = kernel.summary().tick;
+    kernel.step(count, commands.filter(command => command.tick > from && command.tick <= from + count));
+    remaining -= count;
+  }
   return { saved: kernel.snapshot(), summary: kernel.summary(), ledger: kernel.killLedger() };
 }
 
@@ -337,8 +345,19 @@ export async function advanceVerifiedBattle(session, submission, { account, ...c
   });
   const targets = submission.commands.filter(command => command.kind === 'target');
   const row = account.challenge || account.campaign;
+  let elapsedSeconds = Math.max(0, session.snapshot.startedPlayTime + summary.elapsedUnits / 120 - row.total_play_time);
+  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds > 10.000001)
+    fail('INVALID_BATTLE_CHECKPOINT', 'ช่วงตรวจสอบการต่อสู้ไม่ถูกต้อง', 400);
+  // Keep the pinned economy adapter's original two-second bound and formulas.
+  // All verified kills are applied exactly once, and these in-memory steps
+  // still produce one atomic account/checkpoint/reward commit below.
   service.applyVerifiedBattleProgress({ kills: ledger.slice(session.rewardCursor),
-    elapsedSeconds: Math.max(0, session.snapshot.startedPlayTime + summary.elapsedUnits / 120 - row.total_play_time), targets });
+    elapsedSeconds: Math.min(2, elapsedSeconds), targets });
+  elapsedSeconds -= Math.min(2, elapsedSeconds);
+  for (let step = 1; elapsedSeconds > 0 && step < 5; step++) {
+    const seconds = step === 4 ? elapsedSeconds : Math.min(2, elapsedSeconds);
+    service.applyVerifiedBattleProgress({ kills: [], elapsedSeconds: seconds }); elapsedSeconds -= seconds;
+  }
   let result = null;
   if (summary.outcome !== 'ongoing') {
     result = summary.outcome === 'clear' ? await service.api.completeWave(session.snapshot.encounterId)

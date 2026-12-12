@@ -8,6 +8,21 @@ import java.util.Locale;
 final class GameOrigin {
     private GameOrigin() {}
 
+    static String distributionChannel(String installerPackage) {
+        return "com.android.vending".equals(installerPackage) ? "play" : "direct";
+    }
+
+    static String nativeLaunchUrl(String origin, int versionCode, int protocolVersion, String channel) {
+        if (versionCode < 1 || versionCode > 2100000000 || protocolVersion < 0 || protocolVersion > 10000
+                || !("play".equals(channel) || "direct".equals(channel))) {
+            throw new IllegalArgumentException("Invalid native compatibility hint");
+        }
+        // Public compatibility hints only: never identity, auth, or payment proof.
+        // The origin still comes exclusively from the reviewed release config.
+        return launchUrl(origin) + "?zvt_native=android&zvt_native_build=" + versionCode
+                + "&zvt_native_protocol=" + protocolVersion + "&zvt_native_channel=" + channel;
+    }
+
     static String launchUrl(String origin) {
         if (origin == null || origin.isEmpty()) {
             throw new IllegalArgumentException("Game origin is not configured");

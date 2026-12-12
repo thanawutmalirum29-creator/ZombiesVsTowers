@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { localPlayerCanary, CANARY_TIME } from './helpers/player-canary-env.mjs';
 import { BATTLE_VERIFICATION, battleAvailability } from '../server/battleMetadata.js';
 import { publicBattleReleaseId, PUBLIC_BATTLE_BUDGET } from '../server/battleReleasePolicy.js';
+import { RESOURCE_POLICY_DEFAULTS } from '../server/resourcePolicy.js';
 
 const release = publicBattleReleaseId(BATTLE_VERIFICATION);
 const production = { ENVIRONMENT: 'production', BETA_ONLY: 'false', REGISTRATION_OPEN: 'true',
@@ -203,4 +204,48 @@ test('public checkpoints keep bounded receipts and include pruning in full-route
   assert.deepEqual(await player.record(), after);
   t.diagnostic(JSON.stringify({ evidence: 'local full public HTTP + DO + D1 with 512 retained receipts',
     rowsRead: retained.rowsRead, rowsWritten: retained.rowsWritten }));
+});
+
+test('configured replay ceilings are authoritative while pending larger batches and recovery remain valid', { timeout: 90000 }, async t => {
+  const env=await environment();t.after(env.close);const player=await env.seed();
+  const before=await player.record();
+  assert.equal(success(await player.request('/api/status')).resourcePolicy.checkpointTicks,600);
+  await settings(env,{resourcePolicy:{checkpointTicks:600}});
+  for (const path of ['/api/config','/api/status']) {
+    const invalid=await player.request(path);assert.equal(invalid.status,503);assert.equal(invalid.value.error.code,'RESOURCE_POLICY_INVALID');
+  }
+  assert.equal((await player.action('start',command(0,{options:{}}))).value.error.code,'RESOURCE_POLICY_INVALID');
+  assert.deepEqual(await player.record(),before);
+  const policy={...RESOURCE_POLICY_DEFAULTS,checkpointTicks:300,globalAttemptsPerDay:100,playerAttemptsPerDay:20,playerAttemptsPerMinute:5};
+  await settings(env,{resourcePolicy:policy});
+  const config=success(await player.request('/api/config'));
+  assert.equal(config.battleVerification.checkpointTicks,300);
+  assert.equal(config.battleVerification.maxTicksPerCheckpoint,600);
+  assert.equal(success(await player.request('/api/status')).resourcePolicy.globalAttemptsPerDay,100);
+  success(await player.action('start',command(0,{options:{}})));
+  const first=await player.battle(),record=await player.record();
+  await settings(env,{resourcePolicy:{...policy,checkpointTicks:120}});
+  await env.control({now:CANARY_TIME+10000});
+  const pending={...checkpoint(first),toTick:600};
+  success(await player.action('checkpoint',command(record.revision,{checkpoint:pending})));
+  const current=await player.record(),battle=await player.battle(),day=new Date(CANARY_TIME).toISOString().slice(0,10);
+  const minute='player-replay:minute:'+player.id+':'+Math.floor((CANARY_TIME+10000)/60000);
+  await env.db.prepare('UPDATE quota_counters SET count=5 WHERE key=?').bind(minute).run();
+  const denied=await player.action('checkpoint',command(current.revision,{checkpoint:checkpoint(battle)}));
+  assert.equal(denied.value.error.code,'PLAYER_REPLAY_BUDGET');assert.deepEqual(await player.record(),current);
+  await env.db.prepare('UPDATE quota_counters SET count=100 WHERE key=?').bind('player-replay:day:'+day).run();
+  const resumed=success(await player.action('resume',command(current.revision,{battleId:battle.battleId})));
+  assert.equal(resumed.battle.status,'active');
+  const stopped=success(await player.action('abandon',command(resumed.revision,{battleId:battle.battleId})));
+  assert.equal(stopped.battle.summary.outcome,'retreated');
+  assert.equal((await player.record()).state.campaign.money,current.state.campaign.money);
+});
+
+test('a new verified clear replaces an unverified legacy score instead of promoting its number', { timeout: 90000 }, async t => {
+  const env=await environment();t.after(env.close);const player=await env.seed();
+  await env.db.prepare("INSERT INTO leaderboard(player_id,category,score,verified,updated_at) VALUES (?,'campaign',999999,0,?)")
+    .bind(player.id,CANARY_TIME).run();
+  await complete(env,player);
+  const ranking=success(await player.request('/api/leaderboard?category=campaign'));
+  assert.equal(ranking.myScore,1);assert.equal(ranking.me.proof.outcome,'clear');
 });

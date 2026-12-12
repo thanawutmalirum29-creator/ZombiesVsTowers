@@ -20,6 +20,14 @@ const currentVersion = battle => battle?.kernelHash === KERNEL_SOURCE_HASH &&
   battle.rulesetVersion === BATTLE_RULESET_VERSION && battle.mathVersion === BATTLE_MATH_VERSION;
 const versionError = () => new OnlineError('กติกาการต่อสู้เปลี่ยนแล้ว กรุณาถอนกำลังเพื่อเก็บผลที่เซิร์ฟเวอร์ยืนยันแล้ว', 'BATTLE_VERSION_MISMATCH', 409);
 export { currentVersion as isCurrentBattleVersion, versionError as createBattleVersionError };
+export function negotiatedCheckpointTicks(config = {}) {
+  const maximum = config.battleVerification?.maxTicksPerCheckpoint;
+  const desired = config.battleVerification?.checkpointTicks;
+  // An older server advertises 120 (or no hint). Never send a new larger
+  // payload to it; a malformed hint cannot remove the client hard bound.
+  if (!Number.isSafeInteger(maximum) || maximum < 1) return 120;
+  return Math.min(600, maximum, Number.isSafeInteger(desired) && desired >= 1 ? desired : 120);
+}
 /** Network/replay adapter without DOM or local-save access. All persisted
  * browser data are pending commands, never trusted state or rewards. */
 export class OnlineBattleClient {
@@ -27,6 +35,7 @@ export class OnlineBattleClient {
     this.transport = transport; this.onError = onError; this.onSnapshot = onSnapshot;
     this.battle = null; this.kernel = null; this.commands = []; this.pending = null;
     this.blocked = false; this.inFlight = null; this.result = null;
+    this.rankingsCache = new Map(); this.rankingsOwner = null; this.rankingsRevision = null;
   }
   get active() { return Boolean(this.kernel && this.battle?.status === 'active' && this.playerId === this.transport.session?.player?.id); }
   key() { this.transport.requireSession(); return PREFIX + this.transport.session.player.id; }
@@ -212,7 +221,8 @@ export class OnlineBattleClient {
     if (!this.active || this.blocked || this.inFlight) return null;
     const tick = this.kernel.summary().tick + 1;
     const result = this.kernel.step(1, this.commands.filter(command => command.tick === tick));
-    if (result.tick - this.battle.checkpoint.tick >= 120 || result.outcome !== 'ongoing') this.flush().catch(() => {});
+    if (result.tick - this.battle.checkpoint.tick >= negotiatedCheckpointTicks(this.transport.config)
+      || this.commands.length >= 28 || result.outcome !== 'ongoing') this.flush().catch(() => {});
     return result;
   }
   flush() {
@@ -253,6 +263,33 @@ export class OnlineBattleClient {
       this.battle = { ...this.battle, ...data.battle };
     }
     return this.resume();
+  }
+  async rankings(category) {
+    this.transport.requireSession();
+    const owner = this.transport.session.player.id, revision = this.transport.revision;
+    if (this.rankingsOwner !== owner || this.rankingsRevision !== revision) {
+      this.rankingsCache.clear(); this.rankingsOwner = owner; this.rankingsRevision = revision;
+    }
+    const now = Date.now(), prior = this.rankingsCache.get(category);
+    if (prior && (prior.pending || prior.expiresAt > now)) return prior.pending || prior.value;
+    // Only ephemeral account-scoped memory: never HTTP-cache a personalized
+    // response, persist it in a service worker, or reuse it after account switch.
+    const seconds = this.transport.config?.resourcePolicy?.leaderboardRefreshSeconds;
+    const ttl = (Number.isSafeInteger(seconds) && seconds >= 30 && seconds <= 300 ? seconds : 60) * 1000;
+    const entry = { pending: null, expiresAt: 0, value: null };
+    entry.pending = this.transport.request('/api/leaderboard?category=' + encodeURIComponent(category)).then(value => {
+      this.requireOwner(owner);
+      if (this.transport.revision === revision && this.rankingsCache.get(category) === entry) {
+        entry.value = value; entry.expiresAt = Date.now() + ttl; entry.pending = null;
+      } else if (this.rankingsCache.get(category) === entry) this.rankingsCache.delete(category);
+      return value;
+    }).catch(error => {
+      if (this.rankingsCache.get(category) === entry) this.rankingsCache.delete(category);
+      throw error;
+    });
+    this.rankingsCache.set(category, entry);
+    if (this.rankingsCache.size > 8) this.rankingsCache.delete(this.rankingsCache.keys().next().value);
+    return entry.pending;
   }
   async settle({ retreat = false } = {}) {
     if (this.blocked) await this.retry();

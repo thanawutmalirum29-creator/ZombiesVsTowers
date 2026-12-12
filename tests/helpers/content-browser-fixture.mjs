@@ -21,13 +21,16 @@ export async function browserFixture(t, { browserName = process.env.CONTENT_BROW
     <link rel="stylesheet" href="/assets/content-loader/style.css"><link rel="stylesheet" data-content-href="/assets/game.css"></head>
     <body><div id="appShell" data-content-await inert><button id="deployBtn" disabled>Play</button><button id="contentAlphaEntry">Online Alpha</button></div>
     ${gate}<script type="module" src="/assets/content-loader/bootstrap.js"></script></body></html>`);
-  let fixture, online = true, badPath = null, interruptPath = null, interrupted = false;
-  async function setContent(sequence, { failBoot = false, large = false, waitForInit = false } = {}) {
+  let fixture, online = true, badPath = null, interruptPath = null, interrupted = false, heldPath = null;
+  const heldResponses = [];
+  const baseNativePolicy = { schema: 1, applicationId: 'com.zombiesvstowers.game', nativeMinVersionCode: 1, nativeMinProtocolVersion: 0, latestVersionCode: 1, downloads: { direct: null, play: null } };
+  async function setContent(sequence, { failBoot = false, large = false, waitForInit = false, nativePolicy = baseNativePolicy } = {}) {
     const main = `export async function init() { ${waitForInit ? "await window.fixtureInit;" : ""} ${failBoot ? 'throw new Error("Synthetic signed runtime failure");' : `document.documentElement.dataset.gameReady = '${sequence}'; document.getElementById('deployBtn').disabled = false; document.getElementById('appShell').inert = false;`} }`
       + (large ? '/*' + 'x'.repeat(650000) + '*/' : '');
     // Reproduce the real game's later-loaded base dialog rule. The trusted gate
     // must remain visible after game styles arrive, including on reconnect.
     fixture = await testRelease(identity, { sequence, values: { '/scr/main.js': main,
+      '/assets/native-compatibility.json': JSON.stringify(nativePolicy),
       '/assets/game.css': `.overlay { display: none; position: fixed; z-index: 50; } body { background: #${sequence}01010; }` } });
   }
   await setContent(1);
@@ -48,6 +51,10 @@ export async function browserFixture(t, { browserName = process.env.CONTENT_BROW
     const total = body.length, etag = '"' + path + '-' + total + '"';
     const headers = { 'Content-Type': path.endsWith('.html') ? 'text/html' : path.endsWith('.css') ? 'text/css' : path.endsWith('.json') ? 'application/json' : path.endsWith('.webp') ? 'image/webp' : 'text/javascript',
       'Cache-Control': 'public, max-age=0, must-revalidate', 'Accept-Ranges': 'bytes', ETag: etag, 'Content-Length': total };
+    if (heldPath === path) {
+      res.writeHead(200, headers); res.write(body.subarray(0, 550000));
+      heldResponses.push(() => res.end(body.subarray(550000))); return;
+    }
     if (interruptPath === path && !interrupted) {
       interrupted = true; res.writeHead(200, headers); res.write(body.subarray(0, 550000));
       setTimeout(() => res.destroy(), 30); return;
@@ -66,7 +73,7 @@ export async function browserFixture(t, { browserName = process.env.CONTENT_BROW
     : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const context = await browser.newContext(browserName === 'webkit' ? devices['iPad Pro 11 landscape'] : { viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  t.after(async () => { await browser.close(); await new Promise(resolve => server.close(resolve)); });
+  t.after(async () => { for (const release of heldResponses.splice(0)) release(); await browser.close(); await new Promise(resolve => server.close(resolve)); });
   async function open() {
     await page.goto(origin + '/#alpha');
     await page.waitForFunction(() => !document.getElementById('contentDownload').hidden || !document.getElementById('contentRetry').hidden);
@@ -78,5 +85,7 @@ export async function browserFixture(t, { browserName = process.env.CONTENT_BROW
   async function state() { return page.evaluate(async () => { const { ContentStore } = await import('/assets/content-loader/store.js'); return new ContentStore().state(); }); }
   return { browser, context, page, origin, requests, identity, setContent, open, install, state,
     get release() { return fixture.release; }, setOnline: value => { online = value; }, setBadPath: path => { badPath = path; },
-    interruptOnce: path => { interruptPath = path; interrupted = false; } };
+    interruptOnce: path => { interruptPath = path; interrupted = false; },
+    holdDownload: path => { heldPath = path; },
+    releaseDownloads: () => { heldPath = null; for (const release of heldResponses.splice(0)) release(); } };
 }

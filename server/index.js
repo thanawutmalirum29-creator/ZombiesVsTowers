@@ -13,6 +13,9 @@ import { recordClientEvents } from './analytics.js';
 import { publicEvents } from './events.js';
 import { resolvePlayerBattleAccess, publicPlayerBattleAccess, PLAYER_CANARY_SCOPE } from './playerBattleAccess.js';
 import { dispatchPlayerBattle, isPlayerBattleServicePath } from './playerBattleDispatch.js';
+import { publicResourcePolicy } from './resourcePolicy.js';
+import { commerceReadiness, publicCommerceCatalog } from './commerceCatalog.js';
+import { commerceAccount, equipCosmetic, purchaseIntent, purchaseStatus, stripeWebhook } from './commerce.js';
 
 export function createApp({ fetcher = fetch, now = () => Date.now(), observe = () => {},
   logCanary = record => console.log(JSON.stringify(record)), internalBattleService = false } = {}) {
@@ -37,6 +40,11 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       return dispatchPlayerBattle(request, config, env.PLAYER_BATTLE_SERVICE);
     }
     const repository = env.DB ? new Repository(env.DB, meta => { metric.rowsRead += meta.rows_read || 0; metric.rowsWritten += meta.rows_written || 0; }) : null;
+    if (path === '/api/payments/stripe/webhook') {
+      requireOnline(env);
+      limit('payment-webhook:' + (request.headers.get('CF-Connecting-IP') || 'local'), timestamp, 120);
+      return json(await stripeWebhook(request, { config, repository, now: timestamp, fetcher }));
+    }
     if (request.method === 'GET' && path === '/api/events') {
       return json(await publicEvents(config.onlineEnabled ? repository : null, timestamp));
     }
@@ -46,6 +54,7 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
         [provider, config.onlineEnabled && config.configured && configured]));
       const maintenance = config.maintenance || Boolean(settings.maintenance) || settings.budgetLevel === 'maintenance';
       const battle = battleAvailability(config, settings);
+      const commerce = commerceReadiness(config, settings), ads = advertisementConfig(config, settings);
       if (path === '/api/status') return json({ ok: true, apiVersion: API_VERSION, buildVersion: BUILD_VERSION,
         stateSchemaVersion: STATE_SCHEMA_VERSION, serverTime: timestamp, environment: config.environment,
         maintenance, onlineEnabled: config.onlineEnabled, configured: config.configured,
@@ -53,6 +62,9 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
           && ['normal', 'warn'].includes(settings.budgetLevel),
         appMinVersion: 1, rulesetVersion: BATTLE_VERIFICATION.rulesetVersion || BATTLE_VERIFICATION.version,
         contentVersion: CONTENT_VERSION, contentManifestUrl: CONTENT_MANIFEST_URL,
+        resourcePolicy: publicResourcePolicy(settings),
+        monetization: { purchases: commerce, ads: { mode: ads.mode, provider: ads.provider, configurationReady: ads.configurationReady,
+          reason: ads.reason, minimumIntervalSeconds: ads.minimumIntervalSeconds, rewardVerificationAvailable: ads.rewardVerificationAvailable } },
         endpoints: { auth: authProviders, state: config.onlineEnabled && config.configured,
           commands: config.onlineEnabled && config.configured && !maintenance && quotaPolicy(settings.budgetLevel, 'command'),
           battles: battle.battles, leaderboard: battle.leaderboard } });
@@ -61,8 +73,9 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
         googleClientId: authProviders.google ? config.googleClientId : '',
         turnstileSiteKey: config.onlineEnabled && config.configured ? config.turnstileSiteKey : '',
         maintenance,
-        features: { battles: battle.battles, leaderboard: battle.leaderboard, purchases: false, rewardedEconomy: false },
-        battleVerification: battle, ads: advertisementConfig(config, settings) });
+        features: { battles: battle.battles, leaderboard: battle.leaderboard, purchases: commerce.checkoutReady, rewardedEconomy: false },
+        resourcePolicy: publicResourcePolicy(settings), commerce: publicCommerceCatalog(config, settings),
+        battleVerification: battle, ads });
     }
     requireOnline(env);
     requireValue(['GET', 'POST'].includes(request.method), 'METHOD_NOT_ALLOWED', 'ไม่รองรับวิธีเรียกนี้', 405);
@@ -137,6 +150,17 @@ export function createApp({ fetcher = fetch, now = () => Date.now(), observe = (
       return json({ deleted: true, backupRetentionDays: 7 }, 200, { 'Set-Cookie': cookie('session', '', config, 0) });
     }
     const settings = await repository.settings();
+    if (path === '/api/commerce/catalog' && !write) return json(publicCommerceCatalog(config, settings));
+    if (path === '/api/commerce/account' && !write) return json(await commerceAccount({ repository, auth, config, settings }));
+    if (path === '/api/commerce/equip' && write) {
+      enforcePolicy(config, settings, 'command');
+      return json(await equipCosmetic(body, { repository, auth, now: timestamp }));
+    }
+    if (path === '/api/purchases/intents' && write) {
+      enforcePolicy(config, settings, 'purchase');
+      return json(await purchaseIntent(body, { repository, auth, config, settings, now: timestamp, fetcher }));
+    }
+    if (path === '/api/purchases/status' && !write) return json(await purchaseStatus(new URL(request.url).searchParams.get('intentId'), { repository, auth }));
     if (path === '/api/commands' && write) return json(await executeCommand(body, { repository, auth, config, settings, now: timestamp }));
     if (path.startsWith('/api/battles') || path.startsWith('/api/leaderboard')) {
       const battleAccess = resolvePlayerBattleAccess({ config, auth, settings, now: timestamp,

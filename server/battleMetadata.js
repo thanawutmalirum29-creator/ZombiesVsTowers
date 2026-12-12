@@ -8,7 +8,7 @@ export const BATTLE_MATH_VERSION = 'zvt-binary64-spatial-1';
 export const KERNEL_SNAPSHOT_VERSION = 2;
 export const KERNEL_SOURCE_HASH = 'a5de316045d638ea4b725aca61416f2fd0253ea7d72e68af7226ac525cfd7d18';
 export const BATTLE_LIMITS = Object.freeze({ checkpointBytes: 16384, snapshotBytes: 131072,
-  commandsPerCheckpoint: 32, ticksPerCheckpoint: 120, leaseMilliseconds: 86400000, kernelBytes: 262144 });
+  commandsPerCheckpoint: 32, ticksPerCheckpoint: 600, leaseMilliseconds: 86400000, kernelBytes: 262144 });
 export const BATTLE_VERIFICATION = Object.freeze({ available: false, version: BATTLE_RULESET_VERSION,
   rulesetVersion: BATTLE_RULESET_VERSION, mathVersion: BATTLE_MATH_VERSION,
   kernelSnapshotVersion: KERNEL_SNAPSHOT_VERSION, kernelHash: KERNEL_SOURCE_HASH,

@@ -2,6 +2,7 @@ import { online, isOnlineMode, currentOnlinePlayer, exportLegacyData, PLAY_MODE_
 import { confirmGameAction, dialogHeader } from "./dialogs.js";
 import { icon } from "./gameIcons.js";
 import { signInWithGoogle, loadIdentityScript, waitForProvider } from "./googleLogin.js";
+import { applyAccountCosmetics, createCheckout, priceLabel } from "../services/commerce.js";
 
 let activePanel;
 const GITHUB_PENDING = "tvz_github_login_pending";
@@ -21,6 +22,10 @@ function button(text, handler, className = "btn-primary") {
 }
 
 function styles() {
+  if (!document.getElementById("commerceStyles")) {
+    const commerce = document.createElement("link"); commerce.id = "commerceStyles"; commerce.rel = "stylesheet";
+    commerce.href = new URL("../../assets/commerce.css", import.meta.url).href; document.head.append(commerce);
+  }
   if (document.getElementById("accountStyles")) return;
   const link = document.createElement("link");
   link.id = "accountStyles";
@@ -364,6 +369,7 @@ export function openAccountPage(event) {
               <button type="button" data-account-action="recover"><span class="account-action-icon">${icon("timer")}</span>กู้คืนรายการที่รอยืนยัน</button>
               <button type="button" data-account-action="export"><span class="account-action-icon" aria-hidden="true"><span class="login-download">↓</span></span>ดาวน์โหลดข้อมูลบัญชี</button>
               <button type="button" data-account-action="export-legacy" aria-describedby="accountSaveNote"><span class="account-action-icon">${icon("home")}</span>ส่งออกเซฟเดิม</button>
+              <button type="button" data-account-action="store">ร้านของตกแต่ง</button>
             </div>
             <p id="accountSaveNote">ความคืบหน้าและทรัพยากรในเครื่องเก็บแยกจากบัญชีออนไลน์</p>
           </section>
@@ -397,6 +403,11 @@ export function openAccountPage(event) {
     provider.textContent = names.length ? "เข้าสู่ระบบด้วย " + names.join(", ") : "";
   }
   showPlayer(player);
+  const cosmeticsCheck = new AbortController();
+  view.onClose(() => cosmeticsCheck.abort());
+  void online.request("/api/commerce/account", { signal: cosmeticsCheck.signal }).then(data => {
+    if (view.overlay.isConnected && currentOnlinePlayer()?.id === player.id) applyAccountCosmetics(shell.querySelector(".account-card"), data);
+  }).catch(() => { /* Optional cosmetic lookup cannot block account controls. */ });
   const battleNote = shell.querySelector("#accountBattleAccess");
   const sessionCheck = new AbortController();
   view.onClose(() => sessionCheck.abort());
@@ -430,6 +441,7 @@ export function openAccountPage(event) {
       finally { control.disabled = false; }
     };
   }
+  bindAction("store", openCommercePage);
   bindAction("copy", async () => {
     try { await navigator.clipboard.writeText(playerId.textContent); }
     catch { throw Error("คัดลอก Player ID ไม่สำเร็จ กรุณาตรวจสอบสิทธิ์คลิปบอร์ดของเบราว์เซอร์"); }
@@ -455,4 +467,61 @@ export function openAccountPage(event) {
   bindAction("delete", async () => {
     await online.deleteAccount(); location.reload();
   }, { title: "ลบข้อมูลบัญชีนี้?", description: "ข้อมูลบัญชีออนไลน์และความคืบหน้าจะถูกลบ กรุณาดาวน์โหลดข้อมูลก่อน เซฟในเครื่องไม่ถูกลบ", confirmLabel: "ยืนยันลบบัญชี" });
+}
+
+export async function openCommercePage() {
+  if (!isOnlineMode() || !currentOnlinePlayer()) return openAccountPage();
+  const storePlayerId = currentOnlinePlayer().id;
+  const requireStoreOwner = () => { if (currentOnlinePlayer()?.id !== storePlayerId) throw Object.assign(Error("บัญชีเปลี่ยนแล้ว กรุณาเปิดร้านใหม่"), { code: "ACCOUNT_CHANGED" }); };
+  const shell = node("section", undefined, "panel commerce-store");
+  const heading = node("header"), back = button("กลับบัญชี", () => { activePanel?.close(); openAccountPage(); }, "btn-secondary");
+  heading.append(node("h2", "ร้านของตกแต่ง"), back);
+  const note = node("p", "ของตกแต่งใช้กับการ์ดบัญชี ไม่มีผลต่อความแข็งแกร่ง รางวัล หรืออันดับ", "commerce-note");
+  const grid = node("div", undefined, "commerce-grid");
+  const status = node("p", "กำลังตรวจสินค้ากับบัญชี…", "account-status");
+  shell.append(heading, note, grid, status);
+  const view = panel(shell, "commerce-overlay"), controller = new AbortController();
+  view.onClose(() => controller.abort());
+  queueMicrotask(() => back.focus({ preventScroll: true }));
+  async function refresh() {
+    requireStoreOwner();
+    const data = await online.request("/api/commerce/account", { signal: controller.signal });
+    requireStoreOwner();
+    if (!view.overlay.isConnected) return;
+    grid.replaceChildren();
+    status.textContent = data.checkoutReady ? "ชำระเงินผ่าน Stripe สิทธิ์เข้าบัญชีเมื่อเซิร์ฟเวอร์ตรวจสอบการชำระเงินแล้ว"
+      : "กำลังเตรียมเปิดร้าน ยังไม่มีการเรียกเก็บเงิน ดูตัวอย่างของตกแต่งได้ที่นี่";
+    const owned = new Set(data.entitlements.filter(item => item.status === "active").map(item => item.product_id));
+    for (const product of data.products) {
+      const item = node("article", undefined, "commerce-product");
+      const preview = node("div", product.kind === "badge" ? "★ ผู้สนับสนุน" : currentOnlinePlayer()?.name || "Player", "commerce-preview");
+      preview.dataset.preview = product.preview;
+      item.append(preview, node("h3", product.name), node("p", product.description));
+      const has = owned.has(product.id), selected = data.selected[product.kind] === product.id;
+      item.append(node("p", has ? "มีในบัญชีแล้ว" : priceLabel(product.price), has ? "commerce-owned" : ""));
+      const action = button(has ? (selected ? "ถอดของตกแต่ง" : "ใช้ของตกแต่งนี้") : product.available ? "ซื้อ " + priceLabel(product.price) : "เตรียมเปิดจำหน่าย", async () => {
+        action.disabled = true;
+        try {
+          requireStoreOwner();
+          if (has) {
+            await online.request("/api/commerce/equip", { body: { slot: product.kind, productId: selected ? null : product.id }, signal: controller.signal });
+            await refresh();
+          } else {
+            const approved = await confirmGameAction({ title: "ซื้อ" + product.name + "?", description: priceLabel(product.price) + " · ของตกแต่งสำหรับบัญชีนี้ ใช้ได้ถาวร ไม่มีผลต่อการต่อสู้", confirmLabel: "ไปชำระเงิน" });
+            if (!approved || !view.overlay.isConnected) return;
+            requireStoreOwner();
+            const intent = await createCheckout(online, product.id);
+            requireStoreOwner();
+            if (!view.overlay.isConnected) return;
+            if (intent.checkoutUrl && intent.playerId === storePlayerId) location.assign(intent.checkoutUrl);
+            else { await refresh(); status.textContent = intent.status === "fulfilled" ? "สิทธิ์สินค้าบันทึกในบัญชีแล้ว" : "รายการเดิมสิ้นสุดแล้ว กรุณาตรวจบัญชีก่อนเริ่มรายการใหม่"; }
+          }
+        } catch (error) { if (!controller.signal.aborted) view.error(error); }
+        finally { action.disabled = !has && !product.available; }
+      });
+      action.disabled = !has && !product.available;
+      item.append(action); grid.append(item);
+    }
+  }
+  try { await refresh(); } catch (error) { if (!controller.signal.aborted) view.error(error); }
 }

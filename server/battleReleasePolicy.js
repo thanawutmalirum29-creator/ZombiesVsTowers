@@ -1,6 +1,7 @@
 // Public release selection and its D1 commit fence. The policy snapshot is
 // created by battleRoute after this gate passes, never from request data.
 import { ApiError, requireValue } from './errors.js';
+import { resourcePolicy } from './resourcePolicy.js';
 
 export const PUBLIC_BATTLE_BUDGET = Object.freeze({ globalAttemptsPerDay: 3000,
   playerAttemptsPerDay: 1500, playerAttemptsPerMinute: 90 });
@@ -25,7 +26,10 @@ export function publicBattleAvailability(verification, limits, config = {}, sett
     message: available ? 'ผลการต่อสู้และรางวัลยืนยันด้วยการจำลองบนเซิร์ฟเวอร์'
       : 'การต่อสู้ออนไลน์ยังปิดอยู่ ข้อมูลและรายการที่ยืนยันแล้วยังคงอยู่',
     leaderboard: available && config.leaderboardEnabled === true && settings.leaderboardEnabled === true,
-    maxTicksPerCheckpoint: limits.ticksPerCheckpoint };
+    maxTicksPerCheckpoint: limits.ticksPerCheckpoint,
+    // A pacing recommendation, not a new validity fence. Lowering it must not
+    // reject an already-persisted pending batch from a connected older client.
+    checkpointTicks: Math.min(limits.ticksPerCheckpoint, resourcePolicy(settings).checkpointTicks) };
 }
 
 export function battleReleaseChanged() {

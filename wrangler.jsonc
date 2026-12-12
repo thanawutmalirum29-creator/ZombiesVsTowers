@@ -6,9 +6,21 @@
   "workers_dev": true,
   "preview_urls": false,
   "durable_objects": {
-    "bindings": [{ "name": "PLAYER_BATTLE_SERVICE", "class_name": "PlayerBattleService" }]
+    "bindings": [
+      {
+        "name": "PLAYER_BATTLE_SERVICE",
+        "class_name": "PlayerBattleService"
+      }
+    ]
   },
-  "migrations": [{ "tag": "player-battle-service-v1", "new_sqlite_classes": ["PlayerBattleService"] }],
+  "migrations": [
+    {
+      "tag": "player-battle-service-v1",
+      "new_sqlite_classes": [
+        "PlayerBattleService"
+      ]
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -39,7 +51,12 @@
     "BATTLES_ENABLED": "true",
     "LEADERBOARD_ENABLED": "true",
     "ANALYTICS_ENABLED": "false",
-    "GITHUB_CLIENT_ID": "Ov23liQbwBCU7zUwjRRU"
+    "GITHUB_CLIENT_ID": "Ov23liQbwBCU7zUwjRRU",
+    "ADS_PRIVACY_READY": "false",
+    "COMMERCE_MODE": "OFF",
+    "COMMERCE_APPROVED": "false",
+    "COMMERCE_LEGAL_READY": "false",
+    "STRIPE_PRICES_JSON": "{}"
   },
   "env": {
     "staging": {
@@ -47,13 +64,29 @@
       "main": "worker/player-staging.mjs",
       "durable_objects": {
         "bindings": [
-          { "name": "PLAYER_REPLAY", "class_name": "PlayerReplayHelper" },
-          { "name": "PLAYER_BATTLE_SERVICE", "class_name": "PlayerBattleService" }
+          {
+            "name": "PLAYER_REPLAY",
+            "class_name": "PlayerReplayHelper"
+          },
+          {
+            "name": "PLAYER_BATTLE_SERVICE",
+            "class_name": "PlayerBattleService"
+          }
         ]
       },
       "migrations": [
-        { "tag": "player-replay-v1", "new_sqlite_classes": ["PlayerReplayHelper"] },
-        { "tag": "player-battle-service-v1", "new_sqlite_classes": ["PlayerBattleService"] }
+        {
+          "tag": "player-replay-v1",
+          "new_sqlite_classes": [
+            "PlayerReplayHelper"
+          ]
+        },
+        {
+          "tag": "player-battle-service-v1",
+          "new_sqlite_classes": [
+            "PlayerBattleService"
+          ]
+        }
       ],
       "vars": {
         "ENVIRONMENT": "staging",
@@ -78,7 +111,12 @@
         "BATTLES_ENABLED": "true",
         "LEADERBOARD_ENABLED": "true",
         "ANALYTICS_ENABLED": "false",
-        "GITHUB_CLIENT_ID": "Ov23liOscaUVu5APahhF"
+        "GITHUB_CLIENT_ID": "Ov23liOscaUVu5APahhF",
+        "ADS_PRIVACY_READY": "false",
+        "COMMERCE_MODE": "OFF",
+        "COMMERCE_APPROVED": "false",
+        "COMMERCE_LEGAL_READY": "false",
+        "STRIPE_PRICES_JSON": "{}"
       },
       "d1_databases": [
         {
@@ -127,7 +165,12 @@
         "BATTLES_ENABLED": "false",
         "LEADERBOARD_ENABLED": "false",
         "ANALYTICS_ENABLED": "false",
-        "GITHUB_CLIENT_ID": ""
+        "GITHUB_CLIENT_ID": "",
+        "ADS_PRIVACY_READY": "false",
+        "COMMERCE_MODE": "OFF",
+        "COMMERCE_APPROVED": "false",
+        "COMMERCE_LEGAL_READY": "false",
+        "STRIPE_PRICES_JSON": "{}"
       },
       "d1_databases": [
         {

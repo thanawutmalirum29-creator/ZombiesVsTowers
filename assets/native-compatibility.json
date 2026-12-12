@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "applicationId": "com.zombiesvstowers.game",
+  "nativeMinVersionCode": 1,
+  "nativeMinProtocolVersion": 0,
+  "latestVersionCode": 1,
+  "downloads": { "direct": null, "play": null }
+}

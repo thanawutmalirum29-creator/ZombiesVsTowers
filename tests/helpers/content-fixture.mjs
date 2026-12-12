@@ -11,7 +11,7 @@ export async function testRelease(identity, { sequence = 1, values = { '/scr/mai
   const files = [], bodies = new Map();
   for (const url of Object.keys(values).sort()) {
     const body = typeof values[url] === 'string' ? new TextEncoder().encode(values[url]) : values[url];
-    files.push({ url, bytes: body.byteLength, sha256: await sha256(body), mime: url.endsWith('.css') ? 'text/css' : 'text/javascript' }); bodies.set(url, body);
+    files.push({ url, bytes: body.byteLength, sha256: await sha256(body), mime: url.endsWith('.css') ? 'text/css' : url.endsWith('.json') ? 'application/json' : 'text/javascript' }); bodies.set(url, body);
   }
   const manifest = { schema: 1, origin: CANONICAL_ORIGIN, version: 'unit-content-' + sequence, sequence, appBuildMin: APP_BUILD,
     apiVersion: API_VERSION, rulesetVersion: RULESET_VERSION, createdAt: '2026-12-11T00:00:00Z', entryPoint: '/scr/main.js',

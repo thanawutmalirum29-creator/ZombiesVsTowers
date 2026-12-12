@@ -1,7 +1,13 @@
 import { ContentError, LIMITS, requireOnlineStatus, verifyEnvelope } from "./core.js";
 import { MANIFEST_URL } from "./trust.js";
+import { NATIVE_POLICY_PATH, validateNativePolicy, nativeUpdateDecision } from './compatibility.js';
 
 const checkpointBytes = 512 * 1024;
+// Keep local checkpoint writes bounded for large packs instead of rewriting
+// an ever-growing 64 MiB partial every 512 KiB. Interrupted bytes are retried.
+export const partialCheckpointBytes = fileBytes => Math.max(checkpointBytes, Math.ceil(fileBytes / 16));
+export const downloadConcurrency = (files, connection) => connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')
+  || files.some(file => file.bytes >= 8 * 1024 * 1024) ? 1 : 3;
 const strongETag = value => typeof value === "string" && /^"[^"\r\n]*"$/.test(value) ? value : null;
 const downloadFailure = error => error && typeof error === "object" ? error
   : new ContentError("DOWNLOAD_FAILED", "ดาวน์โหลดชุดเนื้อหาไม่สำเร็จ กรุณาลองอีกครั้ง");
@@ -29,9 +35,11 @@ export async function readBoundedJSON(response, maximum) {
 
 export class ContentUpdater {
   constructor({ store, fetcher = (...args) => fetch(...args), publicJwk, origin = globalThis.location?.origin,
-    acquireLock = callback => navigator.locks.request("zvt-content-update", callback), onProgress = () => {}, onStatus = () => {} } = {}) {
+    acquireLock = callback => navigator.locks.request("zvt-content-update", callback), onProgress = () => {}, onStatus = () => {},
+    native = { platform: 'web' }, requireNativePolicy = false, connection = globalThis.navigator?.connection } = {}) {
     this.store = store; this.fetcher = fetcher; this.publicJwk = publicJwk; this.origin = origin;
     this.acquireLock = acquireLock; this.onProgress = onProgress; this.onStatus = onStatus;
+    this.native = native; this.requireNativePolicy = requireNativePolicy; this.connection = connection;
   }
   async requestJSON(path, maximum, signal) {
     const controller = new AbortController(), abort = () => controller.abort(signal?.reason);
@@ -71,6 +79,28 @@ export class ContentUpdater {
     return { missing, missingBytes, resumedBytes, downloadBytes: missingBytes - resumedBytes,
       reusedFiles: release.files.filter(file => reused.has(file.sha256)).length, totalFiles: release.files.length,
       totalBytes: release.totalBytes, packCount: release.manifest.packs.length };
+  }
+  async compatibility(release, { signal } = {}) {
+    const file = release.files.find(file => file.url === NATIVE_POLICY_PATH);
+    if (!file) {
+      if (this.requireNativePolicy) throw new ContentError('NATIVE_POLICY_MISSING', 'ชุดอัปเดตไม่มีข้อมูลความเข้ากันได้ที่ลงลายเซ็นไว้');
+      return null; // Pre-contract releases remain usable in isolated legacy tests.
+    }
+    if (file.mime !== 'application/json' || file.bytes > 16384)
+      throw new ContentError('NATIVE_POLICY_INVALID', 'ข้อมูลความเข้ากันได้ของแอปมีรูปแบบไม่ถูกต้อง');
+    let bytes = await this.store.readBlob(file);
+    if (!bytes) { await this.download(file, { signal }); bytes = await this.store.readBlob(file); }
+    let policy;
+    try { policy = validateNativePolicy(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))); }
+    catch (error) { if (error instanceof ContentError) throw error; throw new ContentError('NATIVE_POLICY_INVALID', 'อ่านข้อมูลความเข้ากันได้ของแอปไม่ได้'); }
+    const decision = nativeUpdateDecision(policy, this.native);
+    if (decision.required) {
+      const error = new ContentError(decision.kind === 'native_version_unknown' ? 'NATIVE_VERSION_UNKNOWN' : 'NATIVE_UPDATE_REQUIRED',
+        decision.kind === 'native_version_unknown' ? 'ตรวจรุ่นแอป Android ที่ติดตั้งไม่ได้ รุ่นนี้ต้องตรวจตัวแอปก่อนดาวน์โหลดข้อมูลเกม'
+          : 'ชุดเกมนี้ต้องใช้ความสามารถของแอป Android รุ่นใหม่ จึงต้องติดตั้งอัปเดตตัวแอปก่อน');
+      error.compatibility = decision; throw error;
+    }
+    return { policy, decision };
   }
   async download(file, { signal, progress = () => {} } = {}) {
     let previous = await this.store.partial(file);
@@ -115,7 +145,7 @@ export class ContentUpdater {
         received += value.byteLength;
         if (received > file.bytes) throw new ContentError("SIZE_MISMATCH", "ไฟล์มีขนาดไม่ตรงกับรายการที่ลงลายเซ็นไว้");
         parts.push(value); progress({ file, received, transferred: value.byteLength });
-        if (received - checkpoint >= checkpointBytes) await save();
+        if (received - checkpoint >= partialCheckpointBytes(file.bytes)) await save();
       }
       if (received !== file.bytes) throw new ContentError("DOWNLOAD_INTERRUPTED", "ดาวน์โหลดขาดช่วง สามารถลองต่อจากส่วนที่เก็บไว้ได้");
       const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
@@ -139,6 +169,7 @@ export class ContentUpdater {
       // Recheck after the cross-tab lock, not just when the manifest was first fetched.
       release = await verifyEnvelope(release.envelope, { publicJwk: this.publicJwk, highestSequence: before.highestSequence, highestDigest: before.highestDigest });
       await this.status({ signal, manifest: release.manifest });
+      await this.compatibility(release, { signal });
       await this.store.stage(release);
       await this.store.cleanup();
       const plan = await this.plan(release);
@@ -161,7 +192,7 @@ export class ContentUpdater {
         }
       };
       try {
-        await Promise.all(Array.from({ length: Math.min(3, Math.max(1, plan.missing.length)) }, worker));
+        await Promise.all(Array.from({ length: Math.min(downloadConcurrency(plan.missing, this.connection), Math.max(1, plan.missing.length)) }, worker));
         if (failure) throw failure;
         signal?.throwIfAborted();
         this.onProgress({ phase: "verifying", plan, receivedBytes, completedFiles });

@@ -177,7 +177,7 @@ export function installOnlineBattleRuntime() {
       const requestedLevel = command === 'getChallengeLeaderboard' ? args[2] : args[1];
       const challengeLevel = requestedLevel ?? Math.max(1, online.state?.playerData?.challengeProgress?.[args[0]] || 1);
       const category = command.includes('Challenge') ? 'challenge:' + args[0] + ':' + challengeLevel : 'campaign';
-      const data = await online.request('/api/leaderboard?category=' + encodeURIComponent(category));
+      const data = await client.rankings(category);
       return command === 'getMyRank' ? data.me : command === 'getMyChallengeLeaderboard'
         ? { challengeId: args[0], rank: data.myRank, best: data.me }
         : { leaderboard: data.leaderboard, challengeId: args[0] };

@@ -31,7 +31,7 @@ export class BattleRepository extends Repository {
   }
   async budget(auth, now, battlePolicy = null) {
     const row = await this.first('SELECT count FROM quota_counters WHERE key=?', 'battle:' + dayOf(now));
-    requireValue((row?.count || 0) < (battlePolicy ? PUBLIC_BATTLE_BUDGET.globalAttemptsPerDay : BATTLE_DAILY_CHECKPOINT_CAP),
+    requireValue((row?.count || 0) < (battlePolicy ? (battlePolicy.resourcePolicy || PUBLIC_BATTLE_BUDGET).globalAttemptsPerDay : BATTLE_DAILY_CHECKPOINT_CAP),
       'BATTLE_BUDGET', 'โควตาต่อสู้ออนไลน์วันนี้ถึงขีดจำกัด สถานะที่บันทึกแล้วยังอยู่', 429);
     const count = await this.first("SELECT COUNT(*) AS total FROM transactions WHERE player_id=? AND created_at>?", auth.player_id, now - 60000);
     requireValue(count.total < 65, 'RATE_LIMITED', 'ส่งคำสั่งการต่อสู้ถี่เกินไป กรุณารอสักครู่', 429);
@@ -46,7 +46,7 @@ export class BattleRepository extends Repository {
     const release = battleReleaseEligibility(battlePolicy);
     const valid = `${activeSessionSql} AND EXISTS(SELECT 1 FROM player_state WHERE player_id=? AND revision=?) AND ${eligibility.sql} AND ${scope.sql} AND ${release.sql}`;
     const args = [...activeSessionArgs(auth, now), auth.player_id, expectedRevision, ...eligibility.args, ...scope.args, ...release.args];
-    const limits = battlePolicy ? PUBLIC_BATTLE_BUDGET : PLAYER_REPLAY;
+    const limits = battlePolicy ? (battlePolicy.resourcePolicy || PUBLIC_BATTLE_BUDGET) : PLAYER_REPLAY;
     const day = dayOf(now), counters = [
       ['player-replay:day:' + day, limits.globalAttemptsPerDay, now + 2 * DAY],
       ['player-replay:player:' + auth.player_id + ':' + day, limits.playerAttemptsPerDay, now + 2 * DAY],
@@ -55,11 +55,11 @@ export class BattleRepository extends Repository {
     const remaining = counters.slice(1).map(() => 'COALESCE((SELECT count FROM quota_counters WHERE key=?),0)<?').join(' AND ');
     const first = this.statement(`INSERT INTO quota_counters(key,count,last_event,expires_at) SELECT ?,1,?,?
       WHERE ${valid} AND ${remaining}
-      ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event,expires_at=excluded.expires_at WHERE count<?`,
+      ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event WHERE count<?`,
     counters[0][0], marker, counters[0][2], ...args, ...counters.slice(1).flatMap(([key, cap]) => [key, cap]), counters[0][1]);
     const rest = counters.slice(1).map(([key, cap, expires]) => this.statement(`INSERT INTO quota_counters(key,count,last_event,expires_at)
       SELECT ?,1,?,? WHERE EXISTS(SELECT 1 FROM quota_counters WHERE key=? AND last_event=?)
-      ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event,expires_at=excluded.expires_at WHERE count<?`,
+      ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event WHERE count<?`,
     key, marker, expires, counters[0][0], marker, cap));
     const results = await this.batch([first, ...rest]);
     if (!results[0].meta.changes) {
@@ -111,7 +111,7 @@ export class BattleRepository extends Repository {
         SELECT ?,1,?,? WHERE ${valid}
         ON CONFLICT(key) DO UPDATE SET count=count+1,last_event=excluded.last_event WHERE count<?`,
       counter, id, now + 2 * DAY, ...validArgs, recovery ? 500
-        : battlePolicy ? PUBLIC_BATTLE_BUDGET.globalAttemptsPerDay : BATTLE_DAILY_CHECKPOINT_CAP),
+        : battlePolicy ? (battlePolicy.resourcePolicy || PUBLIC_BATTLE_BUDGET).globalAttemptsPerDay : BATTLE_DAILY_CHECKPOINT_CAP),
       this.statement(`INSERT INTO transactions(id,player_id,idempotency_key,intent_hash,command,base_revision,result_revision,result_json,created_at)
         SELECT ?,?,?,?,?,?,?,?,? WHERE ${valid} AND EXISTS(SELECT 1 FROM quota_counters WHERE key=? AND last_event=?)`,
       id, auth.player_id, key, intentHash, command, expectedRevision, expectedRevision + 1, resultJson, now, ...validArgs, counter, id),
@@ -139,10 +139,9 @@ export class BattleRepository extends Repository {
       elapsedUnits: session.summary?.elapsedUnits, checkpointDigest: session.checkpoint?.digest };
     for (const ranking of rankings) statements.push(this.statement(`INSERT INTO leaderboard(player_id,category,score,verified,updated_at,battle_id,detail_json)
       SELECT ?,?,?,1,?,?,? WHERE ${committed}
-      ON CONFLICT(category,player_id) DO UPDATE SET score=MAX(score,excluded.score),verified=1,
-      updated_at=CASE WHEN excluded.score>score THEN excluded.updated_at ELSE updated_at END,
-      battle_id=CASE WHEN excluded.score>score THEN excluded.battle_id ELSE battle_id END,
-      detail_json=CASE WHEN excluded.score>score THEN excluded.detail_json ELSE detail_json END`,
+      ON CONFLICT(category,player_id) DO UPDATE SET score=excluded.score,verified=1,
+      updated_at=excluded.updated_at,battle_id=excluded.battle_id,detail_json=excluded.detail_json
+      WHERE excluded.score>score OR verified!=1 OR battle_id IS NULL`,
     auth.player_id, ranking.category, ranking.score, now, session.battleId, JSON.stringify({ ...ranking.details, proof }), id));
     statements.push(this.statement(`DELETE FROM transactions WHERE player_id=? AND result_revision<=? AND ${committed}`,
       auth.player_id, expectedRevision + 1 - 512, id));

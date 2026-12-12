@@ -9,6 +9,7 @@ import { enforcePolicy } from './config.js';
 import { publicClientState } from './statePrivacy.js';
 import { PLAYER_CANARY_SCOPE, assertPlayerCanaryWindow, canaryClosed } from './playerBattleAccess.js';
 import { battleReleaseClosed } from './battleReleasePolicy.js';
+import { resourcePolicy } from './resourcePolicy.js';
 
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(value);
 function clientState(playerId, record, now) {
@@ -230,6 +231,7 @@ export async function battleRoute(request, pathname, body, context) {
   // Ranking writes need their own server-derived launch permission, not merely
   // a verified victory. Request bodies and canary scopes cannot grant it.
   const battlePolicy = availability.available && action !== 'abandon'
-    ? { settingsRevision: settings.revision, rankingsAllowed: availability.leaderboard === true } : null;
+    ? { settingsRevision: settings.revision, rankingsAllowed: availability.leaderboard === true,
+      resourcePolicy: resourcePolicy(settings) } : null;
   return json(await executeBattleAction(action, body, { ...context, rankingsAllowed: availability.leaderboard === true, battlePolicy }));
 }

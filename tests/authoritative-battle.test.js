@@ -77,7 +77,7 @@ test('server replay clears a real starter wave and rejects forged snapshots, spe
   const original = prepared;
   for (const bad of [ { ...submit(prepared.session), kills: 999 }, { ...submit(prepared.session), outcome: 'clear' },
     { ...submit(prepared.session), kernel: {} }, submit(prepared.session, [{ tick: 1, kind: 'speed', speed: 2 }]),
-    { ...submit(prepared.session), toTick: 121 } ]) {
+    { ...submit(prepared.session), toTick: 601 } ]) {
     await assert.rejects(advanceVerifiedBattle(prepared.session, bad, { ...context, account: prepared.nextState }));
     assert.deepEqual(prepared, original);
   }

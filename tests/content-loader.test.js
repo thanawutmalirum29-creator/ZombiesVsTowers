@@ -113,7 +113,8 @@ test('health and all declared versions must match before Online Alpha is allowed
   const { release } = await testRelease(testIdentity());
   assert.equal(requireOnlineStatus(statusFor(release), release.manifest).ok, true);
   for (const override of [{ onlineEnabled: false }, { configured: false }, { maintenance: true }, { ok: false }]) assert.throws(() => requireOnlineStatus(statusFor(release, override), release.manifest), { code: 'ONLINE_UNAVAILABLE' });
-  for (const override of [{ appMinVersion: 999 }, { apiVersion: 'unknown' }, { rulesetVersion: 'old' }, { contentVersion: 'different' }, { contentManifestUrl: 'https://other.example/manifest.json' }, { endpoints: { state: true, commands: false } }]) assert.throws(() => requireOnlineStatus(statusFor(release, override), release.manifest), { code: 'VERSION_MISMATCH' });
+  assert.throws(() => requireOnlineStatus(statusFor(release, { appMinVersion: 999 }), release.manifest), { code: 'BOOTSTRAP_UPDATE_REQUIRED' });
+  for (const override of [ { apiVersion: 'unknown' }, { rulesetVersion: 'old' }, { contentVersion: 'different' }, { contentManifestUrl: 'https://other.example/manifest.json' }, { endpoints: { state: true, commands: false } }]) assert.throws(() => requireOnlineStatus(statusFor(release, override), release.manifest), { code: 'VERSION_MISMATCH' });
 });
 
 test('corrupted cache data is deleted instead of reused or served', async () => {

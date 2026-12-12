@@ -16,7 +16,7 @@ test('real browser installs with canonical HTML redirects and never caches accou
     return result;
   });
   assert.equal(cached.some(path => /api|auth|session|admin|\?/.test(path)), false);
-  assert.equal(cached.filter(path => path.startsWith('/__zvt_content__/sha256/')).length, 2);
+  assert.equal(cached.filter(path => path.startsWith('/__zvt_content__/sha256/')).length, 3);
   const priorDownloads = item.requests.filter(row => row.query.startsWith('?__zvt_content=')).length;
   await item.page.reload(); await item.page.waitForFunction(() => document.documentElement.dataset.gameReady === '1');
   assert.equal(item.requests.filter(row => row.query.startsWith('?__zvt_content=')).length, priorDownloads);
@@ -213,4 +213,42 @@ test('a real IDB request failure rolls back the active pointer before its origin
   assert.equal(outcome.name, 'ConstraintError'); assert.equal(outcome.requestError, 'ConstraintError');
   assert.equal(outcome.transactionError, null); assert.equal(outcome.aborted, true);
   assert.equal(outcome.state.active, item.release.id); assert.equal(outcome.state.highestSequence, 1);
+});
+
+
+test('native-required gate precedes pack downloads and ordinary browser content remains compatible', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t);
+  await item.setContent(2, { nativePolicy: { schema: 1, applicationId: 'com.zombiesvstowers.game',
+    nativeMinVersionCode: 2, nativeMinProtocolVersion: 1, latestVersionCode: 2, downloads: { direct: null, play: null } } });
+  await item.page.goto(item.origin + '/?zvt_native=android&zvt_native_build=1&zvt_native_protocol=0&zvt_native_channel=direct#alpha');
+  await item.page.waitForFunction(() => document.getElementById('contentTitle').textContent.includes('ตัวแอป Android'));
+  assert.equal(await item.page.locator('#contentDownload').isVisible(), false);
+  assert.equal(await item.page.locator('#contentNativeUpdate').isVisible(), false, 'no invented APK URL');
+  assert.match(await item.page.locator('#contentMessage').innerText(), /ยังไม่มีลิงก์อัปเดตที่ยืนยัน/);
+  assert.equal(item.requests.some(row => row.path === '/scr/main.js'), false);
+  assert.equal(new URL(item.page.url()).searchParams.has('zvt_native_build'), false);
+  assert.equal((await item.state()).active, null);
+  await item.page.evaluate(() => sessionStorage.removeItem('zvt-native-context-v1'));
+  await item.page.reload();
+  await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);
+  await item.install(); assert.equal(await item.page.getAttribute('html', 'data-game-ready'), '2');
+});
+
+test('player can pause a large update and resume verified partial bytes without replacing the old active version', { timeout: 60000 }, async t => {
+  const item = await browserFixture(t); await item.open(); await item.install(); const original = (await item.state()).active;
+  await item.setContent(2, { large: true }); item.holdDownload('/scr/main.js');
+  await item.page.reload(); await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);
+  await item.page.locator('#contentDownload').click();
+  await item.page.waitForFunction(async () => {
+    const { ContentStore } = await import('/assets/content-loader/store.js');
+    return (await new ContentStore().all('partials')).some(row => row.received >= 512 * 1024);
+  });
+  await item.page.locator('#contentPause').click();
+  await item.page.waitForFunction(() => document.getElementById('contentTitle').textContent.includes('พักดาวน์โหลดแล้ว'));
+  assert.equal((await item.state()).active, original);
+  item.releaseDownloads(); await item.page.locator('#contentRetry').click();
+  await item.page.waitForFunction(() => !document.getElementById('contentDownload').hidden);
+  await item.install(); assert.equal(await item.page.getAttribute('html', 'data-game-ready'), '2');
+  assert.ok(item.requests.some(row => row.path === '/scr/main.js' && row.range));
+  assert.equal((await item.state()).previous, original);
 });

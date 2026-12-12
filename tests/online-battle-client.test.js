@@ -14,7 +14,7 @@ const storage = () => {
   const data = new Map([['tvz_local_player', '{"legacy":"must remain untouched"}'], ['tvz_fullsave', 'original-local-save']]);
   return { data, getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
 };
-test('client predicts the shared kernel, survives a committed lost response, and never touches Legacy saves', { timeout: 90000 }, async t => {
+for (const batchTicks of [120, 600]) test(`client predicts ${batchTicks}-tick batches, survives a committed lost response, and never touches Legacy saves`, { timeout: 90000 }, async t => {
   const env = await createOnlineEnv(); t.after(() => env.close());
   const account = await env.seedAccount(), rows = [], repository = new Repository(env.db, row => rows.push(row));
   const service = createGameService({ initialState: account.state, playerId: account.id, authoritative: true });
@@ -42,12 +42,13 @@ test('client predicts the shared kernel, survives a committed lost response, and
     } catch (error) { if (error instanceof TypeError) throw error; return errorResponse(error); }
   };
   const transport = new OnlineTransport({ fetcher, storage: saved });
-  transport.mode = 'online'; transport.config = { features: { battles: true } };
+  transport.mode = 'online'; transport.config = { features: { battles: true },
+    battleVerification: { maxTicksPerCheckpoint: batchTicks, checkpointTicks: batchTicks } };
   transport.session = { player: { id: account.id }, csrfToken: 'test-csrf-only' };
   const client = new OnlineBattleClient(transport);
   await client.start({});
-  now += 2000; dropNext = true;
-  for (let i = 0; i < 120; i++) client.step();
+  now += batchTicks / 60 * 1000; dropNext = true;
+  for (let i = 0; i < batchTicks; i++) client.step();
   await assert.rejects(client.inFlight, error => error.code === 'NETWORK_ERROR');
   assert.equal(client.blocked, true);
   const firstRequest = calls.find(call => call.path === '/api/battles/checkpoint');
@@ -59,8 +60,8 @@ test('client predicts the shared kernel, survives a committed lost response, and
   assert.deepEqual(client.kernel.summary(), engineBefore); assert.equal(client.blocked, false);
   assert.equal(await client.readPending(), null);
   for (let i = 0; client.active && i < 60; i++) {
-    now += 2000;
-    for (let tick = 0; tick < 120 && !client.inFlight && client.active; tick++) client.step();
+    now += batchTicks / 60 * 1000;
+    for (let tick = 0; tick < batchTicks && !client.inFlight && client.active; tick++) client.step();
     if (client.inFlight) await client.inFlight;
   }
   const result = await client.settle();

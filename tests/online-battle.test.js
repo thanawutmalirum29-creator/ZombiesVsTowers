@@ -100,7 +100,7 @@ test("client rewards, kills, HP, skips and impossible command payloads are rejec
   const session = await createBattleSession(input);
   const bad = [
     { rewards: { diamonds: 999 } }, { kills: 1 }, { hp: 9999 },
-    { toTick: 121 }, { toTick: Infinity }, { toTick: 0 },
+    { toTick: 601 }, { toTick: Infinity }, { toTick: 0 },
     { sequence: 1.1 }, { commands: Array(33).fill({ tick: 1, kind: "clear_focus" }) },
     { commands: [{ tick: 0, kind: "clear_focus" }] },
     { commands: [{ tick: 10, kind: "give_money" }] },

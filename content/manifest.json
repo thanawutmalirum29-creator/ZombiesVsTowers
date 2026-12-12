@@ -2,12 +2,12 @@
   "manifest": {
     "schema": 1,
     "origin": "https://zombiesvstowers.thanawutmalirum29.workers.dev",
-    "version": "online-alpha-content-8",
-    "sequence": 8,
+    "version": "online-alpha-content-9",
+    "sequence": 9,
     "appBuildMin": 1,
     "apiVersion": "online-alpha-1",
     "rulesetVersion": "survival-s2-online-alpha-2",
-    "createdAt": "2026-12-12T04:06:29Z",
+    "createdAt": "2026-12-12T05:50:55Z",
     "entryPoint": "/scr/main.js",
     "packs": [
       {
@@ -86,8 +86,8 @@
       },
       {
         "id": "runtime",
-        "bytes": 976781,
-        "sha256": "8c6937ee93f24d0379c56172ef639ba2b20fa73014ea270312e9b14f5900207d",
+        "bytes": 989106,
+        "sha256": "d9be9d53c037a6e511375dae4c8d1abd670d7541ca525cbc2bb9ce0846c61080",
         "files": [
           {
             "url": "/scr/boot.js",
@@ -385,8 +385,8 @@
           },
           {
             "url": "/scr/services/advertisements.js",
-            "bytes": 14463,
-            "sha256": "ed2da3e857c44d120c204ed558a4d513637f982b0cad10f8584eff16a8c81c9a",
+            "bytes": 14913,
+            "sha256": "3a3d1b3001503e8cbfee1f938fe37abfe582df8b9a66e02110e030fea5ed2aad",
             "mime": "text/javascript"
           },
           {
@@ -402,15 +402,21 @@
             "mime": "text/javascript"
           },
           {
+            "url": "/scr/services/commerce.js",
+            "bytes": 3747,
+            "sha256": "35496136aa19313207b2d8d27a22685bc3f84501af16431a363f48cc2761042c",
+            "mime": "text/javascript"
+          },
+          {
             "url": "/scr/services/onlineBattleClient.js",
-            "bytes": 20070,
-            "sha256": "f0632f44e262f0ec429472a43a9fee437307b07aeaf97b8333f99a62624379b0",
+            "bytes": 22432,
+            "sha256": "217eff9e28b14d94bac23f3dd98ae4cc1b8219355179dd5860018b3c692208a6",
             "mime": "text/javascript"
           },
           {
             "url": "/scr/services/onlineBattleRuntime.js",
-            "bytes": 18130,
-            "sha256": "e487ce36c858fd130d1d58da8ad4f1e3876c41cd729a53d36dae7dc493e835d6",
+            "bytes": 18080,
+            "sha256": "d56f4382fc4a0e6abaaefeceee66903a97be5297dc692fabcd2013caef3cb009",
             "mime": "text/javascript"
           },
           {
@@ -595,8 +601,8 @@
           },
           {
             "url": "/scr/ui/accountUI.js",
-            "bytes": 29720,
-            "sha256": "e512f7ab79237a3782b51883caa9c1d109b42cac0ff700d30e4c564b34999387",
+            "bytes": 35536,
+            "sha256": "d88cc426af00ddda3f160ef5b14eeebff3a041dd3222445e15deaa0996bd0450",
             "mime": "text/javascript"
           },
           {
@@ -801,8 +807,8 @@
       },
       {
         "id": "styles",
-        "bytes": 232100,
-        "sha256": "70cfe3f3e8ac699d289526dbcad5a0ff55d17e984e90cc5764ccef019d81e23b",
+        "bytes": 233505,
+        "sha256": "f09cf6bc06118ff89ca57ed4d0aaf9a458247117686cd41064c7e6b7c4d45e79",
         "files": [
           {
             "url": "/assets/account.css",
@@ -832,6 +838,12 @@
             "url": "/assets/command.css",
             "bytes": 51554,
             "sha256": "45a5c8b3bf3eb2d9c3c25ad14349aea625bb758bf64500ed3ae79d9a86b9a82a",
+            "mime": "text/css"
+          },
+          {
+            "url": "/assets/commerce.css",
+            "bytes": 1405,
+            "sha256": "287d3ef5419818c122a7c735cdf282f2e7a7880c1c26a94f5b77e9274fa34424",
             "mime": "text/css"
           },
           {
@@ -1379,8 +1391,8 @@
       },
       {
         "id": "world-art",
-        "bytes": 5688245,
-        "sha256": "28b2f678f85451ea3cb65e0654f2fc8cb30ecc1da43c11769159a265df85e69f",
+        "bytes": 5688447,
+        "sha256": "4a82c2782826ae4e2e425d546f7687ee3e619ed66105098aee3285893dc03392",
         "files": [
           {
             "url": "/assets/art/battlefield-forest.webp",
@@ -1903,6 +1915,12 @@
             "bytes": 14728,
             "sha256": "07c1eec9238de270a93bcd9edadc540db100999e7c4ae53be77907c89168680b",
             "mime": "image/webp"
+          },
+          {
+            "url": "/assets/native-compatibility.json",
+            "bytes": 202,
+            "sha256": "1ad1df35976e68ff1ff1c8efcb7c85036b200abb71167a58aa20136d4df5aa7e",
+            "mime": "application/json"
           }
         ]
       },
@@ -2428,6 +2446,6 @@
   "signature": {
     "alg": "ES256",
     "kid": "zvt-content-p256-c25e23d4c7c4c134",
-    "value": "NtzR1ju_QDvLkBKb-ChPJuELDVn2HfpKaSEpqsYkF5uVsicHROXgwwLHB8eumXpW0jtm53JYfHdTLFgtxEjOQg"
+    "value": "WszCJAZCFC6kxmk33hO5zn5B71Yrs6bPO3G-K1BZac_aus7mpHoHRmfz8fq2h5BVwCt0Tp2uvK2JwSQalcKWjg"
   }
 }

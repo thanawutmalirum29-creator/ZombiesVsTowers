@@ -112,7 +112,11 @@ export function requireOnlineStatus(status, manifest = null) {
   if (!status || status.ok !== true || status.onlineEnabled !== true || status.configured !== true || status.maintenance === true) {
     fail("ONLINE_UNAVAILABLE", "Online Alpha ยังไม่พร้อมให้บริการ เลือก Legacy หรือกลับมาลองใหม่");
   }
-  if (!Number.isSafeInteger(status.appMinVersion) || status.appMinVersion > APP_BUILD || status.apiVersion !== API_VERSION
+  if (Number.isSafeInteger(status.appMinVersion) && status.appMinVersion > APP_BUILD
+    || manifest && manifest.appBuildMin > APP_BUILD) {
+    fail("BOOTSTRAP_UPDATE_REQUIRED", "ตัวเปิดเว็บเกมต้องอัปเดต กรุณาโหลดหน้าใหม่เพื่อตรวจรุ่นล่าสุด ไม่จำเป็นต้องติดตั้ง APK ใหม่สำหรับการอัปเดตเว็บนี้");
+  }
+  if (!Number.isSafeInteger(status.appMinVersion) || status.apiVersion !== API_VERSION
     || status.rulesetVersion !== RULESET_VERSION || !idPattern.test(status.contentVersion)
     || status.contentManifestUrl !== MANIFEST_URL || !status.endpoints || status.endpoints.state !== true || status.endpoints.commands !== true) {
     fail("VERSION_MISMATCH", "เวอร์ชันแอป เนื้อหา หรือกติกาไม่ตรงกับเซิร์ฟเวอร์ กรุณาอัปเดตก่อนเล่นออนไลน์");

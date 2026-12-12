@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -62,7 +63,7 @@ public final class LauncherActivity extends Activity {
         retry.setOnClickListener(view -> openGame());
         try {
             // Intents, extras and incoming URLs never override this compiled origin.
-            gameUri = Uri.parse(GameOrigin.launchUrl(BuildConfig.WEB_ORIGIN));
+            gameUri = Uri.parse(GameOrigin.nativeLaunchUrl(BuildConfig.WEB_ORIGIN, BuildConfig.VERSION_CODE, 1, distributionChannel()));
         } catch (IllegalArgumentException exception) {
             status.setText(R.string.game_unavailable);
             retry.setVisibility(View.GONE);
@@ -128,6 +129,21 @@ public final class LauncherActivity extends Activity {
         }
         if (serviceBound) handler.postDelayed(connectionTimeout, CONNECT_TIMEOUT_MS);
         else openCustomTab(null);
+    }
+
+    @SuppressWarnings("deprecation")
+    private String distributionChannel() {
+        String installer = null;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                installer = getPackageManager().getInstallSourceInfo(getPackageName()).getInstallingPackageName();
+            } else {
+                installer = getPackageManager().getInstallerPackageName(getPackageName());
+            }
+        } catch (PackageManager.NameNotFoundException | SecurityException ignored) {
+            // A missing installer never grants a trusted relationship or permission.
+        }
+        return GameOrigin.distributionChannel(installer);
     }
 
     private CustomTabColorSchemeParams browserColors() {

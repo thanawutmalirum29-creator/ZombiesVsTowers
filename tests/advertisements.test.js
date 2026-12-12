@@ -6,6 +6,21 @@ import {
 
 const testConfig = { environment: "staging", mode: "TEST", provider: "mock" };
 
+test("LIVE ad attempts have a ten-minute minimum cooldown including no-fill without more provider requests", async () => {
+  let clock = 0, calls = 0;
+  const ads = createAdvertisementService({ clock: () => clock,
+    config: { environment: "production", mode: "LIVE", provider: "google-h5", approved: true,
+      publisherId: "ca-pub-1234567890123456", minimumIntervalSeconds: 1, placements: { return_to_base: true } },
+    provider: { name: "google-h5", environment: "production", mode: "LIVE", async show() { calls++; return { status: "no-fill" }; } } });
+  assert.equal((await ads.show("return_to_base", { optIn: true })).status, "no-fill");
+  assert.equal((await ads.show("return_to_base", { optIn: true })).reason, "cooldown");
+  clock = 599999;
+  assert.equal(ads.getStatus("return_to_base").available, false);
+  clock = 600000;
+  assert.equal(ads.getStatus("return_to_base").available, true);
+  assert.equal(calls, 1);
+});
+
 test("ads default OFF and all four placements are known; interstitial is opt-in disabled", async () => {
   let calls = 0;
   const ads = createAdvertisementService({ provider: { show() { calls++; } } });

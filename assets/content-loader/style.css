@@ -175,3 +175,6 @@ body:has(> #accountPage[data-scene-ready]) > #contentGate[data-phase="account"],
 @media (prefers-reduced-motion: reduce) {
   .content-loader-meter:has(progress:indeterminate)::after { animation: none; width: 100%; background: repeating-linear-gradient(115deg, #6c9857 0 7px, #a9cd79 7px 14px); }
 }
+
+#contentGate #contentPause { background: #253630; color: var(--ink); border-color: var(--edge); margin-top: 8px; }
+#contentGate #contentPause::after { content: "Ⅱ"; }

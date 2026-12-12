@@ -8,9 +8,13 @@ export function advertisementConfig(config, settings = {}) {
   // Deployment and database switches must both allow ads. Neither bypasses
   // provider approval, production isolation or missing server verification.
   if (config.adsMode === 'OFF' || (config.environment === 'production' && mode === 'TEST') ||
-      (mode === 'LIVE' && (!config.adsApproved || !/^ca-pub-\d{16}$/.test(config.publisherId) || config.adsProvider !== 'google-h5'))) mode = 'OFF';
+      (mode === 'LIVE' && (!config.adsApproved || !config.adsPrivacyReady || !/^ca-pub-\d{16}$/.test(config.publisherId) || config.adsProvider !== 'google-h5'))) mode = 'OFF';
   return { mode, environment: config.environment, provider: config.adsProvider,
     publisherId: mode === 'OFF' ? '' : config.publisherId, approved: config.adsApproved,
+    privacyReady: config.adsPrivacyReady === true, minimumIntervalSeconds: 600,
+    configurationReady: config.adsMode === 'LIVE' && config.adsProvider === 'google-h5' && config.adsApproved === true && config.adsPrivacyReady === true && /^ca-pub-\d{16}$/.test(config.publisherId),
+    reason: !config.adsApproved ? 'provider_approval_required' : !config.adsPrivacyReady ? 'privacy_setup_required'
+      : !/^ca-pub-\d{16}$/.test(config.publisherId) ? 'publisher_required' : mode === 'OFF' ? 'owner_switch_off' : null,
     dailyLimit: Math.min(3, Math.max(0, settings.adDailyLimit ?? 3)),
     placements: Object.fromEntries(PLACEMENTS.map(id => [id, Boolean(settings.placements?.[id]) &&
       (id === 'return_to_base' || mode === 'TEST') && mode !== 'OFF'])),

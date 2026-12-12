@@ -3,6 +3,12 @@ import { ContentError, contentBytes } from "./core.js";
 import { ContentStore } from "./store.js";
 import { ContentUpdater } from "./updater.js";
 import { initializeBehindGate, prepareLobby } from "./scene.js";
+import { nativeContext } from "./compatibility.js";
+
+let tabStorage;
+try { tabStorage = sessionStorage; } catch { /* Optional native-version UX context. */ }
+const native = nativeContext({ href: location.href, referrer: document.referrer, storage: tabStorage,
+  replaceURL: url => history.replaceState(null, "", url) });
 
 const PLAY_MODE_KEY = "tvz_play_mode";
 // Only the local development server injects this marker. Published documents
@@ -27,7 +33,13 @@ const download = document.getElementById("contentDownload");
 const retry = document.getElementById("contentRetry");
 const cleanup = document.getElementById("contentCleanup");
 const persist = document.getElementById("contentPersist");
+const pauseDownload = document.createElement("button");
+pauseDownload.id = "contentPause"; pauseDownload.type = "button"; pauseDownload.hidden = true; pauseDownload.textContent = "พักดาวน์โหลด";
+const nativeUpdate = document.createElement("button");
+nativeUpdate.id = "contentNativeUpdate"; nativeUpdate.type = "button"; nativeUpdate.hidden = true;
+download.parentElement.append(pauseDownload, nativeUpdate);
 const store = new ContentStore();
+let downloadController = null, downloadPaused = false, nativeDownload = null;
 let managed = false, runtimeStarted = false, startupComplete = false, blocked = false, busy = false, recovery = null, reloadRequired = false;
 let activeRelease = null, candidate = null, previousId = null;
 
@@ -49,7 +61,7 @@ function showGate(phase, heading, body) {
   percent.textContent = "";
   progress.removeAttribute("value");
   progress.hidden = ["offer", "error", "paused"].includes(phase);
-  for (const control of [download, retry, cleanup, persist, info, packList]) control.hidden = true;
+  for (const control of [download, retry, cleanup, persist, info, packList, pauseDownload, nativeUpdate]) control.hidden = true;
   info.open = false;
   storageResult.textContent = "";
   if (!gate.contains(document.activeElement) && gate.getClientRects().length) gate.focus({ preventScroll: true });
@@ -75,7 +87,8 @@ function showLaunch() {
 }
 function details(status, release = activeRelease) {
   detail.textContent = [
-    `เว็บแอป ${APP_VERSION} / build ${APP_BUILD}`,
+    `ตัวเปิดเว็บ ${APP_VERSION} / build ${APP_BUILD}`,
+    native.platform === "android" && (native.versionCode ? `แอป Android รายงานรุ่น ${native.versionCode}` : "ตรวจรุ่น Android ที่ติดตั้งไม่ได้"),
     status?.apiVersion && `API ${status.apiVersion}`,
     (release?.manifest.version || status?.contentVersion) && `เนื้อหา ${release?.manifest.version || status.contentVersion}`,
     status?.rulesetVersion && `กติกา ${status.rulesetVersion}`,
@@ -86,6 +99,7 @@ function progressText(event) {
     if (gate.dataset.phase !== "download") {
       showGate("download", "กำลังดาวน์โหลดข้อมูลเกม", "ดาวน์โหลดเฉพาะไฟล์ใหม่หรือไฟล์ที่เปลี่ยนแปลง");
     }
+    pauseDownload.hidden = false;
     progress.max = event.plan.downloadBytes;
     progress.value = Math.min(event.receivedBytes, progress.max);
     percent.textContent = Math.floor(100 * progress.value / progress.max) + "%";
@@ -96,7 +110,7 @@ function progressText(event) {
     showGate("verify", "กำลังเปิดชุดข้อมูล", "ตรวจไฟล์ครบแล้ว กำลังเปิดใช้ชุดข้อมูลที่ตรงกับเซิร์ฟเวอร์");
   }
 }
-const updater = new ContentUpdater({ store, onProgress: progressText, onStatus: status => details(status, candidate || activeRelease) });
+const updater = new ContentUpdater({ store, native, requireNativePolicy: true, onProgress: progressText, onStatus: status => details(status, candidate || activeRelease) });
 
 function preference() { try { return localStorage.getItem(PLAY_MODE_KEY); } catch { return null; } }
 function setPreference(value) {
@@ -190,7 +204,7 @@ function blockNetwork(error) {
   const firstPause = !blocked;
   blocked = true;
   if (firstPause) window.dispatchEvent(new CustomEvent("zvt:content-network-blocked", { detail: { code: error?.code || "NETWORK_REQUIRED" } }));
-  reloadRequired ||= ["CACHE_INCOMPLETE", "INVALID_SIGNATURE", "UNLISTED_CONTENT", "VERSION_MISMATCH"].includes(error?.code);
+  reloadRequired ||= ["CACHE_INCOMPLETE", "INVALID_SIGNATURE", "UNLISTED_CONTENT", "VERSION_MISMATCH", "BOOTSTRAP_UPDATE_REQUIRED"].includes(error?.code);
   showGate("paused", reloadRequired ? "ต้องตรวจไฟล์เกมอีกครั้ง" : "การเชื่อมต่อหยุดชั่วคราว",
     error?.message || "กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ต แล้วลองซิงก์กับเซิร์ฟเวอร์อีกครั้ง");
   retry.hidden = false;
@@ -239,6 +253,25 @@ async function showFailure(error) {
   if (startup.signal.aborted) return;
   busy = false; retry.disabled = false;
   launchFailed = launchPhase !== null;
+  if (["NATIVE_UPDATE_REQUIRED", "NATIVE_VERSION_UNKNOWN"].includes(error?.code)) {
+    showGate("error", "ต้องตรวจอัปเดตตัวแอป Android", error.message);
+    nativeDownload = error.compatibility?.download || null;
+    retry.hidden = false; retry.textContent = "ตรวจรุ่นอีกครั้ง";
+    info.hidden = false; details(null, candidate);
+    if (nativeDownload) {
+      nativeUpdate.hidden = false;
+      nativeUpdate.textContent = native.channel === "play" || nativeDownload.url.startsWith("https://play.google.com/") ? "เปิด Google Play เพื่ออัปเดต" : "เปิดดาวน์โหลดแอป Android ที่ยืนยันแล้ว";
+      detail.textContent += ` · รุ่นที่ต้องมี ${error.compatibility.minimumVersionCode} · รุ่นเผยแพร่ ${nativeDownload.versionName}`;
+    } else message.textContent += " ยังไม่มีลิงก์อัปเดตที่ยืนยันสำหรับช่องทางติดตั้งนี้ กรุณาเปิดแอปใหม่เพื่อตรวจรุ่นหรือตรวจช่องทางเผยแพร่ของเจ้าของเกม";
+    return;
+  }
+  if (error?.code === "BOOTSTRAP_UPDATE_REQUIRED") {
+    reloadRequired = true;
+    showGate("error", "อัปเดตตัวเปิดเว็บเกม", error.message);
+    retry.hidden = false; retry.textContent = "โหลดตัวเปิดเว็บล่าสุด";
+    try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* A retry remains explicit. */ }
+    return;
+  }
   showGate("error", error?.code === "SCENE_UNAVAILABLE" ? "ยังเตรียมฉากไม่สำเร็จ" : "ยังเปิดเกมไม่ได้", error?.message || "การเตรียมเนื้อหาไม่สำเร็จ กรุณาลองใหม่");
   retry.hidden = false;
   info.hidden = cleanup.hidden = false;
@@ -256,16 +289,26 @@ async function showFailure(error) {
 }
 async function install() {
   if (busy || !candidate) return;
-  busy = true;
+  busy = true; downloadPaused = false; downloadController = new AbortController();
+  const abortDownload = () => downloadController?.abort(startup.signal.reason);
+  startup.signal.addEventListener("abort", abortDownload, { once: true });
+  if (startup.signal.aborted) abortDownload();
   showGate("verify", "กำลังเตรียมชุดข้อมูล", "กำลังตรวจไฟล์เกมที่มีอยู่");
   try {
     previousId = (await store.state()).active;
-    await updater.install(candidate, { signal: startup.signal });
+    await updater.install(candidate, { signal: downloadController.signal });
     await workerMessage("ZVT_CONTENT_PIN", { version: candidate.id, mode: "online" });
     activeRelease = candidate; managed = true; busy = false;
     await launch();
-  } catch (error) { await showFailure(error); }
-  finally { busy = false; cleanup.disabled = false; }
+  } catch (error) {
+    if (downloadPaused && !startup.signal.aborted) {
+      showGate("offer", "พักดาวน์โหลดแล้ว", "ไฟล์ที่ตรวจแล้วและส่วนที่ดาวน์โหลดต่อได้ยังเก็บอยู่ ชุดเกมเดิมและข้อมูลผู้เล่นไม่ถูกเปลี่ยน");
+      retry.hidden = false; retry.textContent = "ตรวจและดาวน์โหลดต่อ";
+    } else await showFailure(error);
+  } finally {
+    startup.signal.removeEventListener("abort", abortDownload);
+    downloadController = null; busy = false; cleanup.disabled = false;
+  }
 }
 async function prepare() {
   if (busy) return;
@@ -275,6 +318,7 @@ async function prepare() {
     checkCapabilities();
     const status = await updater.status({ signal: startup.signal });
     candidate = await updater.release(status, { signal: startup.signal });
+    await updater.compatibility(candidate, { signal: startup.signal });
     await workerReady();
     const plan = await updater.plan(candidate);
     if (!plan.missing.length) {
@@ -286,7 +330,7 @@ async function prepare() {
     const offer = plan.resumedBytes
       ? `ดาวน์โหลดต่อจาก ${contentBytes(plan.resumedBytes)} เหลืออีก ${contentBytes(plan.downloadBytes)}`
       : `ดาวน์โหลดเพิ่ม ${contentBytes(plan.downloadBytes)} เพื่อเตรียมแผนที่ ป้อม และซอมบี้สำหรับเล่น`;
-    showGate("offer", "ดาวน์โหลดชุดข้อมูลเกม", offer);
+    showGate("offer", "อัปเดตข้อมูลภายในเกม", offer + (plan.downloadBytes >= 20 * 1024 * 1024 ? " · ชุดนี้มีขนาดใหญ่ เลือกใช้ Wi-Fi ได้ก่อนดาวน์โหลด" : ""));
     const names = { audio: "เสียง", fonts: "แบบอักษร", runtime: "ระบบเกม", styles: "หน้าตาเกม",
       "tower-art": "ภาพป้อม", "world-art": "แผนที่และอุปกรณ์", "zombie-art": "ภาพซอมบี้" };
     const missingHashes = new Set(plan.missing.map(file => file.sha256));
@@ -317,6 +361,19 @@ async function launchDevelopment() {
 }
 
 download.addEventListener("click", install);
+pauseDownload.addEventListener("click", () => {
+  if (!downloadController || !busy) return;
+  downloadPaused = true; pauseDownload.disabled = true;
+  downloadController.abort(new ContentError("DOWNLOAD_PAUSED", "พักดาวน์โหลดตามคำขอ"));
+  pauseDownload.disabled = false;
+});
+nativeUpdate.addEventListener("click", () => {
+  if (!nativeDownload) return;
+  // This URL came from a hash-checked file inside the signed release and passed
+  // the fixed repository/Play allowlist. Android/browser owns user confirmation.
+  const link = document.createElement("a"); link.href = nativeDownload.url;
+  link.target = "_blank"; link.rel = "noopener noreferrer"; document.body.append(link); link.click(); link.remove();
+});
 retry.addEventListener("click", () => {
   if (reloadRequired || launchFailed || (runtimeStarted && !blocked) || development) location.reload();
   else if (managed) recover();

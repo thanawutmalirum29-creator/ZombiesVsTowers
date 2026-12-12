@@ -24,6 +24,7 @@ const MESSAGES = Object.freeze({
   verification_unavailable: "รางวัลโฆษณายังไม่เปิดให้ใช้กับบัญชีจริง",
   provider_mismatch: "การตั้งค่าโฆษณาไม่ตรงกับสภาพแวดล้อม",
   server_limit: "รับชมครบจำนวนที่เซิร์ฟเวอร์กำหนดแล้ว",
+  cooldown: "พักโฆษณาสักครู่ เล่นเกมต่อได้ตามปกติ",
   consent_required: "เลือกดูโฆษณาด้วยตนเองก่อน",
   ready: "พร้อมทดสอบโฆษณา ไม่มีรางวัลในบัญชีจริง",
   live_ready: "พร้อมแสดงโฆษณา",
@@ -43,6 +44,7 @@ function normalizeConfig(value = {}) {
     // A server-provided display hint only. Enforcement belongs in the backend.
     remainingViews: Number.isInteger(value.remainingViews) ? value.remainingViews : null,
     dailyLimit: Number.isInteger(value.dailyLimit) ? Math.max(0, Math.min(3, value.dailyLimit)) : 3,
+    minimumIntervalMs: Math.max(600, Math.min(3600, Number(value.minimumIntervalSeconds) || 600)) * 1000,
     placements: Object.fromEntries(Object.entries(AD_PLACEMENTS).map(([id, placement]) => [
       id, typeof value.placements?.[id] === "boolean" ? value.placements[id] : placement.enabled,
     ])),
@@ -56,9 +58,10 @@ function normalizeConfig(value = {}) {
  * of the exact previous pause/audio state; restore(snapshot) restores that state.
  * Disable starting a battle while the service publishes busy:true.
  */
-export function createAdvertisementService({ config: initialConfig, provider, hooks = {} } = {}) {
+export function createAdvertisementService({ config: initialConfig, provider, hooks = {}, clock = () => Date.now() } = {}) {
   let config = normalizeConfig(initialConfig);
   let busy = false;
+  let lastAttempt = -Infinity;
   const subscribers = new Set();
   const notify = event => {
     for (const listener of subscribers) {
@@ -85,6 +88,7 @@ export function createAdvertisementService({ config: initialConfig, provider, ho
     // Do not offer a promised reward and then withhold it after the user watches.
     else if (config.mode === "LIVE" && placement.type === "reward") reason = "verification_unavailable";
     else if (config.remainingViews !== null && config.remainingViews <= 0) reason = "server_limit";
+    else if (config.mode === "LIVE" && clock() - lastAttempt < config.minimumIntervalMs) reason = "cooldown";
     else reason = config.mode === "TEST" ? "ready" : "live_ready";
     return Object.freeze({
       available: reason === "ready" || reason === "live_ready", reason, message: MESSAGES[reason],
@@ -105,6 +109,7 @@ export function createAdvertisementService({ config: initialConfig, provider, ho
     if (!status.available) return Object.freeze({ ...base, status: "unavailable", reason: status.reason });
     if (optIn !== true) return Object.freeze({ ...base, status: "unavailable", reason: "consent_required" });
     busy = true;
+    if (config.mode === "LIVE") lastAttempt = clock();
     notify({ type: "state", busy: true, placementId });
     let started = false, snapshot, closed = false;
     let result = { status: "error", reason: "error" };

@@ -2,6 +2,7 @@ import { test as base, expect } from "@playwright/test";
 import { createGameService } from "../scr/systems/gameService.js";
 import { readFile } from "node:fs/promises";
 import { createOnlineHttpFixture } from "./helpers/online-http-fixture.mjs";
+import { COMMERCE_PRODUCTS } from "../server/commerceCatalog.js";
 
 const test = base.extend({
   onlineApi: async ({ baseURL }, use) => {
@@ -773,4 +774,51 @@ test("refresh keeps the lobby covered through account lookup and login artwork d
   } finally {
     releaseConfig(); releaseArt();
   }
+});
+
+
+test("cosmetic storefront shows honest future availability and applies only server-owned decorations", async ({ page }) => {
+  const player = { id: "commerce-fixture-player", name: "ผู้เล่นร้านค้า", providers: ["github"] };
+  let commerce = { checkoutReady: false, products: COMMERCE_PRODUCTS.map(product => ({ ...product, price: null, available: false })),
+    entitlements: [], selected: { frame: null, badge: null } };
+  const payments = [], providers = [];
+  page.on("request", request => {
+    if (request.url().includes("/api/purchases")) payments.push(request.url());
+    if (/stripe\.com|googlesyndication/.test(request.url())) providers.push(request.url());
+  });
+  await page.route("**/api/auth/session", route => json(route, { authenticated: true, player, csrfToken: "fixture" }));
+  await page.route("**/api/commerce/account", route => json(route, commerce));
+  await page.route("**/api/commerce/equip", route => {
+    const body = route.request().postDataJSON();
+    commerce.selected[body.slot] = body.productId;
+    return json(route, { equipped: true, ...body });
+  });
+  await page.goto("/privacy.html");
+  await page.evaluate(async player => {
+    const { online } = await import("/scr/services/onlineTransport.js");
+    online.mode = "online"; online.config = { features: { battles: true } };
+    online.session = { authenticated: true, player, csrfToken: "fixture" };
+    (await import("/scr/ui/accountUI.js")).openAccountPage();
+  }, player);
+  await page.getByRole("button", { name: "ร้านของตกแต่ง", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "ร้านของตกแต่ง", exact: true })).toBeVisible();
+  await expect(page.locator(".commerce-product")).toHaveCount(3);
+  await expect(page.locator(".commerce-store .account-status")).toContainText("ยังไม่มีการเรียกเก็บเงิน");
+  for (const control of await page.getByRole("button", { name: "เตรียมเปิดจำหน่าย", exact: true }).all()) await expect(control).toBeDisabled();
+  expect(await page.locator(".commerce-store").evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(payments).toEqual([]); expect(providers).toEqual([]);
+  commerce = { ...commerce, entitlements: [{ product_id: "profile_frame_neon", status: "active" }, { product_id: "supporter_badge", status: "active" }],
+    selected: { frame: null, badge: "supporter_badge" } };
+  await page.evaluate(async () => (await import("/scr/ui/accountUI.js")).openCommercePage());
+  await page.locator(".commerce-product").filter({ has: page.getByRole("heading", { name: "กรอบบัญชีนีออน", exact: true }) }).getByRole("button", { name: "ใช้ของตกแต่งนี้", exact: true }).click();
+  await expect(page.locator(".commerce-product").filter({ has: page.getByRole("heading", { name: "กรอบบัญชีนีออน", exact: true }) }).getByRole("button", { name: "ถอดของตกแต่ง", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "กลับบัญชี", exact: true }).click();
+  await expect(page.locator(".account-card")).toHaveClass(/commerce-frame-neon/);
+  await expect(page.locator("[data-supporter-badge]")).toContainText("ผู้สนับสนุน");
+  commerce.entitlements = [];
+  await page.locator("#closeAccountBtn").click();
+  await page.evaluate(async () => (await import("/scr/ui/accountUI.js")).openAccountPage());
+  await expect(page.locator(".account-card")).not.toHaveClass(/commerce-frame-neon/);
+  await expect(page.locator("[data-supporter-badge]")).toHaveCount(0);
+  expect(payments).toEqual([]); expect(providers).toEqual([]);
 });
